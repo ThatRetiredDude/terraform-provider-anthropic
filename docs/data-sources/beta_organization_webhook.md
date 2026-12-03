@@ -42,4 +42,4 @@ The signing secret is not an attribute, so Terraform does not store it. After th
 Terraform does not change `state`. To disable an endpoint, or to enable it again after the API disables it (`disabled_reason` says why), use the API.
 Available values: "disabled", "enabled".
 - `updated_at` (String) When the endpoint was last changed, in RFC 3339 format.
-- `url` (String) The HTTPS URL that deliveries are sent to.
+- `url` (String, Sensitive) The HTTPS URL that deliveries are sent to.
