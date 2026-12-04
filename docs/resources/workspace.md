@@ -53,7 +53,7 @@ To use a different value, create a new workspace, as another `anthropic_workspac
 A workspace and its key must have the same user profile, or both have none.
 This value cannot be changed once it is set: a plan that changes it fails.
 - `tags` (Map of String) User-defined tags as string key-value pairs. Keys may not begin with `anthropic`.
-- `user_profile_id` (String) ID of a user profile to attach to the Workspace. Every inference request through the Workspace must then name this user profile; the API rejects a request that names none or a different one. The user profile can't be replaced or removed later; only deleting the user profile clears it.
+- `user_profile_id` (String) ID of a user profile to attach to the Workspace. Every inference request through the Workspace must then name this user profile; the API rejects a request that names none or a different one. The user profile can't be replaced or removed later, and it can't be deleted until every Workspace that has it is archived.
 
 To use a different value, create a new workspace, as another `anthropic_workspace` resource, and move over to it. A value that is not known until apply, such as the `id` of a resource that the same plan creates, passes the plan. If it turns out to be different, the apply fails and the workspace stays as it is.
 
