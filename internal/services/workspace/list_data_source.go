@@ -48,7 +48,7 @@ func (d *WorkspacesDataSource) Read(ctx context.Context, req datasource.ReadRequ
 		return
 	}
 
-	if customfield.AnyEmpty(data.IDs) {
+	if customfield.AnyEmpty(data.IDs, data.UserProfileIDs) {
 		data.Items = customfield.NewObjectListMust(ctx, []WorkspacesItemsDataSourceModel{})
 		resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 		return

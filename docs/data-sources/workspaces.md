@@ -22,6 +22,8 @@ An empty list matches nothing.
 - `include_archived` (Boolean) Whether to include Workspaces that have been archived in the response
 - `include_default` (Boolean) Whether to include the organization's default Workspace in the response
 - `max_items` (Number) Max items to fetch, default: 1000
+- `user_profile_ids` (List of String) Only the Workspaces with one of these user profiles (`uprof_...`) attached. At most 10 IDs. `before_id` isn't accepted with this filter; page forward with `after_id`.
+An empty list matches nothing.
 
 ### Read-Only
 
