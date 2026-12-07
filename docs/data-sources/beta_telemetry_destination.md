@@ -54,7 +54,7 @@ Examples are `temporary DNS failure`, `TLS failure`, `timeout`, `connection fail
 
 `last_error` and `last_error_at` always change together. A later successful delivery doesn't clear them. If `last_success_at` is later than `last_error_at`, a delivery has succeeded since this failure.
 
-See the [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry#delivery-errors) to learn the likely cause of each error.
+See the [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#delivery-errors) to learn the likely cause of each error.
 - `last_error_at` (String) Time of the failure that `last_error` describes. Changes together with `last_error`. Null until a delivery first fails.
 - `last_success_at` (String) Time of the most recent successful delivery to the destination, or `null` if no delivery has succeeded yet.
 
@@ -91,7 +91,7 @@ Available values: "metadata_only", "content".
 - `enabled` (Boolean) Whether the destination receives traces. A destination whose `enabled` is false keeps its other settings.
 - `endpoint_url` (String) The full URL that the API posts traces to, exactly as registered, or `null` if the destination doesn't have one.
 
-When it is `null`, the API posts traces to `endpoint_url` with `/v1/traces` appended.
+When it is `null`, the API posts traces to the destination's `endpoint_url` with `/v1/traces` appended.
 - `max_content_bytes` (Number) The most bytes of content that one exported span can contain, or `null` if only the API's maximum applies.
 
 Content means model prompts and responses, and tool inputs and outputs. The API shortens longer content to this size before it delivers the span. A destination whose `content_mode` is `metadata_only` keeps this value. It applies once `content_mode` is `content`.
