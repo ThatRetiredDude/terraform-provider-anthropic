@@ -24,14 +24,14 @@ jobs:
   ci:
     timeout-minutes: 5
     name: ci
-    needs: [lint, test]
+    needs: [lint, test, examples]
     if: always()
     runs-on: 'ubuntu-latest'
     permissions: {}
     steps:
-      - name: Check that lint and test passed
+      - name: Check that lint, test and examples passed
         env:
-          RESULTS: lint=${{ needs.lint.result }} test=${{ needs.test.result }}
+          RESULTS: lint=${{ needs.lint.result }} test=${{ needs.test.result }} examples=${{ needs.examples.result }}
         run: |
           status=0
           passed=0
