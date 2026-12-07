@@ -36,6 +36,8 @@ type harness struct {
 	typeName   string
 	attributes map[string]schema.Attribute
 	typ        tftypes.Type
+	// private is what the last apply left in private state.
+	private []byte
 }
 
 // oneResource is a provider that serves a single resource and hands it data
@@ -152,6 +154,7 @@ func (h *harness) plan(prior, config tftypes.Value) planned {
 		PriorState:       dynamic(h.t, h.typ, prior),
 		ProposedNewState: dynamic(h.t, h.typ, mergeForPlan(h.t, h.attributes, prior, config)),
 		Config:           dynamic(h.t, h.typ, config),
+		PriorPrivate:     h.private,
 	})
 	if err != nil {
 		h.t.Fatalf("plan: %v", err)
@@ -188,6 +191,7 @@ func (h *harness) apply(prior tftypes.Value, p planned, config tftypes.Value) (t
 	if err != nil {
 		h.t.Fatalf("apply: %v", err)
 	}
+	h.private = resp.Private
 	return h.decode(resp.NewState), resp.Diagnostics
 }
 

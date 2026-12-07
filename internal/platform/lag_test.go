@@ -8,7 +8,9 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -72,6 +74,9 @@ func object(typ tftypes.Type, attrs map[string]any) tftypes.Value {
 	}
 	return tftypes.NewValue(typ, vals)
 }
+
+// allocate fills in a field whose type is internal to the framework.
+func allocate[T any](field **T) { *field = new(T) }
 
 func summaries(diags diag.Diagnostics) string {
 	var out []string
@@ -204,6 +209,7 @@ func TestA404ThatDoesNotShowAnObjectIsGone(t *testing.T) {
 			switch tc.operation {
 			case "create":
 				resp := resource.CreateResponse{State: tfsdk.State{Schema: schema.Schema, Raw: tftypes.NewValue(typ, nil)}}
+				allocate(&resp.Private)
 				guarded.Create(ctx, resource.CreateRequest{Plan: plan}, &resp)
 				diags = resp.Diagnostics
 			case "read":
@@ -238,6 +244,68 @@ func TestA404ThatDoesNotShowAnObjectIsGone(t *testing.T) {
 				t.Errorf("the refusal must name the credential, unless the run knows none: %s", diags[0].Detail())
 			}
 		})
+	}
+}
+
+// A rename deletes at the old address and creates at the new one side by side.
+// The API can answer 404 for a new attachment, and the create can take the
+// attachment over while the delete waits to try again.
+func TestADeleteSkippedAfterA404Ends(t *testing.T) {
+	ctx := context.Background()
+	var mu sync.Mutex
+	var requests []string
+	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		requests = append(requests, r.Method)
+		a := answer{status: http.StatusOK, body: `{"workspace_id":"wrkspc_1"}`}
+		if len(requests) == 1 {
+			a = apiError(http.StatusNotFound, "not found")
+		}
+		mu.Unlock()
+		w.Header().Set("content-type", "application/json")
+		w.Header().Set("anthropic-organization-id", "11111111-1111-1111-1111-111111111111")
+		w.WriteHeader(a.status)
+		_, _ = w.Write([]byte(a.body))
+	}))
+	t.Cleanup(api.Close)
+	data := &platform.ProviderData{Client: watchedClient(api.URL), Platform: platform.FirstParty, Credential: "a login"}
+	attachment := func() resource.Resource {
+		guarded := platform.GuardResource(federation_rule_workspace.NewResource)()
+		guarded.(resource.ResourceWithConfigure).Configure(ctx, resource.ConfigureRequest{ProviderData: data}, &resource.ConfigureResponse{})
+		return guarded
+	}
+	var schema resource.SchemaResponse
+	attachment().Schema(ctx, resource.SchemaRequest{}, &schema)
+	typ := schema.Schema.Type().TerraformType(ctx)
+	attrs := map[string]any{"federation_rule_id": "fdrl_1", "workspace_id": "wrkspc_1"}
+	plan := tfsdk.Plan{Schema: schema.Schema, Raw: object(typ, attrs)}
+	attrs["id"], attrs["created_at"] = "wrkspc_1", stamp(time.Minute)
+	state := tfsdk.State{Schema: schema.Schema, Raw: object(typ, attrs)}
+
+	pauses := 0
+	platform.DuringPauses(t, func() {
+		if pauses++; pauses > 1 {
+			return
+		}
+		created := resource.CreateResponse{State: tfsdk.State{Schema: schema.Schema, Raw: tftypes.NewValue(typ, nil)}}
+		allocate(&created.Private)
+		attachment().Create(ctx, resource.CreateRequest{Plan: plan}, &created)
+		if got := summaries(created.Diagnostics); got != "" {
+			t.Errorf("create: %s", got)
+		}
+	})
+	deleted := resource.DeleteResponse{State: state}
+	attachment().Delete(ctx, resource.DeleteRequest{State: state}, &deleted)
+
+	// Without an error, Terraform takes the old address out of state.
+	if got := summaries(deleted.Diagnostics); got != "" {
+		t.Errorf("delete: %s", got)
+	}
+	if want := []string{"DELETE", "POST"}; !slices.Equal(requests, want) {
+		t.Errorf("the provider sent %q, want %q", requests, want)
+	}
+	if pauses != 1 {
+		t.Errorf("the delete paused %d times, want 1", pauses)
 	}
 }
 

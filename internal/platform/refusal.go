@@ -19,7 +19,7 @@ import (
 // resource got past is not why it failed.
 type lastAnswer struct {
 	mu sync.Mutex
-	// status is 0 when the latest request got no response.
+	// status is 0 when the latest request got no response, or none was sent.
 	status            int
 	organizationLevel bool
 	// unnamed says that status is a 404 without the anthropic-organization-id header.
@@ -58,6 +58,14 @@ func (l *lastAnswer) get(typeName string) (status int, organizationLevel bool) {
 		return http.StatusForbidden, l.organizationLevel
 	}
 	return l.status, l.organizationLevel
+}
+
+// forget makes way for a new try, which may send nothing and must not be judged
+// by the answer to the try before it.
+func (l *lastAnswer) forget() {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.status, l.organizationLevel, l.unnamed = 0, false, false
 }
 
 // NoteAnswers wraps the client's transport to tell a waiting guard how the API

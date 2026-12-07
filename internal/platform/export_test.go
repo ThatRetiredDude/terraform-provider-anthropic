@@ -31,5 +31,12 @@ func SkipPauses(t *testing.T, err error) {
 	t.Cleanup(func() { sleep = saved })
 }
 
+// DuringPauses runs during in place of each pause before a new try.
+func DuringPauses(t *testing.T, during func()) {
+	saved := sleep
+	sleep = func(context.Context, time.Duration) error { during(); return nil }
+	t.Cleanup(func() { sleep = saved })
+}
+
 // TablesFor404s exposes the lagging and refusesWith404 tables.
 func TablesFor404s() []map[string]bool { return []map[string]bool{lagging, refusesWith404} }

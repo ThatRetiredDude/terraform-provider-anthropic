@@ -15,6 +15,7 @@ import (
 	"github.com/anthropics/terraform-provider-anthropic/internal/importpath"
 	"github.com/anthropics/terraform-provider-anthropic/internal/logging"
 	"github.com/anthropics/terraform-provider-anthropic/internal/providerdata"
+	"github.com/anthropics/terraform-provider-anthropic/internal/takeover"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
@@ -58,6 +59,8 @@ func (r *BetaClaudeTagBundleTargetResource) Create(ctx context.Context, req reso
 		resp.Diagnostics.AddError("failed to serialize http request", logging.ErrorDetail(err, nil))
 		return
 	}
+	place := r.lockTarget(data)
+	defer place.Unlock()
 	var bytes []byte
 	_, err = r.client.Beta.Organization.ClaudeTag.Bundles.Targets.New(
 		ctx,
@@ -83,6 +86,7 @@ func (r *BetaClaudeTagBundleTargetResource) Create(ctx context.Context, req reso
 		resp.Diagnostics.Append(apierror.Explain(apierror.ErrNoID, nil)...)
 		return
 	}
+	resp.Diagnostics.Append(place.Created(ctx, data.ID.ValueString(), resp.Private)...)
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -147,6 +151,7 @@ func (r *BetaClaudeTagBundleTargetResource) Read(ctx context.Context, req resour
 		return
 	}
 	apijson.ResolveUnknowns(ctx, &data)
+	r.lockTarget(data).Refreshed(data.ID.ValueString())
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -157,6 +162,12 @@ func (r *BetaClaudeTagBundleTargetResource) Delete(ctx context.Context, req reso
 	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
 
 	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	place := r.lockTarget(data)
+	defer place.Unlock()
+	if place.Taken(ctx, data.ID.ValueString(), req.Private) {
 		return
 	}
 
@@ -225,4 +236,8 @@ func (r *BetaClaudeTagBundleTargetResource) ImportState(ctx context.Context, req
 
 func (r *BetaClaudeTagBundleTargetResource) ModifyPlan(_ context.Context, _ resource.ModifyPlanRequest, _ *resource.ModifyPlanResponse) {
 
+}
+
+func (r *BetaClaudeTagBundleTargetResource) lockTarget(data *BetaClaudeTagBundleTargetModel) *takeover.Place {
+	return takeover.Lock(r.client, "claude_tag_bundle_target", data.BundleID.ValueString(), data.SlackChannelID.ValueString(), data.SlackWorkspaceID.ValueString())
 }

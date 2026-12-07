@@ -15,6 +15,7 @@ import (
 	"github.com/anthropics/terraform-provider-anthropic/internal/importpath"
 	"github.com/anthropics/terraform-provider-anthropic/internal/logging"
 	"github.com/anthropics/terraform-provider-anthropic/internal/providerdata"
+	"github.com/anthropics/terraform-provider-anthropic/internal/takeover"
 	type_helpers "github.com/anthropics/terraform-provider-anthropic/internal/types"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -59,6 +60,8 @@ func (r *BetaSpendLimitResource) Create(ctx context.Context, req resource.Create
 		resp.Diagnostics.AddError("failed to serialize http request", logging.ErrorDetail(err, nil))
 		return
 	}
+	place := r.lockScope(data.Scope)
+	defer place.Unlock()
 	var bytes []byte
 	_, err = r.client.Beta.Organization.SpendLimits.Set(
 		ctx,
@@ -83,6 +86,7 @@ func (r *BetaSpendLimitResource) Create(ctx context.Context, req resource.Create
 		resp.Diagnostics.Append(apierror.Explain(apierror.ErrNoID, nil)...)
 		return
 	}
+	resp.Diagnostics.Append(place.Created(ctx, data.ID.ValueString(), resp.Private)...)
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -169,6 +173,7 @@ func (r *BetaSpendLimitResource) Read(ctx context.Context, req resource.ReadRequ
 		return
 	}
 	apijson.ResolveUnknowns(ctx, &data)
+	r.lockScope(data.Scope).Refreshed(data.ID.ValueString())
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -179,6 +184,12 @@ func (r *BetaSpendLimitResource) Delete(ctx context.Context, req resource.Delete
 	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
 
 	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	place := r.lockScope(data.Scope)
+	defer place.Unlock()
+	if place.Taken(ctx, data.ID.ValueString(), req.Private) {
 		return
 	}
 
@@ -240,4 +251,17 @@ func (r *BetaSpendLimitResource) ModifyPlan(ctx context.Context, req resource.Mo
 		return
 	}
 	type_helpers.ReplanVolatile(ctx, req, resp, "is_enabled", "updated_at")
+}
+
+// lockScope leaves the period out: a create's plan may not know it yet.
+func (r *BetaSpendLimitResource) lockScope(scope *BetaSpendLimitScopeModel) *takeover.Place {
+	var id types.String
+	switch {
+	case scope == nil:
+	case scope.User != nil:
+		id = scope.User.UserID
+	case scope.Workspace != nil:
+		id = scope.Workspace.WorkspaceID
+	}
+	return takeover.Lock(r.client, "spend_limit", id.ValueString())
 }
