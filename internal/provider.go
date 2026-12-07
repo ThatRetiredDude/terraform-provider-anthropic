@@ -62,6 +62,7 @@ import (
 	"github.com/anthropics/terraform-provider-anthropic/internal/services/beta_tunnel_certificate"
 	"github.com/anthropics/terraform-provider-anthropic/internal/services/beta_vault"
 	"github.com/anthropics/terraform-provider-anthropic/internal/services/beta_vault_credential"
+	"github.com/anthropics/terraform-provider-anthropic/internal/services/beta_workspace"
 	"github.com/anthropics/terraform-provider-anthropic/internal/services/compliance_settings"
 	"github.com/anthropics/terraform-provider-anthropic/internal/services/effective_spend_limit"
 	"github.com/anthropics/terraform-provider-anthropic/internal/services/external_key"
@@ -517,6 +518,7 @@ func (p *AnthropicProvider) Resources(ctx context.Context) []func() resource.Res
 		beta_skill.NewResource,
 		beta_tunnel.NewResource,
 		beta_tunnel_certificate.NewResource,
+		beta_workspace.NewResource,
 		beta_spend_limit.NewResource,
 		beta_rbac_group.NewResource,
 		beta_rbac_group_member.NewResource,
@@ -580,6 +582,8 @@ func (p *AnthropicProvider) DataSources(ctx context.Context) []func() datasource
 		beta_tunnel.NewBetaTunnelsDataSource,
 		beta_tunnel_certificate.NewBetaTunnelCertificateDataSource,
 		beta_tunnel_certificate.NewBetaTunnelCertificatesDataSource,
+		beta_workspace.NewBetaWorkspaceDataSource,
+		beta_workspace.NewBetaWorkspacesDataSource,
 		beta_effective_spend_limit.NewBetaEffectiveSpendLimitsDataSource,
 		beta_rbac_group.NewBetaRBACGroupDataSource,
 		beta_rbac_group.NewBetaRBACGroupsDataSource,
@@ -631,6 +635,8 @@ func (data AnthropicProviderModel) extendHeaders(client *anthropic.Client) {
 			&client.Beta.Skills.Versions.Options,
 			&client.Beta.Tunnels.Options,
 			&client.Beta.Tunnels.Certificates.Options,
+			&client.Beta.Organization.Workspaces.Options,
+			&client.Beta.Organization.Workspaces.ServiceAccounts.Options,
 			&client.Beta.Organization.SpendLimits.Options,
 			&client.Beta.Organization.PluginMarketplaces.Options,
 			&client.Beta.Organization.TelemetryDestinations.Options,
