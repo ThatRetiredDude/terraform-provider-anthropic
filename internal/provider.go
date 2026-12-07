@@ -47,6 +47,7 @@ import (
 	"github.com/anthropics/terraform-provider-anthropic/internal/services/beta_deployment"
 	"github.com/anthropics/terraform-provider-anthropic/internal/services/beta_effective_spend_limit"
 	"github.com/anthropics/terraform-provider-anthropic/internal/services/beta_environment"
+	"github.com/anthropics/terraform-provider-anthropic/internal/services/beta_external_storage"
 	"github.com/anthropics/terraform-provider-anthropic/internal/services/beta_memory"
 	"github.com/anthropics/terraform-provider-anthropic/internal/services/beta_memory_store"
 	"github.com/anthropics/terraform-provider-anthropic/internal/services/beta_organization_webhook"
@@ -518,6 +519,7 @@ func (p *AnthropicProvider) Resources(ctx context.Context) []func() resource.Res
 		beta_skill.NewResource,
 		beta_tunnel.NewResource,
 		beta_tunnel_certificate.NewResource,
+		beta_external_storage.NewResource,
 		beta_workspace.NewResource,
 		beta_spend_limit.NewResource,
 		beta_rbac_group.NewResource,
@@ -582,6 +584,8 @@ func (p *AnthropicProvider) DataSources(ctx context.Context) []func() datasource
 		beta_tunnel.NewBetaTunnelsDataSource,
 		beta_tunnel_certificate.NewBetaTunnelCertificateDataSource,
 		beta_tunnel_certificate.NewBetaTunnelCertificatesDataSource,
+		beta_external_storage.NewBetaExternalStorageDataSource,
+		beta_external_storage.NewBetaExternalStoragesDataSource,
 		beta_workspace.NewBetaWorkspaceDataSource,
 		beta_workspace.NewBetaWorkspacesDataSource,
 		beta_effective_spend_limit.NewBetaEffectiveSpendLimitsDataSource,
@@ -635,6 +639,7 @@ func (data AnthropicProviderModel) extendHeaders(client *anthropic.Client) {
 			&client.Beta.Skills.Versions.Options,
 			&client.Beta.Tunnels.Options,
 			&client.Beta.Tunnels.Certificates.Options,
+			&client.Beta.Organization.ExternalStorage.Options,
 			&client.Beta.Organization.Workspaces.Options,
 			&client.Beta.Organization.Workspaces.ServiceAccounts.Options,
 			&client.Beta.Organization.SpendLimits.Options,

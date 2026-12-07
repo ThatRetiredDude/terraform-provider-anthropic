@@ -1,0 +1,1 @@
+terraform import anthropic_beta_external_storage.example_beta_external_storage '<external_storage_id>'
