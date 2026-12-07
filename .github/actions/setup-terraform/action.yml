@@ -6,7 +6,7 @@ runs:
     - name: Install Terraform
       shell: bash
       run: |
-        curl -fsSL -o "$RUNNER_TEMP/terraform.zip" https://releases.hashicorp.com/terraform/1.15.6/terraform_1.15.6_linux_amd64.zip
+        curl -fsSL --retry 3 -o "$RUNNER_TEMP/terraform.zip" https://releases.hashicorp.com/terraform/1.15.6/terraform_1.15.6_linux_amd64.zip
         echo "a7150d3b0e1b5c466ad42e8c499954a3c54645f8b56b385fa025d34f7e88faa9  $RUNNER_TEMP/terraform.zip" | sha256sum --check
         unzip -q "$RUNNER_TEMP/terraform.zip" -d "$RUNNER_TEMP"
         echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
