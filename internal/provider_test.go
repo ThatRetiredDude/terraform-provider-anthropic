@@ -863,8 +863,12 @@ func TestAdminAPIKeyIsVerifiedThroughTheAdminAPI(t *testing.T) {
 		t.Fatalf("the run must report the organization and the credential's reach, got %v", w)
 	}
 	// A list of what the key can manage goes out of date as resources are added.
-	if w := resp.Diagnostics.Warnings(); !strings.Contains(w[0].Detail(), "workspace-level resources") || strings.Contains(w[0].Detail(), "It can manage") {
+	if w := resp.Diagnostics.Warnings(); !strings.Contains(w[0].Detail(), "workspace-level resources") || !strings.Contains(w[0].Detail(), "telemetry destinations") || strings.Contains(w[0].Detail(), "It can manage") {
 		t.Fatalf("the run must say what an Admin API key can't manage and not list what it can, got %v", w)
+	}
+	// A pipeline can't log in interactively.
+	if w := resp.Diagnostics.Warnings(); !strings.Contains(w[0].Detail(), "federation profile") {
+		t.Fatalf("the run must name a credential that works in CI, got %v", w)
 	}
 	if strings.Join(paths, " ") != "/v1/models /v1/organizations/me" {
 		t.Fatalf("expected the models probe then the organization probe, got %v", paths)
@@ -883,15 +887,16 @@ func TestAdminAPIKeyIsVerifiedThroughTheAdminAPI(t *testing.T) {
 	}
 
 	// An `org:admin` token reaches the same endpoints, but the run must not
-	// call it an Admin API key or say it cannot manage service accounts.
+	// call it an Admin API key or say it cannot manage service accounts or
+	// telemetry destinations.
 	t.Setenv("ANTHROPIC_API_KEY", "")
 	t.Setenv("ANTHROPIC_AUTH_TOKEN", "tok-org-admin")
 	resp = configure(t, map[string]string{"organization_id": testOrg, "base_url": admin.URL})
 	if errs := errorSummaries(resp); len(errs) != 0 || resp.ResourceData == nil {
 		t.Fatalf("an org:admin token for the pinned organization must configure, got %v", errs)
 	}
-	if w := resp.Diagnostics.Warnings(); len(w) != 1 || strings.Contains(w[0].Detail(), "Admin API key") || !strings.Contains(w[0].Detail(), "an `org:admin` login or federation token") {
-		t.Fatalf("the run must describe an org:admin token, not an Admin API key, got %v", w)
+	if w := resp.Diagnostics.Warnings(); len(w) != 1 || strings.Contains(w[0].Detail(), "Admin API key") || strings.Contains(w[0].Detail(), "telemetry destinations") || !strings.Contains(w[0].Detail(), "an `org:admin` login or federation token") {
+		t.Fatalf("the run must describe an org:admin token, not an Admin API key or its limits, got %v", w)
 	}
 	// An org:admin federation token can manage tunnels, which are workspace-level.
 	if w := resp.Diagnostics.Warnings(); strings.Contains(w[0].Detail(), "no workspace-level resources") {
@@ -992,11 +997,15 @@ func TestKeyNotScopedToAWorkspaceIsVerifiedThroughTheAdminAPI(t *testing.T) {
 		t.Fatalf("a key of the pinned organization must configure, got %v", errs)
 	}
 	w := resp.Diagnostics.Warnings()
-	if len(w) != 1 || !strings.Contains(w[0].Detail(), testOrg) || !strings.Contains(w[0].Detail(), "isn't scoped to a workspace") || !strings.Contains(w[0].Detail(), "role") {
-		t.Fatalf("the run must report the organization and describe the key, got %v", w)
+	if len(w) != 1 || !strings.Contains(w[0].Detail(), testOrg) || !strings.Contains(w[0].Detail(), "isn't scoped to a workspace") || !strings.Contains(w[0].Detail(), "role") || !strings.Contains(w[0].Detail(), "telemetry destinations") {
+		t.Fatalf("the run must report the organization, describe the key and say what it can't manage, got %v", w)
 	}
 	if strings.Contains(w[0].Detail(), "Admin API key") || strings.Contains(w[0].Detail(), "It can manage") {
 		t.Fatalf("the run must not call the key an Admin API key or promise what it can manage, got %v", w)
+	}
+	// A pipeline can't log in interactively.
+	if !strings.Contains(w[0].Detail(), "federation profile") {
+		t.Fatalf("the run must name a credential that works in CI, got %v", w)
 	}
 
 	resp = configure(t, map[string]string{"organization_id": "22222222-2222-2222-2222-222222222222", "base_url": api.URL})

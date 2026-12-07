@@ -423,9 +423,9 @@ func (p *AnthropicProvider) Configure(ctx context.Context, req provider.Configur
 		reach := "Most workspace-level resources need a credential for their workspace."
 		switch {
 		case identity.AdminAPIKey:
-			reach = "It can't manage workspace-level resources. Service accounts and federation need an `ant auth login --scope org:admin` profile."
+			reach = "It can't manage workspace-level resources. Service accounts, federation, and changes to telemetry destinations need a profile with the `org:admin` scope: `ant auth login --scope org:admin`, or a federation profile in CI."
 		case identity.NoWorkspaceKey:
-			reach = "The role of its user or service account limits what it can change. It can't manage workspace-level resources. Service accounts and federation need an `ant auth login --scope org:admin` profile."
+			reach = "The role of its user or service account limits what it can change. It can't manage workspace-level resources. Service accounts, federation, and changes to telemetry destinations need a profile with the `org:admin` scope: `ant auth login --scope org:admin`, or a federation profile in CI."
 		}
 		resp.Diagnostics.AddWarning("Anthropic organization", fmt.Sprintf("This run reads and changes organization %s with an organization-level credential, %s. %s", identity.ID, identity.Credential(), reach))
 	} else if workspaceID == "" {
