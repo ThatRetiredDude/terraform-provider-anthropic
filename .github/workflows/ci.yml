@@ -19,35 +19,6 @@ env:
   GOPRIVATE: github.com/anthropics/anthropic-sdk-go/v2,github.com/anthropics/*
 
 jobs:
-  # The one check for branch rules to require. `if: always()` runs it even after a job it needs fails,
-  # so that it fails too: if it were skipped, GitHub would count it as passing.
-  ci:
-    timeout-minutes: 5
-    name: ci
-    needs: [lint, test, examples]
-    if: always()
-    runs-on: 'ubuntu-latest'
-    permissions: {}
-    steps:
-      - name: Check that lint, test and examples passed
-        env:
-          RESULTS: lint=${{ needs.lint.result }} test=${{ needs.test.result }} examples=${{ needs.examples.result }}
-        run: |
-          status=0
-          passed=0
-          for result in $RESULTS; do
-            case "$result" in
-              *=success) echo "$result"; passed=1 ;;
-              *=skipped) echo "$result" ;;
-              *) echo "::error::The ${result%%=*} job's result was '${result#*=}', so this check fails. Open that job to see why."; status=1 ;;
-            esac
-          done
-          if [ "$status" = 0 ] && [ "$passed" = 0 ]; then
-            echo "::error::Every job this check needs was skipped, so nothing was tested and this check fails."
-            status=1
-          fi
-          exit "$status"
-
   lint:
     runs-on: 'ubuntu-latest'
     if: github.event_name == 'push' || github.event.pull_request.head.repo.fork
@@ -181,3 +152,32 @@ jobs:
 
       - name: Validate the examples
         run: ./scripts/validate-examples
+
+  # The one check for branch rules to require. `if: always()` runs it even after a job it needs fails,
+  # so that it fails too: if it were skipped, GitHub would count it as passing.
+  ci:
+    timeout-minutes: 5
+    name: ci
+    needs: [lint, test, examples]
+    if: always()
+    runs-on: 'ubuntu-latest'
+    permissions: {}
+    steps:
+      - name: Check that lint, test and examples passed
+        env:
+          RESULTS: lint=${{ needs.lint.result }} test=${{ needs.test.result }} examples=${{ needs.examples.result }}
+        run: |
+          status=0
+          passed=0
+          for result in $RESULTS; do
+            case "$result" in
+              *=success) echo "$result"; passed=1 ;;
+              *=skipped) echo "$result" ;;
+              *) echo "::error::The ${result%%=*} job's result was '${result#*=}', so this check fails. Open that job to see why."; status=1 ;;
+            esac
+          done
+          if [ "$status" = 0 ] && [ "$passed" = 0 ]; then
+            echo "::error::Every job this check needs was skipped, so nothing was tested and this check fails."
+            status=1
+          fi
+          exit "$status"
