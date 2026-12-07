@@ -56,12 +56,46 @@ func (m *BetaClaudeTagSlackWorkspaceDataSourceModel) toListParams(_ context.Cont
 }
 
 type BetaClaudeTagSlackWorkspaceSettingsDataSourceModel struct {
-	Enabled       types.Bool                `tfsdk:"enabled" json:"enabled,computed"`
-	EnvironmentID types.String              `tfsdk:"environment_id" json:"environment_id,computed"`
-	GuestPolicy   types.String              `tfsdk:"guest_policy" json:"guest_policy,computed,discriminator_only"`
-	Instructions  customfield.TrimmedString `tfsdk:"instructions" json:"instructions,computed"`
-	Model         types.String              `tfsdk:"model" json:"model,computed"`
-	ReplyMode     types.String              `tfsdk:"reply_mode" json:"reply_mode,computed,discriminator_only"`
+	Enabled       types.Bool                                                                              `tfsdk:"enabled" json:"enabled,computed"`
+	EnvironmentID types.String                                                                            `tfsdk:"environment_id" json:"environment_id,computed"`
+	GuestPolicy   customfield.NestedObject[BetaClaudeTagSlackWorkspaceSettingsGuestPolicyDataSourceModel] `tfsdk:"guest_policy" json:"guest_policy,computed"`
+	Instructions  customfield.TrimmedString                                                               `tfsdk:"instructions" json:"instructions,computed"`
+	Model         types.String                                                                            `tfsdk:"model" json:"model,computed"`
+	ReplyMode     customfield.NestedObject[BetaClaudeTagSlackWorkspaceSettingsReplyModeDataSourceModel]   `tfsdk:"reply_mode" json:"reply_mode,computed"`
+}
+
+type BetaClaudeTagSlackWorkspaceSettingsGuestPolicyDataSourceModel struct {
+	Allow       *BetaClaudeTagSlackWorkspaceSettingsGuestPolicyDataSourceModelAllow       `tfsdk:"allow" json:"allow,computed"`
+	Restrict    *BetaClaudeTagSlackWorkspaceSettingsGuestPolicyDataSourceModelRestrict    `tfsdk:"restrict" json:"restrict,computed"`
+	ChannelOnly *BetaClaudeTagSlackWorkspaceSettingsGuestPolicyDataSourceModelChannelOnly `tfsdk:"channel_only" json:"channel_only,computed"`
+}
+
+type BetaClaudeTagSlackWorkspaceSettingsGuestPolicyDataSourceModelAllow struct {
+}
+
+type BetaClaudeTagSlackWorkspaceSettingsGuestPolicyDataSourceModelRestrict struct {
+}
+
+type BetaClaudeTagSlackWorkspaceSettingsGuestPolicyDataSourceModelChannelOnly struct {
+}
+
+type BetaClaudeTagSlackWorkspaceSettingsReplyModeDataSourceModel struct {
+	Automatic   *BetaClaudeTagSlackWorkspaceSettingsReplyModeDataSourceModelAutomatic   `tfsdk:"automatic" json:"automatic,computed"`
+	MentionOnly *BetaClaudeTagSlackWorkspaceSettingsReplyModeDataSourceModelMentionOnly `tfsdk:"mention_only" json:"mention_only,computed"`
+	AlwaysAwake *BetaClaudeTagSlackWorkspaceSettingsReplyModeDataSourceModelAlwaysAwake `tfsdk:"always_awake" json:"always_awake,computed"`
+	Thread      *BetaClaudeTagSlackWorkspaceSettingsReplyModeDataSourceModelThread      `tfsdk:"thread" json:"thread,computed"`
+}
+
+type BetaClaudeTagSlackWorkspaceSettingsReplyModeDataSourceModelAutomatic struct {
+}
+
+type BetaClaudeTagSlackWorkspaceSettingsReplyModeDataSourceModelMentionOnly struct {
+}
+
+type BetaClaudeTagSlackWorkspaceSettingsReplyModeDataSourceModelAlwaysAwake struct {
+}
+
+type BetaClaudeTagSlackWorkspaceSettingsReplyModeDataSourceModelThread struct {
 }
 
 type BetaClaudeTagSlackWorkspaceSlackDataSourceModel struct {
@@ -295,6 +329,158 @@ type BetaClaudeTagSlackWorkspaceSourcesReplyModeSlackGridChannelSlackDataSourceM
 
 type BetaClaudeTagSlackWorkspaceFindOneByDataSourceModel struct {
 	SlackWorkspaceID types.String `tfsdk:"slack_workspace_id" query:"slack_workspace_id,optional"`
+}
+
+func (u *BetaClaudeTagSlackWorkspaceSettingsGuestPolicyDataSourceModel) UnmarshalJSON(raw []byte) error {
+	if u == nil {
+		return nil
+	}
+
+	// Route the flat wire object into the one variant named by its
+	// discriminator. The matched arm is kept (decoded over) so fields
+	// the response omits survive; every other arm is cleared.
+	switch gjson.GetBytes(raw, "type").String() {
+	case "allow":
+		u.Restrict = nil
+		u.ChannelOnly = nil
+		if u.Allow == nil {
+			u.Allow = new(BetaClaudeTagSlackWorkspaceSettingsGuestPolicyDataSourceModelAllow)
+		}
+		return apijson.Unmarshal(raw, u.Allow)
+	case "restrict":
+		u.Allow = nil
+		u.ChannelOnly = nil
+		if u.Restrict == nil {
+			u.Restrict = new(BetaClaudeTagSlackWorkspaceSettingsGuestPolicyDataSourceModelRestrict)
+		}
+		return apijson.Unmarshal(raw, u.Restrict)
+	case "channel_only":
+		u.Allow = nil
+		u.Restrict = nil
+		if u.ChannelOnly == nil {
+			u.ChannelOnly = new(BetaClaudeTagSlackWorkspaceSettingsGuestPolicyDataSourceModelChannelOnly)
+		}
+		return apijson.Unmarshal(raw, u.ChannelOnly)
+	default:
+		u.Allow = nil
+		u.Restrict = nil
+		u.ChannelOnly = nil
+	}
+	return nil
+}
+
+func (u *BetaClaudeTagSlackWorkspaceSettingsGuestPolicyDataSourceModel) UnmarshalComputedJSON(raw []byte) error {
+	if u == nil {
+		return nil
+	}
+	switch {
+	case u.Allow != nil:
+		return apijson.UnmarshalComputed(raw, u.Allow)
+	case u.Restrict != nil:
+		return apijson.UnmarshalComputed(raw, u.Restrict)
+	case u.ChannelOnly != nil:
+		return apijson.UnmarshalComputed(raw, u.ChannelOnly)
+	}
+	return u.UnmarshalJSON(raw)
+}
+
+func (u BetaClaudeTagSlackWorkspaceSettingsGuestPolicyDataSourceModel) MarshalJSONWithState(_ any, state any) ([]byte, error) {
+	prior, update := apijson.UnionPrior[BetaClaudeTagSlackWorkspaceSettingsGuestPolicyDataSourceModel](state)
+	switch {
+	case u.Allow != nil:
+		return apijson.MarshalVariant(u.Allow, prior, "Allow", update, "type", "allow")
+	case u.Restrict != nil:
+		return apijson.MarshalVariant(u.Restrict, prior, "Restrict", update, "type", "restrict")
+	case u.ChannelOnly != nil:
+		return apijson.MarshalVariant(u.ChannelOnly, prior, "ChannelOnly", update, "type", "channel_only")
+	}
+	// No arm set: emit nothing so the parent omits the field rather
+	// than sending an explicit null.
+	return nil, nil
+}
+
+func (u *BetaClaudeTagSlackWorkspaceSettingsReplyModeDataSourceModel) UnmarshalJSON(raw []byte) error {
+	if u == nil {
+		return nil
+	}
+
+	// Route the flat wire object into the one variant named by its
+	// discriminator. The matched arm is kept (decoded over) so fields
+	// the response omits survive; every other arm is cleared.
+	switch gjson.GetBytes(raw, "type").String() {
+	case "automatic":
+		u.MentionOnly = nil
+		u.AlwaysAwake = nil
+		u.Thread = nil
+		if u.Automatic == nil {
+			u.Automatic = new(BetaClaudeTagSlackWorkspaceSettingsReplyModeDataSourceModelAutomatic)
+		}
+		return apijson.Unmarshal(raw, u.Automatic)
+	case "mention_only":
+		u.Automatic = nil
+		u.AlwaysAwake = nil
+		u.Thread = nil
+		if u.MentionOnly == nil {
+			u.MentionOnly = new(BetaClaudeTagSlackWorkspaceSettingsReplyModeDataSourceModelMentionOnly)
+		}
+		return apijson.Unmarshal(raw, u.MentionOnly)
+	case "always_awake":
+		u.Automatic = nil
+		u.MentionOnly = nil
+		u.Thread = nil
+		if u.AlwaysAwake == nil {
+			u.AlwaysAwake = new(BetaClaudeTagSlackWorkspaceSettingsReplyModeDataSourceModelAlwaysAwake)
+		}
+		return apijson.Unmarshal(raw, u.AlwaysAwake)
+	case "thread":
+		u.Automatic = nil
+		u.MentionOnly = nil
+		u.AlwaysAwake = nil
+		if u.Thread == nil {
+			u.Thread = new(BetaClaudeTagSlackWorkspaceSettingsReplyModeDataSourceModelThread)
+		}
+		return apijson.Unmarshal(raw, u.Thread)
+	default:
+		u.Automatic = nil
+		u.MentionOnly = nil
+		u.AlwaysAwake = nil
+		u.Thread = nil
+	}
+	return nil
+}
+
+func (u *BetaClaudeTagSlackWorkspaceSettingsReplyModeDataSourceModel) UnmarshalComputedJSON(raw []byte) error {
+	if u == nil {
+		return nil
+	}
+	switch {
+	case u.Automatic != nil:
+		return apijson.UnmarshalComputed(raw, u.Automatic)
+	case u.MentionOnly != nil:
+		return apijson.UnmarshalComputed(raw, u.MentionOnly)
+	case u.AlwaysAwake != nil:
+		return apijson.UnmarshalComputed(raw, u.AlwaysAwake)
+	case u.Thread != nil:
+		return apijson.UnmarshalComputed(raw, u.Thread)
+	}
+	return u.UnmarshalJSON(raw)
+}
+
+func (u BetaClaudeTagSlackWorkspaceSettingsReplyModeDataSourceModel) MarshalJSONWithState(_ any, state any) ([]byte, error) {
+	prior, update := apijson.UnionPrior[BetaClaudeTagSlackWorkspaceSettingsReplyModeDataSourceModel](state)
+	switch {
+	case u.Automatic != nil:
+		return apijson.MarshalVariant(u.Automatic, prior, "Automatic", update, "type", "automatic")
+	case u.MentionOnly != nil:
+		return apijson.MarshalVariant(u.MentionOnly, prior, "MentionOnly", update, "type", "mention_only")
+	case u.AlwaysAwake != nil:
+		return apijson.MarshalVariant(u.AlwaysAwake, prior, "AlwaysAwake", update, "type", "always_awake")
+	case u.Thread != nil:
+		return apijson.MarshalVariant(u.Thread, prior, "Thread", update, "type", "thread")
+	}
+	// No arm set: emit nothing so the parent omits the field rather
+	// than sending an explicit null.
+	return nil, nil
 }
 
 func (u *BetaClaudeTagSlackWorkspaceSourcesEnabledDataSourceModel) UnmarshalJSON(raw []byte) error {

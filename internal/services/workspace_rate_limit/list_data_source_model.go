@@ -85,10 +85,21 @@ type WorkspaceRateLimitsGroupDataSourceModelWebSearch struct {
 }
 
 type WorkspaceRateLimitsLimitsDataSourceModel struct {
-	OrgLimit types.Int64  `tfsdk:"org_limit" json:"org_limit,computed"`
-	Source   types.String `tfsdk:"source" json:"source,computed,discriminator_only"`
-	Type     types.String `tfsdk:"type" json:"type,computed"`
-	Value    types.Int64  `tfsdk:"value" json:"value,computed"`
+	OrgLimit types.Int64                                                              `tfsdk:"org_limit" json:"org_limit,computed"`
+	Source   customfield.NestedObject[WorkspaceRateLimitsLimitsSourceDataSourceModel] `tfsdk:"source" json:"source,computed"`
+	Type     types.String                                                             `tfsdk:"type" json:"type,computed"`
+	Value    types.Int64                                                              `tfsdk:"value" json:"value,computed"`
+}
+
+type WorkspaceRateLimitsLimitsSourceDataSourceModel struct {
+	Workspace    *WorkspaceRateLimitsLimitsSourceDataSourceModelWorkspace    `tfsdk:"workspace" json:"workspace,computed"`
+	Organization *WorkspaceRateLimitsLimitsSourceDataSourceModelOrganization `tfsdk:"organization" json:"organization,computed"`
+}
+
+type WorkspaceRateLimitsLimitsSourceDataSourceModelWorkspace struct {
+}
+
+type WorkspaceRateLimitsLimitsSourceDataSourceModelOrganization struct {
 }
 
 func (u *WorkspaceRateLimitsGroupDataSourceModel) UnmarshalJSON(raw []byte) error {
@@ -207,6 +218,60 @@ func (u WorkspaceRateLimitsGroupDataSourceModel) MarshalJSONWithState(_ any, sta
 		return apijson.MarshalVariant(u.Skills, prior, "Skills", update, "type", "skills")
 	case u.WebSearch != nil:
 		return apijson.MarshalVariant(u.WebSearch, prior, "WebSearch", update, "type", "web_search")
+	}
+	// No arm set: emit nothing so the parent omits the field rather
+	// than sending an explicit null.
+	return nil, nil
+}
+
+func (u *WorkspaceRateLimitsLimitsSourceDataSourceModel) UnmarshalJSON(raw []byte) error {
+	if u == nil {
+		return nil
+	}
+
+	// Route the flat wire object into the one variant named by its
+	// discriminator. The matched arm is kept (decoded over) so fields
+	// the response omits survive; every other arm is cleared.
+	switch gjson.GetBytes(raw, "type").String() {
+	case "workspace":
+		u.Organization = nil
+		if u.Workspace == nil {
+			u.Workspace = new(WorkspaceRateLimitsLimitsSourceDataSourceModelWorkspace)
+		}
+		return apijson.Unmarshal(raw, u.Workspace)
+	case "organization":
+		u.Workspace = nil
+		if u.Organization == nil {
+			u.Organization = new(WorkspaceRateLimitsLimitsSourceDataSourceModelOrganization)
+		}
+		return apijson.Unmarshal(raw, u.Organization)
+	default:
+		u.Workspace = nil
+		u.Organization = nil
+	}
+	return nil
+}
+
+func (u *WorkspaceRateLimitsLimitsSourceDataSourceModel) UnmarshalComputedJSON(raw []byte) error {
+	if u == nil {
+		return nil
+	}
+	switch {
+	case u.Workspace != nil:
+		return apijson.UnmarshalComputed(raw, u.Workspace)
+	case u.Organization != nil:
+		return apijson.UnmarshalComputed(raw, u.Organization)
+	}
+	return u.UnmarshalJSON(raw)
+}
+
+func (u WorkspaceRateLimitsLimitsSourceDataSourceModel) MarshalJSONWithState(_ any, state any) ([]byte, error) {
+	prior, update := apijson.UnionPrior[WorkspaceRateLimitsLimitsSourceDataSourceModel](state)
+	switch {
+	case u.Workspace != nil:
+		return apijson.MarshalVariant(u.Workspace, prior, "Workspace", update, "type", "workspace")
+	case u.Organization != nil:
+		return apijson.MarshalVariant(u.Organization, prior, "Organization", update, "type", "organization")
 	}
 	// No arm set: emit nothing so the parent omits the field rather
 	// than sending an explicit null.

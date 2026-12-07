@@ -3535,31 +3535,6 @@ func TestNormalizedJSONNumberSpelling(t *testing.T) {
 	}
 }
 
-// A discriminator-only union is a string in the model and {"<key>": <value>}
-// on the wire, for the default key and for a named one; null stays null.
-func TestDiscriminatorOnlyRoundTrip(t *testing.T) {
-	type Model struct {
-		Effort types.String `tfsdk:"effort" json:"effort,optional,discriminator_only"`
-		Mode   types.String `tfsdk:"mode" json:"mode,optional,discriminator_only=kind"`
-		Unset  types.String `tfsdk:"unset" json:"unset,optional,discriminator_only"`
-	}
-	in := Model{Effort: types.StringValue("high"), Mode: types.StringValue("fast"), Unset: types.StringNull()}
-	b, err := MarshalRoot(in)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got := string(b); got != `{"effort":{"type":"high"},"mode":{"kind":"fast"}}` {
-		t.Fatalf("encoded %s", got)
-	}
-	var out Model
-	if err := UnmarshalRoot([]byte(`{"effort":{"type":"max"},"mode":{"kind":"slow"},"unset":null}`), &out); err != nil {
-		t.Fatal(err)
-	}
-	if out.Effort.ValueString() != "max" || out.Mode.ValueString() != "slow" || !out.Unset.IsNull() {
-		t.Fatalf("decoded %#v", out)
-	}
-}
-
 func TestBareConstantRoundTrip(t *testing.T) {
 	type Inner struct {
 		Geos customfield.List[types.String] `tfsdk:"geos" json:"geos,computed_optional,bare_constant=unrestricted"`
@@ -4068,12 +4043,6 @@ func TestTakeoverClearsWhatThePlanLeavesNull(t *testing.T) {
 			}{Name: types.StringValue("n"), Note: types.StringNull()},
 			`{"name":"n","note":null}`,
 		},
-		"a null discriminator-only value is a plain null": {
-			struct {
-				Policy types.String `tfsdk:"policy" json:"policy,optional,discriminator_only"`
-			}{Policy: types.StringNull()},
-			`{"policy":null}`,
-		},
 		"a null optional list is cleared": {
 			struct {
 				Tags customfield.List[types.String] `tfsdk:"tags" json:"tags,optional"`
@@ -4085,6 +4054,12 @@ func TestTakeoverClearsWhatThePlanLeavesNull(t *testing.T) {
 				Window *takeoverNested `tfsdk:"window" json:"window,optional"`
 			}{},
 			`{"window":null}`,
+		},
+		"a null optional union is cleared": {
+			struct {
+				Policy *customMarshalerBasic `tfsdk:"policy" json:"policy,optional"`
+			}{},
+			`{"policy":null}`,
 		},
 		"an empty required object clears its optional members": {
 			struct {
@@ -4100,7 +4075,7 @@ func TestTakeoverClearsWhatThePlanLeavesNull(t *testing.T) {
 		},
 		"an unknown computed_optional value is left to the API": {
 			struct {
-				Mode types.String `tfsdk:"mode" json:"mode,computed_optional,discriminator_only"`
+				Mode types.String `tfsdk:"mode" json:"mode,computed_optional"`
 			}{Mode: types.StringUnknown()},
 			`{}`,
 		},

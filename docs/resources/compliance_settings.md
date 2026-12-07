@@ -4,20 +4,20 @@ page_title: "anthropic_compliance_settings Resource - Anthropic"
 subcategory: ""
 description: |-
   Whether the Compliance API is turned on for the organization.
-  Destroying this resource removes it from the Terraform state but does not change it in the API. To turn the Compliance API off, apply state = "disabled" before you remove the resource.
+  Destroying this resource removes it from the Terraform state but does not change it in the API. To turn the Compliance API off, apply state = { disabled = {} } before you remove the resource.
 ---
 
 # anthropic_compliance_settings (Resource)
 
 Whether the Compliance API is turned on for the organization.
 
-Destroying this resource removes it from the Terraform state but does not change it in the API. To turn the Compliance API off, apply `state = "disabled"` before you remove the resource.
+Destroying this resource removes it from the Terraform state but does not change it in the API. To turn the Compliance API off, apply `state = { disabled = {} }` before you remove the resource.
 
 ## Example Usage
 
 ```terraform
 resource "anthropic_compliance_settings" "example_compliance_settings" {
-  state = "enabled"
+  state = { enabled = {} }
 }
 ```
 
@@ -26,5 +26,19 @@ resource "anthropic_compliance_settings" "example_compliance_settings" {
 
 ### Required
 
-- `state` (String) Desired state. Accepts the string shorthand "enabled" or "disabled" in place of the object form; the response always returns the canonical object form.
-Available values: "enabled", "disabled".
+- `state` (Attributes) Desired state. (see [below for nested schema](#nestedatt--state))
+
+<a id="nestedatt--state"></a>
+### Nested Schema for `state`
+
+Optional:
+
+- `disabled` (Attributes) (see [below for nested schema](#nestedatt--state--disabled))
+- `enabled` (Attributes) (see [below for nested schema](#nestedatt--state--enabled))
+
+<a id="nestedatt--state--disabled"></a>
+### Nested Schema for `state.disabled`
+
+
+<a id="nestedatt--state--enabled"></a>
+### Nested Schema for `state.enabled`

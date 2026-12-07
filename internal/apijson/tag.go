@@ -59,11 +59,6 @@ type parsedStructTag struct {
 	// otherwise just use the UseStateForUnknown plan modifier
 	// NOTE #2: won't work if update behavior is 'patch'
 	encodeStateValueWhenPlanUnknown bool
-	// discriminatorOnly names the discriminator key of a union whose arms
-	// carry nothing else: the field holds the discriminator value and travels
-	// as an object with just that key — encode "v" as {"<key>":"v"}, decode
-	// by reading "<key>". Empty when the field is not such a union.
-	discriminatorOnly string
 	// bareConstant is the string constant of a union of a list and that
 	// constant: the field is the list, and the one-element list holding the
 	// constant travels as the bare string — encode ["c"] as "c", decode a
@@ -85,10 +80,6 @@ func parseJSONStructTag(field reflect.StructField) (tag parsedStructTag, ok bool
 	}
 	tag.name = parts[0]
 	for _, part := range parts[1:] {
-		if key, ok := strings.CutPrefix(part, "discriminator_only="); ok {
-			tag.discriminatorOnly = key
-			continue
-		}
 		if keys, ok := strings.CutPrefix(part, "write_only_keys="); ok {
 			tag.writeOnlyKeys = keys
 			continue
@@ -118,8 +109,6 @@ func parseJSONStructTag(field reflect.StructField) (tag parsedStructTag, ok bool
 			tag.encodeStateValueWhenPlanUnknown = true
 		case "force_encode":
 			tag.forceEncode = true
-		case "discriminator_only":
-			tag.discriminatorOnly = "type"
 		case "replaced_whole":
 			tag.replacedWhole = true
 		case "create_only":

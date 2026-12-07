@@ -112,16 +112,38 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 									},
 									CustomType: customfield.NewNestedObjectType[BetaTelemetryDestinationsStateDataSourceModelDisabled](ctx),
 									Attributes: map[string]schema.Attribute{
-										"reason": schema.StringAttribute{
-											Description: "Whether a caller or the API disabled the destination and, when the API did, why. Read-only.\nAvailable values: \"caller\", \"sustained_failure\", \"invalid_address\", \"redirect\".",
+										"reason": schema.SingleNestedAttribute{
+											Description: "Whether a caller or the API disabled the destination and, when the API did, why. Read-only.",
 											Computed:    true,
-											Validators: []validator.String{
-												stringvalidator.OneOfCaseInsensitive(
-													"caller",
-													"sustained_failure",
-													"invalid_address",
-													"redirect",
-												),
+											CustomType:  customfield.NewNestedObjectType[BetaTelemetryDestinationsStateDisabledReasonDataSourceModel](ctx),
+											Attributes: map[string]schema.Attribute{
+												"caller": schema.SingleNestedAttribute{
+													Computed: true,
+													Validators: []validator.Object{
+														objectvalidator.ExactlyOneOf(
+															path.MatchRelative().AtParent().AtName("sustained_failure"),
+															path.MatchRelative().AtParent().AtName("invalid_address"),
+															path.MatchRelative().AtParent().AtName("redirect"),
+														),
+													},
+													CustomType: customfield.NewNestedObjectType[BetaTelemetryDestinationsStateDisabledReasonDataSourceModelCaller](ctx),
+													Attributes: map[string]schema.Attribute{},
+												},
+												"sustained_failure": schema.SingleNestedAttribute{
+													Computed:   true,
+													CustomType: customfield.NewNestedObjectType[BetaTelemetryDestinationsStateDisabledReasonDataSourceModelSustainedFailure](ctx),
+													Attributes: map[string]schema.Attribute{},
+												},
+												"invalid_address": schema.SingleNestedAttribute{
+													Computed:   true,
+													CustomType: customfield.NewNestedObjectType[BetaTelemetryDestinationsStateDisabledReasonDataSourceModelInvalidAddress](ctx),
+													Attributes: map[string]schema.Attribute{},
+												},
+												"redirect": schema.SingleNestedAttribute{
+													Computed:   true,
+													CustomType: customfield.NewNestedObjectType[BetaTelemetryDestinationsStateDisabledReasonDataSourceModelRedirect](ctx),
+													Attributes: map[string]schema.Attribute{},
+												},
 											},
 										},
 									},
@@ -159,15 +181,29 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 							Computed:    true,
 							CustomType:  timetypes.RFC3339Type{},
 						},
-						"workspaces": schema.StringAttribute{
-							Description: "Which of the organization's workspaces the destination covers.\nAvailable values: \"all\", \"include\", \"exclude\".",
+						"workspaces": schema.SingleNestedAttribute{
+							Description: "Which of the organization's workspaces the destination covers.",
 							Computed:    true,
-							Validators: []validator.String{
-								stringvalidator.OneOfCaseInsensitive(
-									"all",
-									"include",
-									"exclude",
-								),
+							CustomType:  customfield.NewNestedObjectType[BetaTelemetryDestinationsWorkspacesDataSourceModel](ctx),
+							Attributes: map[string]schema.Attribute{
+								"all": schema.SingleNestedAttribute{
+									Computed: true,
+									Validators: []validator.Object{
+										objectvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("include"), path.MatchRelative().AtParent().AtName("exclude")),
+									},
+									CustomType: customfield.NewNestedObjectType[BetaTelemetryDestinationsWorkspacesDataSourceModelAll](ctx),
+									Attributes: map[string]schema.Attribute{},
+								},
+								"include": schema.SingleNestedAttribute{
+									Computed:   true,
+									CustomType: customfield.NewNestedObjectType[BetaTelemetryDestinationsWorkspacesDataSourceModelInclude](ctx),
+									Attributes: map[string]schema.Attribute{},
+								},
+								"exclude": schema.SingleNestedAttribute{
+									Computed:   true,
+									CustomType: customfield.NewNestedObjectType[BetaTelemetryDestinationsWorkspacesDataSourceModelExclude](ctx),
+									Attributes: map[string]schema.Attribute{},
+								},
 							},
 						},
 					},

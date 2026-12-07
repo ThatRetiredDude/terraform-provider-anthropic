@@ -154,8 +154,34 @@ Read-Only:
 
 Read-Only:
 
-- `reason` (String) Whether a caller or the API disabled the destination and, when the API did, why. Read-only.
-Available values: "caller", "sustained_failure", "invalid_address", "redirect".
+- `reason` (Attributes) Whether a caller or the API disabled the destination and, when the API did, why. Read-only. (see [below for nested schema](#nestedatt--state--disabled--reason))
+
+<a id="nestedatt--state--disabled--reason"></a>
+### Nested Schema for `state.disabled.reason`
+
+Read-Only:
+
+- `caller` (Attributes) (see [below for nested schema](#nestedatt--state--disabled--reason--caller))
+- `invalid_address` (Attributes) (see [below for nested schema](#nestedatt--state--disabled--reason--invalid_address))
+- `redirect` (Attributes) (see [below for nested schema](#nestedatt--state--disabled--reason--redirect))
+- `sustained_failure` (Attributes) (see [below for nested schema](#nestedatt--state--disabled--reason--sustained_failure))
+
+<a id="nestedatt--state--disabled--reason--caller"></a>
+### Nested Schema for `state.disabled.reason.caller`
+
+
+<a id="nestedatt--state--disabled--reason--invalid_address"></a>
+### Nested Schema for `state.disabled.reason.invalid_address`
+
+
+<a id="nestedatt--state--disabled--reason--redirect"></a>
+### Nested Schema for `state.disabled.reason.redirect`
+
+
+<a id="nestedatt--state--disabled--reason--sustained_failure"></a>
+### Nested Schema for `state.disabled.reason.sustained_failure`
+
+
 
 
 <a id="nestedatt--state--enabled"></a>

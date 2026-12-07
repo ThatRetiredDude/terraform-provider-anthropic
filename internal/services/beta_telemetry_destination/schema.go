@@ -180,16 +180,38 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						},
 						CustomType: customfield.NewNestedObjectType[BetaTelemetryDestinationStateModelDisabled](ctx),
 						Attributes: map[string]schema.Attribute{
-							"reason": schema.StringAttribute{
-								Description: "Whether a caller or the API disabled the destination and, when the API did, why. Read-only.\nAvailable values: \"caller\", \"sustained_failure\", \"invalid_address\", \"redirect\".",
+							"reason": schema.SingleNestedAttribute{
+								Description: "Whether a caller or the API disabled the destination and, when the API did, why. Read-only.",
 								Computed:    true,
-								Validators: []validator.String{
-									stringvalidator.OneOfCaseInsensitive(
-										"caller",
-										"sustained_failure",
-										"invalid_address",
-										"redirect",
-									),
+								CustomType:  customfield.NewNestedObjectType[BetaTelemetryDestinationStateDisabledReasonModel](ctx),
+								Attributes: map[string]schema.Attribute{
+									"caller": schema.SingleNestedAttribute{
+										Computed: true,
+										Validators: []validator.Object{
+											objectvalidator.ExactlyOneOf(
+												path.MatchRelative().AtParent().AtName("sustained_failure"),
+												path.MatchRelative().AtParent().AtName("invalid_address"),
+												path.MatchRelative().AtParent().AtName("redirect"),
+											),
+										},
+										CustomType: customfield.NewNestedObjectType[BetaTelemetryDestinationStateDisabledReasonModelCaller](ctx),
+										Attributes: map[string]schema.Attribute{},
+									},
+									"sustained_failure": schema.SingleNestedAttribute{
+										Computed:   true,
+										CustomType: customfield.NewNestedObjectType[BetaTelemetryDestinationStateDisabledReasonModelSustainedFailure](ctx),
+										Attributes: map[string]schema.Attribute{},
+									},
+									"invalid_address": schema.SingleNestedAttribute{
+										Computed:   true,
+										CustomType: customfield.NewNestedObjectType[BetaTelemetryDestinationStateDisabledReasonModelInvalidAddress](ctx),
+										Attributes: map[string]schema.Attribute{},
+									},
+									"redirect": schema.SingleNestedAttribute{
+										Computed:   true,
+										CustomType: customfield.NewNestedObjectType[BetaTelemetryDestinationStateDisabledReasonModelRedirect](ctx),
+										Attributes: map[string]schema.Attribute{},
+									},
 								},
 							},
 						},

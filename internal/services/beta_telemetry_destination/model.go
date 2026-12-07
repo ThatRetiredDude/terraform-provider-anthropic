@@ -74,7 +74,26 @@ type BetaTelemetryDestinationStateModelEnabled struct {
 }
 
 type BetaTelemetryDestinationStateModelDisabled struct {
-	Reason types.String `tfsdk:"reason" json:"reason,computed,discriminator_only"`
+	Reason customfield.NestedObject[BetaTelemetryDestinationStateDisabledReasonModel] `tfsdk:"reason" json:"reason,computed"`
+}
+
+type BetaTelemetryDestinationStateDisabledReasonModel struct {
+	Caller           *BetaTelemetryDestinationStateDisabledReasonModelCaller           `tfsdk:"caller" json:"caller,computed"`
+	SustainedFailure *BetaTelemetryDestinationStateDisabledReasonModelSustainedFailure `tfsdk:"sustained_failure" json:"sustained_failure,computed"`
+	InvalidAddress   *BetaTelemetryDestinationStateDisabledReasonModelInvalidAddress   `tfsdk:"invalid_address" json:"invalid_address,computed"`
+	Redirect         *BetaTelemetryDestinationStateDisabledReasonModelRedirect         `tfsdk:"redirect" json:"redirect,computed"`
+}
+
+type BetaTelemetryDestinationStateDisabledReasonModelCaller struct {
+}
+
+type BetaTelemetryDestinationStateDisabledReasonModelSustainedFailure struct {
+}
+
+type BetaTelemetryDestinationStateDisabledReasonModelInvalidAddress struct {
+}
+
+type BetaTelemetryDestinationStateDisabledReasonModelRedirect struct {
 }
 
 func (u *BetaTelemetryDestinationWorkspacesModel) UnmarshalJSON(raw []byte) error {
@@ -193,6 +212,90 @@ func (u BetaTelemetryDestinationStateModel) MarshalJSONWithState(_ any, state an
 		return apijson.MarshalVariant(u.Enabled, prior, "Enabled", update, "type", "enabled")
 	case u.Disabled != nil:
 		return apijson.MarshalVariant(u.Disabled, prior, "Disabled", update, "type", "disabled")
+	}
+	// No arm set: emit nothing so the parent omits the field rather
+	// than sending an explicit null.
+	return nil, nil
+}
+
+func (u *BetaTelemetryDestinationStateDisabledReasonModel) UnmarshalJSON(raw []byte) error {
+	if u == nil {
+		return nil
+	}
+
+	// Route the flat wire object into the one variant named by its
+	// discriminator. The matched arm is kept (decoded over) so fields
+	// the response omits survive; every other arm is cleared.
+	switch gjson.GetBytes(raw, "type").String() {
+	case "caller":
+		u.SustainedFailure = nil
+		u.InvalidAddress = nil
+		u.Redirect = nil
+		if u.Caller == nil {
+			u.Caller = new(BetaTelemetryDestinationStateDisabledReasonModelCaller)
+		}
+		return apijson.Unmarshal(raw, u.Caller)
+	case "sustained_failure":
+		u.Caller = nil
+		u.InvalidAddress = nil
+		u.Redirect = nil
+		if u.SustainedFailure == nil {
+			u.SustainedFailure = new(BetaTelemetryDestinationStateDisabledReasonModelSustainedFailure)
+		}
+		return apijson.Unmarshal(raw, u.SustainedFailure)
+	case "invalid_address":
+		u.Caller = nil
+		u.SustainedFailure = nil
+		u.Redirect = nil
+		if u.InvalidAddress == nil {
+			u.InvalidAddress = new(BetaTelemetryDestinationStateDisabledReasonModelInvalidAddress)
+		}
+		return apijson.Unmarshal(raw, u.InvalidAddress)
+	case "redirect":
+		u.Caller = nil
+		u.SustainedFailure = nil
+		u.InvalidAddress = nil
+		if u.Redirect == nil {
+			u.Redirect = new(BetaTelemetryDestinationStateDisabledReasonModelRedirect)
+		}
+		return apijson.Unmarshal(raw, u.Redirect)
+	default:
+		u.Caller = nil
+		u.SustainedFailure = nil
+		u.InvalidAddress = nil
+		u.Redirect = nil
+	}
+	return nil
+}
+
+func (u *BetaTelemetryDestinationStateDisabledReasonModel) UnmarshalComputedJSON(raw []byte) error {
+	if u == nil {
+		return nil
+	}
+	switch {
+	case u.Caller != nil:
+		return apijson.UnmarshalComputed(raw, u.Caller)
+	case u.SustainedFailure != nil:
+		return apijson.UnmarshalComputed(raw, u.SustainedFailure)
+	case u.InvalidAddress != nil:
+		return apijson.UnmarshalComputed(raw, u.InvalidAddress)
+	case u.Redirect != nil:
+		return apijson.UnmarshalComputed(raw, u.Redirect)
+	}
+	return u.UnmarshalJSON(raw)
+}
+
+func (u BetaTelemetryDestinationStateDisabledReasonModel) MarshalJSONWithState(_ any, state any) ([]byte, error) {
+	prior, update := apijson.UnionPrior[BetaTelemetryDestinationStateDisabledReasonModel](state)
+	switch {
+	case u.Caller != nil:
+		return apijson.MarshalVariant(u.Caller, prior, "Caller", update, "type", "caller")
+	case u.SustainedFailure != nil:
+		return apijson.MarshalVariant(u.SustainedFailure, prior, "SustainedFailure", update, "type", "sustained_failure")
+	case u.InvalidAddress != nil:
+		return apijson.MarshalVariant(u.InvalidAddress, prior, "InvalidAddress", update, "type", "invalid_address")
+	case u.Redirect != nil:
+		return apijson.MarshalVariant(u.Redirect, prior, "Redirect", update, "type", "redirect")
 	}
 	// No arm set: emit nothing so the parent omits the field rather
 	// than sending an explicit null.

@@ -64,18 +64,40 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						Description: "The inference profile ID of the model, such as `us.anthropic.claude-sonnet-5-5`.",
 						Required:    true,
 					},
-					"effort": schema.StringAttribute{
-						Description: "How hard Claude works on each inference call. Accepts a bare level string (`\"high\"`) or `{\"type\": \"high\"}`. When omitted, the model's default level applies, if the model has one. An agent update that omits it and sends the stored model ID keeps the stored level, if the model still accepts that level.\nAvailable values: \"low\", \"medium\", \"high\", \"xhigh\", \"max\".",
+					"effort": schema.SingleNestedAttribute{
+						Description: "How hard Claude works on each inference call. When omitted, the model's default level applies, if the model has one. An agent update that omits it and sends the stored model ID keeps the stored level, if the model still accepts that level.",
 						Computed:    true,
 						Optional:    true,
-						Validators: []validator.String{
-							stringvalidator.OneOfCaseInsensitive(
-								"low",
-								"medium",
-								"high",
-								"xhigh",
-								"max",
-							),
+						CustomType:  customfield.NewNestedObjectType[BetaBedrockAgentModelEffortModel](ctx),
+						Attributes: map[string]schema.Attribute{
+							"low": schema.SingleNestedAttribute{
+								Optional: true,
+								Validators: []validator.Object{
+									objectvalidator.ExactlyOneOf(
+										path.MatchRelative().AtParent().AtName("medium"),
+										path.MatchRelative().AtParent().AtName("high"),
+										path.MatchRelative().AtParent().AtName("xhigh"),
+										path.MatchRelative().AtParent().AtName("max"),
+									),
+								},
+								Attributes: map[string]schema.Attribute{},
+							},
+							"medium": schema.SingleNestedAttribute{
+								Optional:   true,
+								Attributes: map[string]schema.Attribute{},
+							},
+							"high": schema.SingleNestedAttribute{
+								Optional:   true,
+								Attributes: map[string]schema.Attribute{},
+							},
+							"xhigh": schema.SingleNestedAttribute{
+								Optional:   true,
+								Attributes: map[string]schema.Attribute{},
+							},
+							"max": schema.SingleNestedAttribute{
+								Optional:   true,
+								Attributes: map[string]schema.Attribute{},
+							},
 						},
 					},
 					"inference_geo": schema.StringAttribute{
@@ -269,16 +291,27 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 														Computed:    true,
 														Optional:    true,
 													},
-													"permission_policy": schema.StringAttribute{
-														Description: "Permission policy for this tool. Controls whether tool calls are auto-approved or require confirmation.\nAvailable values: \"always_allow\", \"always_ask\", \"auto\".",
+													"permission_policy": schema.SingleNestedAttribute{
+														Description: "Permission policy for this tool. Controls whether tool calls are auto-approved or require confirmation.",
 														Computed:    true,
 														Optional:    true,
-														Validators: []validator.String{
-															stringvalidator.OneOfCaseInsensitive(
-																"always_allow",
-																"always_ask",
-																"auto",
-															),
+														CustomType:  customfield.NewNestedObjectType[BetaBedrockAgentToolsAgentToolset20260401ConfigsBashPermissionPolicyModel](ctx),
+														Attributes: map[string]schema.Attribute{
+															"always_allow": schema.SingleNestedAttribute{
+																Optional: true,
+																Validators: []validator.Object{
+																	objectvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("always_ask"), path.MatchRelative().AtParent().AtName("auto")),
+																},
+																Attributes: map[string]schema.Attribute{},
+															},
+															"always_ask": schema.SingleNestedAttribute{
+																Optional:   true,
+																Attributes: map[string]schema.Attribute{},
+															},
+															"auto": schema.SingleNestedAttribute{
+																Optional:   true,
+																Attributes: map[string]schema.Attribute{},
+															},
 														},
 													},
 												},
@@ -291,16 +324,27 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 														Computed:    true,
 														Optional:    true,
 													},
-													"permission_policy": schema.StringAttribute{
-														Description: "Permission policy for this tool. Controls whether tool calls are auto-approved or require confirmation.\nAvailable values: \"always_allow\", \"always_ask\", \"auto\".",
+													"permission_policy": schema.SingleNestedAttribute{
+														Description: "Permission policy for this tool. Controls whether tool calls are auto-approved or require confirmation.",
 														Computed:    true,
 														Optional:    true,
-														Validators: []validator.String{
-															stringvalidator.OneOfCaseInsensitive(
-																"always_allow",
-																"always_ask",
-																"auto",
-															),
+														CustomType:  customfield.NewNestedObjectType[BetaBedrockAgentToolsAgentToolset20260401ConfigsEditPermissionPolicyModel](ctx),
+														Attributes: map[string]schema.Attribute{
+															"always_allow": schema.SingleNestedAttribute{
+																Optional: true,
+																Validators: []validator.Object{
+																	objectvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("always_ask"), path.MatchRelative().AtParent().AtName("auto")),
+																},
+																Attributes: map[string]schema.Attribute{},
+															},
+															"always_ask": schema.SingleNestedAttribute{
+																Optional:   true,
+																Attributes: map[string]schema.Attribute{},
+															},
+															"auto": schema.SingleNestedAttribute{
+																Optional:   true,
+																Attributes: map[string]schema.Attribute{},
+															},
 														},
 													},
 												},
@@ -313,16 +357,27 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 														Computed:    true,
 														Optional:    true,
 													},
-													"permission_policy": schema.StringAttribute{
-														Description: "Permission policy for this tool. Controls whether tool calls are auto-approved or require confirmation.\nAvailable values: \"always_allow\", \"always_ask\", \"auto\".",
+													"permission_policy": schema.SingleNestedAttribute{
+														Description: "Permission policy for this tool. Controls whether tool calls are auto-approved or require confirmation.",
 														Computed:    true,
 														Optional:    true,
-														Validators: []validator.String{
-															stringvalidator.OneOfCaseInsensitive(
-																"always_allow",
-																"always_ask",
-																"auto",
-															),
+														CustomType:  customfield.NewNestedObjectType[BetaBedrockAgentToolsAgentToolset20260401ConfigsReadPermissionPolicyModel](ctx),
+														Attributes: map[string]schema.Attribute{
+															"always_allow": schema.SingleNestedAttribute{
+																Optional: true,
+																Validators: []validator.Object{
+																	objectvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("always_ask"), path.MatchRelative().AtParent().AtName("auto")),
+																},
+																Attributes: map[string]schema.Attribute{},
+															},
+															"always_ask": schema.SingleNestedAttribute{
+																Optional:   true,
+																Attributes: map[string]schema.Attribute{},
+															},
+															"auto": schema.SingleNestedAttribute{
+																Optional:   true,
+																Attributes: map[string]schema.Attribute{},
+															},
 														},
 													},
 												},
@@ -335,16 +390,27 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 														Computed:    true,
 														Optional:    true,
 													},
-													"permission_policy": schema.StringAttribute{
-														Description: "Permission policy for this tool. Controls whether tool calls are auto-approved or require confirmation.\nAvailable values: \"always_allow\", \"always_ask\", \"auto\".",
+													"permission_policy": schema.SingleNestedAttribute{
+														Description: "Permission policy for this tool. Controls whether tool calls are auto-approved or require confirmation.",
 														Computed:    true,
 														Optional:    true,
-														Validators: []validator.String{
-															stringvalidator.OneOfCaseInsensitive(
-																"always_allow",
-																"always_ask",
-																"auto",
-															),
+														CustomType:  customfield.NewNestedObjectType[BetaBedrockAgentToolsAgentToolset20260401ConfigsWritePermissionPolicyModel](ctx),
+														Attributes: map[string]schema.Attribute{
+															"always_allow": schema.SingleNestedAttribute{
+																Optional: true,
+																Validators: []validator.Object{
+																	objectvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("always_ask"), path.MatchRelative().AtParent().AtName("auto")),
+																},
+																Attributes: map[string]schema.Attribute{},
+															},
+															"always_ask": schema.SingleNestedAttribute{
+																Optional:   true,
+																Attributes: map[string]schema.Attribute{},
+															},
+															"auto": schema.SingleNestedAttribute{
+																Optional:   true,
+																Attributes: map[string]schema.Attribute{},
+															},
 														},
 													},
 												},
@@ -357,16 +423,27 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 														Computed:    true,
 														Optional:    true,
 													},
-													"permission_policy": schema.StringAttribute{
-														Description: "Permission policy for this tool. Controls whether tool calls are auto-approved or require confirmation.\nAvailable values: \"always_allow\", \"always_ask\", \"auto\".",
+													"permission_policy": schema.SingleNestedAttribute{
+														Description: "Permission policy for this tool. Controls whether tool calls are auto-approved or require confirmation.",
 														Computed:    true,
 														Optional:    true,
-														Validators: []validator.String{
-															stringvalidator.OneOfCaseInsensitive(
-																"always_allow",
-																"always_ask",
-																"auto",
-															),
+														CustomType:  customfield.NewNestedObjectType[BetaBedrockAgentToolsAgentToolset20260401ConfigsGlobPermissionPolicyModel](ctx),
+														Attributes: map[string]schema.Attribute{
+															"always_allow": schema.SingleNestedAttribute{
+																Optional: true,
+																Validators: []validator.Object{
+																	objectvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("always_ask"), path.MatchRelative().AtParent().AtName("auto")),
+																},
+																Attributes: map[string]schema.Attribute{},
+															},
+															"always_ask": schema.SingleNestedAttribute{
+																Optional:   true,
+																Attributes: map[string]schema.Attribute{},
+															},
+															"auto": schema.SingleNestedAttribute{
+																Optional:   true,
+																Attributes: map[string]schema.Attribute{},
+															},
 														},
 													},
 												},
@@ -379,16 +456,27 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 														Computed:    true,
 														Optional:    true,
 													},
-													"permission_policy": schema.StringAttribute{
-														Description: "Permission policy for this tool. Controls whether tool calls are auto-approved or require confirmation.\nAvailable values: \"always_allow\", \"always_ask\", \"auto\".",
+													"permission_policy": schema.SingleNestedAttribute{
+														Description: "Permission policy for this tool. Controls whether tool calls are auto-approved or require confirmation.",
 														Computed:    true,
 														Optional:    true,
-														Validators: []validator.String{
-															stringvalidator.OneOfCaseInsensitive(
-																"always_allow",
-																"always_ask",
-																"auto",
-															),
+														CustomType:  customfield.NewNestedObjectType[BetaBedrockAgentToolsAgentToolset20260401ConfigsGrepPermissionPolicyModel](ctx),
+														Attributes: map[string]schema.Attribute{
+															"always_allow": schema.SingleNestedAttribute{
+																Optional: true,
+																Validators: []validator.Object{
+																	objectvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("always_ask"), path.MatchRelative().AtParent().AtName("auto")),
+																},
+																Attributes: map[string]schema.Attribute{},
+															},
+															"always_ask": schema.SingleNestedAttribute{
+																Optional:   true,
+																Attributes: map[string]schema.Attribute{},
+															},
+															"auto": schema.SingleNestedAttribute{
+																Optional:   true,
+																Attributes: map[string]schema.Attribute{},
+															},
 														},
 													},
 												},
@@ -417,16 +505,27 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 														Description: "Maximum number of tokens of fetched text content to include in context per call. Does not apply to binary content such as PDFs.",
 														Optional:    true,
 													},
-													"permission_policy": schema.StringAttribute{
-														Description: "Permission policy for this tool. Controls whether tool calls are auto-approved or require confirmation.\nAvailable values: \"always_allow\", \"always_ask\", \"auto\".",
+													"permission_policy": schema.SingleNestedAttribute{
+														Description: "Permission policy for this tool. Controls whether tool calls are auto-approved or require confirmation.",
 														Computed:    true,
 														Optional:    true,
-														Validators: []validator.String{
-															stringvalidator.OneOfCaseInsensitive(
-																"always_allow",
-																"always_ask",
-																"auto",
-															),
+														CustomType:  customfield.NewNestedObjectType[BetaBedrockAgentToolsAgentToolset20260401ConfigsWebFetchPermissionPolicyModel](ctx),
+														Attributes: map[string]schema.Attribute{
+															"always_allow": schema.SingleNestedAttribute{
+																Optional: true,
+																Validators: []validator.Object{
+																	objectvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("always_ask"), path.MatchRelative().AtParent().AtName("auto")),
+																},
+																Attributes: map[string]schema.Attribute{},
+															},
+															"always_ask": schema.SingleNestedAttribute{
+																Optional:   true,
+																Attributes: map[string]schema.Attribute{},
+															},
+															"auto": schema.SingleNestedAttribute{
+																Optional:   true,
+																Attributes: map[string]schema.Attribute{},
+															},
 														},
 													},
 													"url_sources": schema.SingleNestedAttribute{
@@ -559,11 +658,21 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 																	},
 																},
 															},
-															"user_input": schema.StringAttribute{
-																Description: "Whether URLs in the text of user messages may be fetched: \"all\" (the default) or \"none\".\nAvailable values: \"all\", \"none\".",
+															"user_input": schema.SingleNestedAttribute{
+																Description: `Whether URLs in the text of user messages may be fetched: "all" (the default) or "none".`,
 																Optional:    true,
-																Validators: []validator.String{
-																	stringvalidator.OneOfCaseInsensitive("all", "none"),
+																Attributes: map[string]schema.Attribute{
+																	"all": schema.SingleNestedAttribute{
+																		Optional: true,
+																		Validators: []validator.Object{
+																			objectvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("none")),
+																		},
+																		Attributes: map[string]schema.Attribute{},
+																	},
+																	"none": schema.SingleNestedAttribute{
+																		Optional:   true,
+																		Attributes: map[string]schema.Attribute{},
+																	},
 																},
 															},
 														},
@@ -590,16 +699,27 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 														Computed:    true,
 														Optional:    true,
 													},
-													"permission_policy": schema.StringAttribute{
-														Description: "Permission policy for this tool. Controls whether tool calls are auto-approved or require confirmation.\nAvailable values: \"always_allow\", \"always_ask\", \"auto\".",
+													"permission_policy": schema.SingleNestedAttribute{
+														Description: "Permission policy for this tool. Controls whether tool calls are auto-approved or require confirmation.",
 														Computed:    true,
 														Optional:    true,
-														Validators: []validator.String{
-															stringvalidator.OneOfCaseInsensitive(
-																"always_allow",
-																"always_ask",
-																"auto",
-															),
+														CustomType:  customfield.NewNestedObjectType[BetaBedrockAgentToolsAgentToolset20260401ConfigsWebSearchPermissionPolicyModel](ctx),
+														Attributes: map[string]schema.Attribute{
+															"always_allow": schema.SingleNestedAttribute{
+																Optional: true,
+																Validators: []validator.Object{
+																	objectvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("always_ask"), path.MatchRelative().AtParent().AtName("auto")),
+																},
+																Attributes: map[string]schema.Attribute{},
+															},
+															"always_ask": schema.SingleNestedAttribute{
+																Optional:   true,
+																Attributes: map[string]schema.Attribute{},
+															},
+															"auto": schema.SingleNestedAttribute{
+																Optional:   true,
+																Attributes: map[string]schema.Attribute{},
+															},
 														},
 													},
 													"user_location": schema.SingleNestedAttribute{
@@ -641,16 +761,27 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 											Computed:    true,
 											Optional:    true,
 										},
-										"permission_policy": schema.StringAttribute{
-											Description: "Default permission policy for tools. Controls whether tool calls are auto-approved or require confirmation.\nAvailable values: \"always_allow\", \"always_ask\", \"auto\".",
+										"permission_policy": schema.SingleNestedAttribute{
+											Description: "Default permission policy for tools. Controls whether tool calls are auto-approved or require confirmation.",
 											Computed:    true,
 											Optional:    true,
-											Validators: []validator.String{
-												stringvalidator.OneOfCaseInsensitive(
-													"always_allow",
-													"always_ask",
-													"auto",
-												),
+											CustomType:  customfield.NewNestedObjectType[BetaBedrockAgentToolsAgentToolset20260401DefaultConfigPermissionPolicyModel](ctx),
+											Attributes: map[string]schema.Attribute{
+												"always_allow": schema.SingleNestedAttribute{
+													Optional: true,
+													Validators: []validator.Object{
+														objectvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("always_ask"), path.MatchRelative().AtParent().AtName("auto")),
+													},
+													Attributes: map[string]schema.Attribute{},
+												},
+												"always_ask": schema.SingleNestedAttribute{
+													Optional:   true,
+													Attributes: map[string]schema.Attribute{},
+												},
+												"auto": schema.SingleNestedAttribute{
+													Optional:   true,
+													Attributes: map[string]schema.Attribute{},
+												},
 											},
 										},
 									},
@@ -683,16 +814,27 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 												Computed:    true,
 												Optional:    true,
 											},
-											"permission_policy": schema.StringAttribute{
-												Description: "Permission policy for this tool. Overrides the `default_config` setting.\nAvailable values: \"always_allow\", \"always_ask\", \"auto\".",
+											"permission_policy": schema.SingleNestedAttribute{
+												Description: "Permission policy for this tool. Overrides the `default_config` setting.",
 												Computed:    true,
 												Optional:    true,
-												Validators: []validator.String{
-													stringvalidator.OneOfCaseInsensitive(
-														"always_allow",
-														"always_ask",
-														"auto",
-													),
+												CustomType:  customfield.NewNestedObjectType[BetaBedrockAgentToolsMCPToolsetConfigsPermissionPolicyModel](ctx),
+												Attributes: map[string]schema.Attribute{
+													"always_allow": schema.SingleNestedAttribute{
+														Optional: true,
+														Validators: []validator.Object{
+															objectvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("always_ask"), path.MatchRelative().AtParent().AtName("auto")),
+														},
+														Attributes: map[string]schema.Attribute{},
+													},
+													"always_ask": schema.SingleNestedAttribute{
+														Optional:   true,
+														Attributes: map[string]schema.Attribute{},
+													},
+													"auto": schema.SingleNestedAttribute{
+														Optional:   true,
+														Attributes: map[string]schema.Attribute{},
+													},
 												},
 											},
 										},
@@ -709,16 +851,27 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 											Computed:    true,
 											Optional:    true,
 										},
-										"permission_policy": schema.StringAttribute{
-											Description: "Default permission policy for tools from this server.\nAvailable values: \"always_allow\", \"always_ask\", \"auto\".",
+										"permission_policy": schema.SingleNestedAttribute{
+											Description: "Default permission policy for tools from this server.",
 											Computed:    true,
 											Optional:    true,
-											Validators: []validator.String{
-												stringvalidator.OneOfCaseInsensitive(
-													"always_allow",
-													"always_ask",
-													"auto",
-												),
+											CustomType:  customfield.NewNestedObjectType[BetaBedrockAgentToolsMCPToolsetDefaultConfigPermissionPolicyModel](ctx),
+											Attributes: map[string]schema.Attribute{
+												"always_allow": schema.SingleNestedAttribute{
+													Optional: true,
+													Validators: []validator.Object{
+														objectvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("always_ask"), path.MatchRelative().AtParent().AtName("auto")),
+													},
+													Attributes: map[string]schema.Attribute{},
+												},
+												"always_ask": schema.SingleNestedAttribute{
+													Optional:   true,
+													Attributes: map[string]schema.Attribute{},
+												},
+												"auto": schema.SingleNestedAttribute{
+													Optional:   true,
+													Attributes: map[string]schema.Attribute{},
+												},
 											},
 										},
 									},
@@ -780,16 +933,27 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 												Computed:    true,
 												Optional:    true,
 											},
-											"permission_policy": schema.StringAttribute{
-												Description: "Permission policy for this tool. Overrides the default_config setting.\nAvailable values: \"always_allow\", \"always_ask\", \"auto\".",
+											"permission_policy": schema.SingleNestedAttribute{
+												Description: "Permission policy for this tool. Overrides the default_config setting.",
 												Computed:    true,
 												Optional:    true,
-												Validators: []validator.String{
-													stringvalidator.OneOfCaseInsensitive(
-														"always_allow",
-														"always_ask",
-														"auto",
-													),
+												CustomType:  customfield.NewNestedObjectType[BetaBedrockAgentToolsMemoryToolset20261030ConfigsPermissionPolicyModel](ctx),
+												Attributes: map[string]schema.Attribute{
+													"always_allow": schema.SingleNestedAttribute{
+														Optional: true,
+														Validators: []validator.Object{
+															objectvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("always_ask"), path.MatchRelative().AtParent().AtName("auto")),
+														},
+														Attributes: map[string]schema.Attribute{},
+													},
+													"always_ask": schema.SingleNestedAttribute{
+														Optional:   true,
+														Attributes: map[string]schema.Attribute{},
+													},
+													"auto": schema.SingleNestedAttribute{
+														Optional:   true,
+														Attributes: map[string]schema.Attribute{},
+													},
 												},
 											},
 											"type": schema.StringAttribute{
@@ -822,16 +986,27 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 											Computed:    true,
 											Optional:    true,
 										},
-										"permission_policy": schema.StringAttribute{
-											Description: "Default permission policy for tools. Controls whether tool calls are auto-approved or require confirmation.\nAvailable values: \"always_allow\", \"always_ask\", \"auto\".",
+										"permission_policy": schema.SingleNestedAttribute{
+											Description: "Default permission policy for tools. Controls whether tool calls are auto-approved or require confirmation.",
 											Computed:    true,
 											Optional:    true,
-											Validators: []validator.String{
-												stringvalidator.OneOfCaseInsensitive(
-													"always_allow",
-													"always_ask",
-													"auto",
-												),
+											CustomType:  customfield.NewNestedObjectType[BetaBedrockAgentToolsMemoryToolset20261030DefaultConfigPermissionPolicyModel](ctx),
+											Attributes: map[string]schema.Attribute{
+												"always_allow": schema.SingleNestedAttribute{
+													Optional: true,
+													Validators: []validator.Object{
+														objectvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("always_ask"), path.MatchRelative().AtParent().AtName("auto")),
+													},
+													Attributes: map[string]schema.Attribute{},
+												},
+												"always_ask": schema.SingleNestedAttribute{
+													Optional:   true,
+													Attributes: map[string]schema.Attribute{},
+												},
+												"auto": schema.SingleNestedAttribute{
+													Optional:   true,
+													Attributes: map[string]schema.Attribute{},
+												},
 											},
 										},
 									},

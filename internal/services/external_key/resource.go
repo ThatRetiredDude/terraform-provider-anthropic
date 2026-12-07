@@ -228,5 +228,5 @@ func (r *ExternalKeyResource) ImportState(ctx context.Context, req resource.Impo
 
 func (r *ExternalKeyResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
 	type_helpers.UseStateForUnknownNested(ctx, req, resp, type_helpers.NestedPlan{Identity: []string{"provider_config.aws.kms_arn", "provider_config.gcp.key_name", "provider_config.azure.key_name", "provider_config.azure.tenant_id", "provider_config.azure.vault_uri"}})
-	type_helpers.ReplanVolatile(ctx, req, resp, "attachment", "updated_at")
+	type_helpers.ReplanVolatile(ctx, req, resp, "updated_at", "attachment")
 }

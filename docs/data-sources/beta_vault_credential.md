@@ -103,7 +103,29 @@ Read-Only:
 - `resource` (String) OAuth resource indicator.
 - `scope` (String) OAuth scope for the refresh request.
 - `token_endpoint` (String, Sensitive) Token endpoint URL used to refresh the access token.
-- `token_endpoint_auth` (String) Available values: "none", "client_secret_basic", "client_secret_post".
+- `token_endpoint_auth` (Attributes) (see [below for nested schema](#nestedatt--auth--mcp_oauth--refresh--token_endpoint_auth))
+
+<a id="nestedatt--auth--mcp_oauth--refresh--token_endpoint_auth"></a>
+### Nested Schema for `auth.mcp_oauth.refresh.token_endpoint_auth`
+
+Read-Only:
+
+- `client_secret_basic` (Attributes) (see [below for nested schema](#nestedatt--auth--mcp_oauth--refresh--token_endpoint_auth--client_secret_basic))
+- `client_secret_post` (Attributes) (see [below for nested schema](#nestedatt--auth--mcp_oauth--refresh--token_endpoint_auth--client_secret_post))
+- `none` (Attributes) (see [below for nested schema](#nestedatt--auth--mcp_oauth--refresh--token_endpoint_auth--none))
+
+<a id="nestedatt--auth--mcp_oauth--refresh--token_endpoint_auth--client_secret_basic"></a>
+### Nested Schema for `auth.mcp_oauth.refresh.token_endpoint_auth.client_secret_basic`
+
+
+<a id="nestedatt--auth--mcp_oauth--refresh--token_endpoint_auth--client_secret_post"></a>
+### Nested Schema for `auth.mcp_oauth.refresh.token_endpoint_auth.client_secret_post`
+
+
+<a id="nestedatt--auth--mcp_oauth--refresh--token_endpoint_auth--none"></a>
+### Nested Schema for `auth.mcp_oauth.refresh.token_endpoint_auth.none`
+
+
 
 
 

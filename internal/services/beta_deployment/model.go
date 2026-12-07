@@ -223,7 +223,66 @@ type BetaDeploymentPausedReasonModelManual struct {
 }
 
 type BetaDeploymentPausedReasonModelError struct {
-	Error types.String `tfsdk:"error" json:"error,computed,discriminator_only"`
+	Error customfield.NestedObject[BetaDeploymentPausedReasonErrorErrorModel] `tfsdk:"error" json:"error,computed"`
+}
+
+type BetaDeploymentPausedReasonErrorErrorModel struct {
+	EnvironmentArchivedError            *BetaDeploymentPausedReasonErrorErrorModelEnvironmentArchivedError            `tfsdk:"environment_archived_error" json:"environment_archived_error,computed"`
+	AgentArchivedError                  *BetaDeploymentPausedReasonErrorErrorModelAgentArchivedError                  `tfsdk:"agent_archived_error" json:"agent_archived_error,computed"`
+	EnvironmentNotFoundError            *BetaDeploymentPausedReasonErrorErrorModelEnvironmentNotFoundError            `tfsdk:"environment_not_found_error" json:"environment_not_found_error,computed"`
+	VaultNotFoundError                  *BetaDeploymentPausedReasonErrorErrorModelVaultNotFoundError                  `tfsdk:"vault_not_found_error" json:"vault_not_found_error,computed"`
+	FileNotFoundError                   *BetaDeploymentPausedReasonErrorErrorModelFileNotFoundError                   `tfsdk:"file_not_found_error" json:"file_not_found_error,computed"`
+	SessionResourceNotFoundError        *BetaDeploymentPausedReasonErrorErrorModelSessionResourceNotFoundError        `tfsdk:"session_resource_not_found_error" json:"session_resource_not_found_error,computed"`
+	WorkspaceArchivedError              *BetaDeploymentPausedReasonErrorErrorModelWorkspaceArchivedError              `tfsdk:"workspace_archived_error" json:"workspace_archived_error,computed"`
+	OrganizationDisabledError           *BetaDeploymentPausedReasonErrorErrorModelOrganizationDisabledError           `tfsdk:"organization_disabled_error" json:"organization_disabled_error,computed"`
+	MemoryStoreArchivedError            *BetaDeploymentPausedReasonErrorErrorModelMemoryStoreArchivedError            `tfsdk:"memory_store_archived_error" json:"memory_store_archived_error,computed"`
+	SkillNotFoundError                  *BetaDeploymentPausedReasonErrorErrorModelSkillNotFoundError                  `tfsdk:"skill_not_found_error" json:"skill_not_found_error,computed"`
+	VaultArchivedError                  *BetaDeploymentPausedReasonErrorErrorModelVaultArchivedError                  `tfsdk:"vault_archived_error" json:"vault_archived_error,computed"`
+	UnknownError                        *BetaDeploymentPausedReasonErrorErrorModelUnknownError                        `tfsdk:"unknown_error" json:"unknown_error,computed"`
+	SelfHostedResourcesUnsupportedError *BetaDeploymentPausedReasonErrorErrorModelSelfHostedResourcesUnsupportedError `tfsdk:"self_hosted_resources_unsupported_error" json:"self_hosted_resources_unsupported_error,computed"`
+	MCPEgressBlockedError               *BetaDeploymentPausedReasonErrorErrorModelMCPEgressBlockedError               `tfsdk:"mcp_egress_blocked_error" json:"mcp_egress_blocked_error,computed"`
+}
+
+type BetaDeploymentPausedReasonErrorErrorModelEnvironmentArchivedError struct {
+}
+
+type BetaDeploymentPausedReasonErrorErrorModelAgentArchivedError struct {
+}
+
+type BetaDeploymentPausedReasonErrorErrorModelEnvironmentNotFoundError struct {
+}
+
+type BetaDeploymentPausedReasonErrorErrorModelVaultNotFoundError struct {
+}
+
+type BetaDeploymentPausedReasonErrorErrorModelFileNotFoundError struct {
+}
+
+type BetaDeploymentPausedReasonErrorErrorModelSessionResourceNotFoundError struct {
+}
+
+type BetaDeploymentPausedReasonErrorErrorModelWorkspaceArchivedError struct {
+}
+
+type BetaDeploymentPausedReasonErrorErrorModelOrganizationDisabledError struct {
+}
+
+type BetaDeploymentPausedReasonErrorErrorModelMemoryStoreArchivedError struct {
+}
+
+type BetaDeploymentPausedReasonErrorErrorModelSkillNotFoundError struct {
+}
+
+type BetaDeploymentPausedReasonErrorErrorModelVaultArchivedError struct {
+}
+
+type BetaDeploymentPausedReasonErrorErrorModelUnknownError struct {
+}
+
+type BetaDeploymentPausedReasonErrorErrorModelSelfHostedResourcesUnsupportedError struct {
+}
+
+type BetaDeploymentPausedReasonErrorErrorModelMCPEgressBlockedError struct {
 }
 
 func (u *BetaDeploymentAgentModel) UnmarshalJSON(raw []byte) error {
@@ -910,6 +969,360 @@ func (u BetaDeploymentPausedReasonModel) MarshalJSONWithState(_ any, state any) 
 		return apijson.MarshalVariant(u.Manual, prior, "Manual", update, "type", "manual")
 	case u.Error != nil:
 		return apijson.MarshalVariant(u.Error, prior, "Error", update, "type", "error")
+	}
+	// No arm set: emit nothing so the parent omits the field rather
+	// than sending an explicit null.
+	return nil, nil
+}
+
+func (u *BetaDeploymentPausedReasonErrorErrorModel) UnmarshalJSON(raw []byte) error {
+	if u == nil {
+		return nil
+	}
+
+	// Route the flat wire object into the one variant named by its
+	// discriminator. The matched arm is kept (decoded over) so fields
+	// the response omits survive; every other arm is cleared.
+	switch gjson.GetBytes(raw, "type").String() {
+	case "environment_archived_error":
+		u.AgentArchivedError = nil
+		u.EnvironmentNotFoundError = nil
+		u.VaultNotFoundError = nil
+		u.FileNotFoundError = nil
+		u.SessionResourceNotFoundError = nil
+		u.WorkspaceArchivedError = nil
+		u.OrganizationDisabledError = nil
+		u.MemoryStoreArchivedError = nil
+		u.SkillNotFoundError = nil
+		u.VaultArchivedError = nil
+		u.UnknownError = nil
+		u.SelfHostedResourcesUnsupportedError = nil
+		u.MCPEgressBlockedError = nil
+		if u.EnvironmentArchivedError == nil {
+			u.EnvironmentArchivedError = new(BetaDeploymentPausedReasonErrorErrorModelEnvironmentArchivedError)
+		}
+		return apijson.Unmarshal(raw, u.EnvironmentArchivedError)
+	case "agent_archived_error":
+		u.EnvironmentArchivedError = nil
+		u.EnvironmentNotFoundError = nil
+		u.VaultNotFoundError = nil
+		u.FileNotFoundError = nil
+		u.SessionResourceNotFoundError = nil
+		u.WorkspaceArchivedError = nil
+		u.OrganizationDisabledError = nil
+		u.MemoryStoreArchivedError = nil
+		u.SkillNotFoundError = nil
+		u.VaultArchivedError = nil
+		u.UnknownError = nil
+		u.SelfHostedResourcesUnsupportedError = nil
+		u.MCPEgressBlockedError = nil
+		if u.AgentArchivedError == nil {
+			u.AgentArchivedError = new(BetaDeploymentPausedReasonErrorErrorModelAgentArchivedError)
+		}
+		return apijson.Unmarshal(raw, u.AgentArchivedError)
+	case "environment_not_found_error":
+		u.EnvironmentArchivedError = nil
+		u.AgentArchivedError = nil
+		u.VaultNotFoundError = nil
+		u.FileNotFoundError = nil
+		u.SessionResourceNotFoundError = nil
+		u.WorkspaceArchivedError = nil
+		u.OrganizationDisabledError = nil
+		u.MemoryStoreArchivedError = nil
+		u.SkillNotFoundError = nil
+		u.VaultArchivedError = nil
+		u.UnknownError = nil
+		u.SelfHostedResourcesUnsupportedError = nil
+		u.MCPEgressBlockedError = nil
+		if u.EnvironmentNotFoundError == nil {
+			u.EnvironmentNotFoundError = new(BetaDeploymentPausedReasonErrorErrorModelEnvironmentNotFoundError)
+		}
+		return apijson.Unmarshal(raw, u.EnvironmentNotFoundError)
+	case "vault_not_found_error":
+		u.EnvironmentArchivedError = nil
+		u.AgentArchivedError = nil
+		u.EnvironmentNotFoundError = nil
+		u.FileNotFoundError = nil
+		u.SessionResourceNotFoundError = nil
+		u.WorkspaceArchivedError = nil
+		u.OrganizationDisabledError = nil
+		u.MemoryStoreArchivedError = nil
+		u.SkillNotFoundError = nil
+		u.VaultArchivedError = nil
+		u.UnknownError = nil
+		u.SelfHostedResourcesUnsupportedError = nil
+		u.MCPEgressBlockedError = nil
+		if u.VaultNotFoundError == nil {
+			u.VaultNotFoundError = new(BetaDeploymentPausedReasonErrorErrorModelVaultNotFoundError)
+		}
+		return apijson.Unmarshal(raw, u.VaultNotFoundError)
+	case "file_not_found_error":
+		u.EnvironmentArchivedError = nil
+		u.AgentArchivedError = nil
+		u.EnvironmentNotFoundError = nil
+		u.VaultNotFoundError = nil
+		u.SessionResourceNotFoundError = nil
+		u.WorkspaceArchivedError = nil
+		u.OrganizationDisabledError = nil
+		u.MemoryStoreArchivedError = nil
+		u.SkillNotFoundError = nil
+		u.VaultArchivedError = nil
+		u.UnknownError = nil
+		u.SelfHostedResourcesUnsupportedError = nil
+		u.MCPEgressBlockedError = nil
+		if u.FileNotFoundError == nil {
+			u.FileNotFoundError = new(BetaDeploymentPausedReasonErrorErrorModelFileNotFoundError)
+		}
+		return apijson.Unmarshal(raw, u.FileNotFoundError)
+	case "session_resource_not_found_error":
+		u.EnvironmentArchivedError = nil
+		u.AgentArchivedError = nil
+		u.EnvironmentNotFoundError = nil
+		u.VaultNotFoundError = nil
+		u.FileNotFoundError = nil
+		u.WorkspaceArchivedError = nil
+		u.OrganizationDisabledError = nil
+		u.MemoryStoreArchivedError = nil
+		u.SkillNotFoundError = nil
+		u.VaultArchivedError = nil
+		u.UnknownError = nil
+		u.SelfHostedResourcesUnsupportedError = nil
+		u.MCPEgressBlockedError = nil
+		if u.SessionResourceNotFoundError == nil {
+			u.SessionResourceNotFoundError = new(BetaDeploymentPausedReasonErrorErrorModelSessionResourceNotFoundError)
+		}
+		return apijson.Unmarshal(raw, u.SessionResourceNotFoundError)
+	case "workspace_archived_error":
+		u.EnvironmentArchivedError = nil
+		u.AgentArchivedError = nil
+		u.EnvironmentNotFoundError = nil
+		u.VaultNotFoundError = nil
+		u.FileNotFoundError = nil
+		u.SessionResourceNotFoundError = nil
+		u.OrganizationDisabledError = nil
+		u.MemoryStoreArchivedError = nil
+		u.SkillNotFoundError = nil
+		u.VaultArchivedError = nil
+		u.UnknownError = nil
+		u.SelfHostedResourcesUnsupportedError = nil
+		u.MCPEgressBlockedError = nil
+		if u.WorkspaceArchivedError == nil {
+			u.WorkspaceArchivedError = new(BetaDeploymentPausedReasonErrorErrorModelWorkspaceArchivedError)
+		}
+		return apijson.Unmarshal(raw, u.WorkspaceArchivedError)
+	case "organization_disabled_error":
+		u.EnvironmentArchivedError = nil
+		u.AgentArchivedError = nil
+		u.EnvironmentNotFoundError = nil
+		u.VaultNotFoundError = nil
+		u.FileNotFoundError = nil
+		u.SessionResourceNotFoundError = nil
+		u.WorkspaceArchivedError = nil
+		u.MemoryStoreArchivedError = nil
+		u.SkillNotFoundError = nil
+		u.VaultArchivedError = nil
+		u.UnknownError = nil
+		u.SelfHostedResourcesUnsupportedError = nil
+		u.MCPEgressBlockedError = nil
+		if u.OrganizationDisabledError == nil {
+			u.OrganizationDisabledError = new(BetaDeploymentPausedReasonErrorErrorModelOrganizationDisabledError)
+		}
+		return apijson.Unmarshal(raw, u.OrganizationDisabledError)
+	case "memory_store_archived_error":
+		u.EnvironmentArchivedError = nil
+		u.AgentArchivedError = nil
+		u.EnvironmentNotFoundError = nil
+		u.VaultNotFoundError = nil
+		u.FileNotFoundError = nil
+		u.SessionResourceNotFoundError = nil
+		u.WorkspaceArchivedError = nil
+		u.OrganizationDisabledError = nil
+		u.SkillNotFoundError = nil
+		u.VaultArchivedError = nil
+		u.UnknownError = nil
+		u.SelfHostedResourcesUnsupportedError = nil
+		u.MCPEgressBlockedError = nil
+		if u.MemoryStoreArchivedError == nil {
+			u.MemoryStoreArchivedError = new(BetaDeploymentPausedReasonErrorErrorModelMemoryStoreArchivedError)
+		}
+		return apijson.Unmarshal(raw, u.MemoryStoreArchivedError)
+	case "skill_not_found_error":
+		u.EnvironmentArchivedError = nil
+		u.AgentArchivedError = nil
+		u.EnvironmentNotFoundError = nil
+		u.VaultNotFoundError = nil
+		u.FileNotFoundError = nil
+		u.SessionResourceNotFoundError = nil
+		u.WorkspaceArchivedError = nil
+		u.OrganizationDisabledError = nil
+		u.MemoryStoreArchivedError = nil
+		u.VaultArchivedError = nil
+		u.UnknownError = nil
+		u.SelfHostedResourcesUnsupportedError = nil
+		u.MCPEgressBlockedError = nil
+		if u.SkillNotFoundError == nil {
+			u.SkillNotFoundError = new(BetaDeploymentPausedReasonErrorErrorModelSkillNotFoundError)
+		}
+		return apijson.Unmarshal(raw, u.SkillNotFoundError)
+	case "vault_archived_error":
+		u.EnvironmentArchivedError = nil
+		u.AgentArchivedError = nil
+		u.EnvironmentNotFoundError = nil
+		u.VaultNotFoundError = nil
+		u.FileNotFoundError = nil
+		u.SessionResourceNotFoundError = nil
+		u.WorkspaceArchivedError = nil
+		u.OrganizationDisabledError = nil
+		u.MemoryStoreArchivedError = nil
+		u.SkillNotFoundError = nil
+		u.UnknownError = nil
+		u.SelfHostedResourcesUnsupportedError = nil
+		u.MCPEgressBlockedError = nil
+		if u.VaultArchivedError == nil {
+			u.VaultArchivedError = new(BetaDeploymentPausedReasonErrorErrorModelVaultArchivedError)
+		}
+		return apijson.Unmarshal(raw, u.VaultArchivedError)
+	case "unknown_error":
+		u.EnvironmentArchivedError = nil
+		u.AgentArchivedError = nil
+		u.EnvironmentNotFoundError = nil
+		u.VaultNotFoundError = nil
+		u.FileNotFoundError = nil
+		u.SessionResourceNotFoundError = nil
+		u.WorkspaceArchivedError = nil
+		u.OrganizationDisabledError = nil
+		u.MemoryStoreArchivedError = nil
+		u.SkillNotFoundError = nil
+		u.VaultArchivedError = nil
+		u.SelfHostedResourcesUnsupportedError = nil
+		u.MCPEgressBlockedError = nil
+		if u.UnknownError == nil {
+			u.UnknownError = new(BetaDeploymentPausedReasonErrorErrorModelUnknownError)
+		}
+		return apijson.Unmarshal(raw, u.UnknownError)
+	case "self_hosted_resources_unsupported_error":
+		u.EnvironmentArchivedError = nil
+		u.AgentArchivedError = nil
+		u.EnvironmentNotFoundError = nil
+		u.VaultNotFoundError = nil
+		u.FileNotFoundError = nil
+		u.SessionResourceNotFoundError = nil
+		u.WorkspaceArchivedError = nil
+		u.OrganizationDisabledError = nil
+		u.MemoryStoreArchivedError = nil
+		u.SkillNotFoundError = nil
+		u.VaultArchivedError = nil
+		u.UnknownError = nil
+		u.MCPEgressBlockedError = nil
+		if u.SelfHostedResourcesUnsupportedError == nil {
+			u.SelfHostedResourcesUnsupportedError = new(BetaDeploymentPausedReasonErrorErrorModelSelfHostedResourcesUnsupportedError)
+		}
+		return apijson.Unmarshal(raw, u.SelfHostedResourcesUnsupportedError)
+	case "mcp_egress_blocked_error":
+		u.EnvironmentArchivedError = nil
+		u.AgentArchivedError = nil
+		u.EnvironmentNotFoundError = nil
+		u.VaultNotFoundError = nil
+		u.FileNotFoundError = nil
+		u.SessionResourceNotFoundError = nil
+		u.WorkspaceArchivedError = nil
+		u.OrganizationDisabledError = nil
+		u.MemoryStoreArchivedError = nil
+		u.SkillNotFoundError = nil
+		u.VaultArchivedError = nil
+		u.UnknownError = nil
+		u.SelfHostedResourcesUnsupportedError = nil
+		if u.MCPEgressBlockedError == nil {
+			u.MCPEgressBlockedError = new(BetaDeploymentPausedReasonErrorErrorModelMCPEgressBlockedError)
+		}
+		return apijson.Unmarshal(raw, u.MCPEgressBlockedError)
+	default:
+		u.EnvironmentArchivedError = nil
+		u.AgentArchivedError = nil
+		u.EnvironmentNotFoundError = nil
+		u.VaultNotFoundError = nil
+		u.FileNotFoundError = nil
+		u.SessionResourceNotFoundError = nil
+		u.WorkspaceArchivedError = nil
+		u.OrganizationDisabledError = nil
+		u.MemoryStoreArchivedError = nil
+		u.SkillNotFoundError = nil
+		u.VaultArchivedError = nil
+		u.UnknownError = nil
+		u.SelfHostedResourcesUnsupportedError = nil
+		u.MCPEgressBlockedError = nil
+	}
+	return nil
+}
+
+func (u *BetaDeploymentPausedReasonErrorErrorModel) UnmarshalComputedJSON(raw []byte) error {
+	if u == nil {
+		return nil
+	}
+	switch {
+	case u.EnvironmentArchivedError != nil:
+		return apijson.UnmarshalComputed(raw, u.EnvironmentArchivedError)
+	case u.AgentArchivedError != nil:
+		return apijson.UnmarshalComputed(raw, u.AgentArchivedError)
+	case u.EnvironmentNotFoundError != nil:
+		return apijson.UnmarshalComputed(raw, u.EnvironmentNotFoundError)
+	case u.VaultNotFoundError != nil:
+		return apijson.UnmarshalComputed(raw, u.VaultNotFoundError)
+	case u.FileNotFoundError != nil:
+		return apijson.UnmarshalComputed(raw, u.FileNotFoundError)
+	case u.SessionResourceNotFoundError != nil:
+		return apijson.UnmarshalComputed(raw, u.SessionResourceNotFoundError)
+	case u.WorkspaceArchivedError != nil:
+		return apijson.UnmarshalComputed(raw, u.WorkspaceArchivedError)
+	case u.OrganizationDisabledError != nil:
+		return apijson.UnmarshalComputed(raw, u.OrganizationDisabledError)
+	case u.MemoryStoreArchivedError != nil:
+		return apijson.UnmarshalComputed(raw, u.MemoryStoreArchivedError)
+	case u.SkillNotFoundError != nil:
+		return apijson.UnmarshalComputed(raw, u.SkillNotFoundError)
+	case u.VaultArchivedError != nil:
+		return apijson.UnmarshalComputed(raw, u.VaultArchivedError)
+	case u.UnknownError != nil:
+		return apijson.UnmarshalComputed(raw, u.UnknownError)
+	case u.SelfHostedResourcesUnsupportedError != nil:
+		return apijson.UnmarshalComputed(raw, u.SelfHostedResourcesUnsupportedError)
+	case u.MCPEgressBlockedError != nil:
+		return apijson.UnmarshalComputed(raw, u.MCPEgressBlockedError)
+	}
+	return u.UnmarshalJSON(raw)
+}
+
+func (u BetaDeploymentPausedReasonErrorErrorModel) MarshalJSONWithState(_ any, state any) ([]byte, error) {
+	prior, update := apijson.UnionPrior[BetaDeploymentPausedReasonErrorErrorModel](state)
+	switch {
+	case u.EnvironmentArchivedError != nil:
+		return apijson.MarshalVariant(u.EnvironmentArchivedError, prior, "EnvironmentArchivedError", update, "type", "environment_archived_error")
+	case u.AgentArchivedError != nil:
+		return apijson.MarshalVariant(u.AgentArchivedError, prior, "AgentArchivedError", update, "type", "agent_archived_error")
+	case u.EnvironmentNotFoundError != nil:
+		return apijson.MarshalVariant(u.EnvironmentNotFoundError, prior, "EnvironmentNotFoundError", update, "type", "environment_not_found_error")
+	case u.VaultNotFoundError != nil:
+		return apijson.MarshalVariant(u.VaultNotFoundError, prior, "VaultNotFoundError", update, "type", "vault_not_found_error")
+	case u.FileNotFoundError != nil:
+		return apijson.MarshalVariant(u.FileNotFoundError, prior, "FileNotFoundError", update, "type", "file_not_found_error")
+	case u.SessionResourceNotFoundError != nil:
+		return apijson.MarshalVariant(u.SessionResourceNotFoundError, prior, "SessionResourceNotFoundError", update, "type", "session_resource_not_found_error")
+	case u.WorkspaceArchivedError != nil:
+		return apijson.MarshalVariant(u.WorkspaceArchivedError, prior, "WorkspaceArchivedError", update, "type", "workspace_archived_error")
+	case u.OrganizationDisabledError != nil:
+		return apijson.MarshalVariant(u.OrganizationDisabledError, prior, "OrganizationDisabledError", update, "type", "organization_disabled_error")
+	case u.MemoryStoreArchivedError != nil:
+		return apijson.MarshalVariant(u.MemoryStoreArchivedError, prior, "MemoryStoreArchivedError", update, "type", "memory_store_archived_error")
+	case u.SkillNotFoundError != nil:
+		return apijson.MarshalVariant(u.SkillNotFoundError, prior, "SkillNotFoundError", update, "type", "skill_not_found_error")
+	case u.VaultArchivedError != nil:
+		return apijson.MarshalVariant(u.VaultArchivedError, prior, "VaultArchivedError", update, "type", "vault_archived_error")
+	case u.UnknownError != nil:
+		return apijson.MarshalVariant(u.UnknownError, prior, "UnknownError", update, "type", "unknown_error")
+	case u.SelfHostedResourcesUnsupportedError != nil:
+		return apijson.MarshalVariant(u.SelfHostedResourcesUnsupportedError, prior, "SelfHostedResourcesUnsupportedError", update, "type", "self_hosted_resources_unsupported_error")
+	case u.MCPEgressBlockedError != nil:
+		return apijson.MarshalVariant(u.MCPEgressBlockedError, prior, "MCPEgressBlockedError", update, "type", "mcp_egress_blocked_error")
 	}
 	// No arm set: emit nothing so the parent omits the field rather
 	// than sending an explicit null.

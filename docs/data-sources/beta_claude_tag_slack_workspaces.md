@@ -45,12 +45,59 @@ Read-Only:
 
 - `enabled` (Boolean) Whether Claude is on. The nearest settings level that sets it decides.
 - `environment_id` (String) The environment Claude's sessions run in, starting with `env_`, or the identifier of a self-hosted runner pool, starting with `ccpool_`. The nearest settings level that sets it decides.
-- `guest_policy` (String) What Claude does in a channel while a Slack guest is in it. The nearest settings level that sets it decides.
-Available values: "allow", "restrict", "channel_only".
+- `guest_policy` (Attributes) What Claude does in a channel while a Slack guest is in it. The nearest settings level that sets it decides. (see [below for nested schema](#nestedatt--items--settings--guest_policy))
 - `instructions` (String) Instructions for Claude. Instructions add up: the text of every settings level that sets it is joined, broadest first.
 - `model` (String) The model Claude uses: a model identifier or the name of a model line. The nearest settings level that sets it decides. When none does, Claude uses the product's default model.
-- `reply_mode` (String) How Claude takes part in the channel. Only a channel stores one, and no settings level passes one on, so it is always null on a workspace. Null on a channel means the channel stores none yet: Claude then follows the reply mode chosen in Slack, if one was, else `automatic`. A stored reply mode can be changed but never cleared.
-Available values: "automatic", "mention_only", "always_awake", "thread".
+- `reply_mode` (Attributes) How Claude takes part in the channel. Only a channel stores one, and no settings level passes one on, so it is always null on a workspace. Null on a channel means the channel stores none yet: Claude then follows the reply mode chosen in Slack, if one was, else `automatic`. A stored reply mode can be changed but never cleared. (see [below for nested schema](#nestedatt--items--settings--reply_mode))
+
+<a id="nestedatt--items--settings--guest_policy"></a>
+### Nested Schema for `items.settings.guest_policy`
+
+Read-Only:
+
+- `allow` (Attributes) (see [below for nested schema](#nestedatt--items--settings--guest_policy--allow))
+- `channel_only` (Attributes) (see [below for nested schema](#nestedatt--items--settings--guest_policy--channel_only))
+- `restrict` (Attributes) (see [below for nested schema](#nestedatt--items--settings--guest_policy--restrict))
+
+<a id="nestedatt--items--settings--guest_policy--allow"></a>
+### Nested Schema for `items.settings.guest_policy.allow`
+
+
+<a id="nestedatt--items--settings--guest_policy--channel_only"></a>
+### Nested Schema for `items.settings.guest_policy.channel_only`
+
+
+<a id="nestedatt--items--settings--guest_policy--restrict"></a>
+### Nested Schema for `items.settings.guest_policy.restrict`
+
+
+
+<a id="nestedatt--items--settings--reply_mode"></a>
+### Nested Schema for `items.settings.reply_mode`
+
+Read-Only:
+
+- `always_awake` (Attributes) (see [below for nested schema](#nestedatt--items--settings--reply_mode--always_awake))
+- `automatic` (Attributes) (see [below for nested schema](#nestedatt--items--settings--reply_mode--automatic))
+- `mention_only` (Attributes) (see [below for nested schema](#nestedatt--items--settings--reply_mode--mention_only))
+- `thread` (Attributes) (see [below for nested schema](#nestedatt--items--settings--reply_mode--thread))
+
+<a id="nestedatt--items--settings--reply_mode--always_awake"></a>
+### Nested Schema for `items.settings.reply_mode.always_awake`
+
+
+<a id="nestedatt--items--settings--reply_mode--automatic"></a>
+### Nested Schema for `items.settings.reply_mode.automatic`
+
+
+<a id="nestedatt--items--settings--reply_mode--mention_only"></a>
+### Nested Schema for `items.settings.reply_mode.mention_only`
+
+
+<a id="nestedatt--items--settings--reply_mode--thread"></a>
+### Nested Schema for `items.settings.reply_mode.thread`
+
+
 
 
 <a id="nestedatt--items--slack"></a>

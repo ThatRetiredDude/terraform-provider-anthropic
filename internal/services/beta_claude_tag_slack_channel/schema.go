@@ -9,7 +9,6 @@ import (
 	"github.com/anthropics/terraform-provider-anthropic/internal/customfield"
 	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
 	"github.com/hashicorp/terraform-plugin-framework-validators/objectvalidator"
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -58,15 +57,25 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						Description: "The environment Claude's sessions run in: the identifier of an active environment of the organization, starting with `env_`, or of a self-hosted runner pool of the organization that every member may use, starting with `ccpool_`. Null clears it.",
 						Optional:    true,
 					},
-					"guest_policy": schema.StringAttribute{
-						Description: "What Claude does in a channel while a Slack guest is in it. Null clears it.\nAvailable values: \"allow\", \"restrict\", \"channel_only\".",
+					"guest_policy": schema.SingleNestedAttribute{
+						Description: "What Claude does in a channel while a Slack guest is in it. Null clears it.",
 						Optional:    true,
-						Validators: []validator.String{
-							stringvalidator.OneOfCaseInsensitive(
-								"allow",
-								"restrict",
-								"channel_only",
-							),
+						Attributes: map[string]schema.Attribute{
+							"allow": schema.SingleNestedAttribute{
+								Optional: true,
+								Validators: []validator.Object{
+									objectvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("restrict"), path.MatchRelative().AtParent().AtName("channel_only")),
+								},
+								Attributes: map[string]schema.Attribute{},
+							},
+							"restrict": schema.SingleNestedAttribute{
+								Optional:   true,
+								Attributes: map[string]schema.Attribute{},
+							},
+							"channel_only": schema.SingleNestedAttribute{
+								Optional:   true,
+								Attributes: map[string]schema.Attribute{},
+							},
 						},
 					},
 					"instructions": schema.StringAttribute{
@@ -79,17 +88,35 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						Description: "The model Claude uses: the identifier of a model, or the name of a model line, that the organization is entitled to for Claude Tag. Null clears it.",
 						Optional:    true,
 					},
-					"reply_mode": schema.StringAttribute{
-						Description: "How Claude takes part in the channel: `automatic`, `mention_only`, `always_awake` or `thread`. Only a channel takes one: an update of a workspace that sends a value is refused, and one that sends null changes nothing. Null never clears it: sent to a channel that stores none it changes nothing, and sent to a channel that stores one it is refused, because a stored reply mode can be changed but never cleared; a caller that wants Claude's default behavior sends `automatic`.\nAvailable values: \"automatic\", \"mention_only\", \"always_awake\", \"thread\".",
+					"reply_mode": schema.SingleNestedAttribute{
+						Description: "How Claude takes part in the channel: `automatic`, `mention_only`, `always_awake` or `thread`. Only a channel takes one: an update of a workspace that sends a value is refused, and one that sends null changes nothing. Null never clears it: sent to a channel that stores none it changes nothing, and sent to a channel that stores one it is refused, because a stored reply mode can be changed but never cleared; a caller that wants Claude's default behavior sends `automatic`.",
 						Computed:    true,
 						Optional:    true,
-						Validators: []validator.String{
-							stringvalidator.OneOfCaseInsensitive(
-								"automatic",
-								"mention_only",
-								"always_awake",
-								"thread",
-							),
+						CustomType:  customfield.NewNestedObjectType[BetaClaudeTagSlackChannelSettingsReplyModeModel](ctx),
+						Attributes: map[string]schema.Attribute{
+							"automatic": schema.SingleNestedAttribute{
+								Optional: true,
+								Validators: []validator.Object{
+									objectvalidator.ExactlyOneOf(
+										path.MatchRelative().AtParent().AtName("mention_only"),
+										path.MatchRelative().AtParent().AtName("always_awake"),
+										path.MatchRelative().AtParent().AtName("thread"),
+									),
+								},
+								Attributes: map[string]schema.Attribute{},
+							},
+							"mention_only": schema.SingleNestedAttribute{
+								Optional:   true,
+								Attributes: map[string]schema.Attribute{},
+							},
+							"always_awake": schema.SingleNestedAttribute{
+								Optional:   true,
+								Attributes: map[string]schema.Attribute{},
+							},
+							"thread": schema.SingleNestedAttribute{
+								Optional:   true,
+								Attributes: map[string]schema.Attribute{},
+							},
 						},
 					},
 				},

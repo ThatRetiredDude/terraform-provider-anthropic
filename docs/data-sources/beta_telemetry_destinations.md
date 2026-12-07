@@ -48,8 +48,7 @@ Terraform does not change `state`. To enable a destination again after the API d
 - `updated_at` (String) Time of the last change to the destination's configuration or state. Changes to `delivery_health` don't change it.
 
 An update that sets a header value always changes it, even when the value is the same as before. Adding or removing a single workspace on the destination's list doesn't change it. An update that changes the list does.
-- `workspaces` (String) Which of the organization's workspaces the destination covers.
-Available values: "all", "include", "exclude".
+- `workspaces` (Attributes) Which of the organization's workspaces the destination covers. (see [below for nested schema](#nestedatt--items--workspaces))
 
 <a id="nestedatt--items--delivery_health"></a>
 ### Nested Schema for `items.delivery_health`
@@ -80,8 +79,34 @@ Read-Only:
 
 Read-Only:
 
-- `reason` (String) Whether a caller or the API disabled the destination and, when the API did, why. Read-only.
-Available values: "caller", "sustained_failure", "invalid_address", "redirect".
+- `reason` (Attributes) Whether a caller or the API disabled the destination and, when the API did, why. Read-only. (see [below for nested schema](#nestedatt--items--state--disabled--reason))
+
+<a id="nestedatt--items--state--disabled--reason"></a>
+### Nested Schema for `items.state.disabled.reason`
+
+Read-Only:
+
+- `caller` (Attributes) (see [below for nested schema](#nestedatt--items--state--disabled--reason--caller))
+- `invalid_address` (Attributes) (see [below for nested schema](#nestedatt--items--state--disabled--reason--invalid_address))
+- `redirect` (Attributes) (see [below for nested schema](#nestedatt--items--state--disabled--reason--redirect))
+- `sustained_failure` (Attributes) (see [below for nested schema](#nestedatt--items--state--disabled--reason--sustained_failure))
+
+<a id="nestedatt--items--state--disabled--reason--caller"></a>
+### Nested Schema for `items.state.disabled.reason.caller`
+
+
+<a id="nestedatt--items--state--disabled--reason--invalid_address"></a>
+### Nested Schema for `items.state.disabled.reason.invalid_address`
+
+
+<a id="nestedatt--items--state--disabled--reason--redirect"></a>
+### Nested Schema for `items.state.disabled.reason.redirect`
+
+
+<a id="nestedatt--items--state--disabled--reason--sustained_failure"></a>
+### Nested Schema for `items.state.disabled.reason.sustained_failure`
+
+
 
 
 <a id="nestedatt--items--state--enabled"></a>
@@ -103,3 +128,24 @@ When it is `null`, the API posts traces to the destination's `endpoint_url` with
 - `max_content_bytes` (Number) The most bytes of content that one exported span can contain, or `null` if only the API's maximum applies.
 
 Content means model prompts and responses, and tool inputs and outputs. The API shortens longer content to this size before it delivers the span. A destination whose `content_mode` is `metadata_only` keeps this value. It applies once `content_mode` is `content`.
+
+
+<a id="nestedatt--items--workspaces"></a>
+### Nested Schema for `items.workspaces`
+
+Read-Only:
+
+- `all` (Attributes) (see [below for nested schema](#nestedatt--items--workspaces--all))
+- `exclude` (Attributes) (see [below for nested schema](#nestedatt--items--workspaces--exclude))
+- `include` (Attributes) (see [below for nested schema](#nestedatt--items--workspaces--include))
+
+<a id="nestedatt--items--workspaces--all"></a>
+### Nested Schema for `items.workspaces.all`
+
+
+<a id="nestedatt--items--workspaces--exclude"></a>
+### Nested Schema for `items.workspaces.exclude`
+
+
+<a id="nestedatt--items--workspaces--include"></a>
+### Nested Schema for `items.workspaces.include`

@@ -10,7 +10,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/objectvalidator"
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -98,15 +97,28 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 													Sensitive:   true,
 													CustomType:  customfield.URLStringType{},
 												},
-												"token_endpoint_auth": schema.StringAttribute{
-													Description: `Available values: "none", "client_secret_basic", "client_secret_post".`,
-													Computed:    true,
-													Validators: []validator.String{
-														stringvalidator.OneOfCaseInsensitive(
-															"none",
-															"client_secret_basic",
-															"client_secret_post",
-														),
+												"token_endpoint_auth": schema.SingleNestedAttribute{
+													Computed:   true,
+													CustomType: customfield.NewNestedObjectType[BetaVaultCredentialsAuthMCPOAuthRefreshTokenEndpointAuthDataSourceModel](ctx),
+													Attributes: map[string]schema.Attribute{
+														"none": schema.SingleNestedAttribute{
+															Computed: true,
+															Validators: []validator.Object{
+																objectvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("client_secret_basic"), path.MatchRelative().AtParent().AtName("client_secret_post")),
+															},
+															CustomType: customfield.NewNestedObjectType[BetaVaultCredentialsAuthMCPOAuthRefreshTokenEndpointAuthDataSourceModelNone](ctx),
+															Attributes: map[string]schema.Attribute{},
+														},
+														"client_secret_basic": schema.SingleNestedAttribute{
+															Computed:   true,
+															CustomType: customfield.NewNestedObjectType[BetaVaultCredentialsAuthMCPOAuthRefreshTokenEndpointAuthDataSourceModelClientSecretBasic](ctx),
+															Attributes: map[string]schema.Attribute{},
+														},
+														"client_secret_post": schema.SingleNestedAttribute{
+															Computed:   true,
+															CustomType: customfield.NewNestedObjectType[BetaVaultCredentialsAuthMCPOAuthRefreshTokenEndpointAuthDataSourceModelClientSecretPost](ctx),
+															Attributes: map[string]schema.Attribute{},
+														},
 													},
 												},
 												"resource": schema.StringAttribute{

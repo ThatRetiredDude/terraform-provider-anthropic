@@ -20,10 +20,13 @@ type unionArmBank struct {
 	IBAN types.String `tfsdk:"iban" json:"iban,required"`
 }
 
+type unionArmCash struct{}
+
 // unionModel stands in for a generated union model: one pointer per arm.
 type unionModel struct {
 	Card *unionArmCard `tfsdk:"card" json:"-"`
 	Bank *unionArmBank `tfsdk:"bank" json:"-"`
+	Cash *unionArmCash `tfsdk:"cash" json:"-"`
 }
 
 // UnionPrior takes the state as the field's own type, value or pointer; a
@@ -81,5 +84,28 @@ func TestMarshalVariant(t *testing.T) {
 		if got := string(switched); !strings.Contains(got, "hush") || !strings.Contains(got, "4242") || strings.Contains(got, `"seed"`) {
 			t.Fatalf("%s: an update body against an empty arm sends the secret, not the create-only field: %s", name, got)
 		}
+	}
+}
+
+// An arm with no fields is sent as its constants alone, in every kind of body.
+func TestMarshalVariantWithoutFields(t *testing.T) {
+	arm := &unionArmCash{}
+	for name, tc := range map[string]struct {
+		prior  *unionModel
+		update bool
+	}{
+		"create":     {nil, false},
+		"same arm":   {&unionModel{Cash: &unionArmCash{}}, true},
+		"arm switch": {&unionModel{Bank: &unionArmBank{IBAN: types.StringValue("x")}}, true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			got, err := MarshalVariant(arm, tc.prior, "Cash", tc.update, "type", "cash")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if string(got) != `{"type":"cash"}` {
+				t.Fatal(string(got))
+			}
+		})
 	}
 }

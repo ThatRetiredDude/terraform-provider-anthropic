@@ -294,8 +294,84 @@ Read-Only:
 
 Read-Only:
 
-- `error` (String) The failed run's error.
-Available values: "environment_archived_error", "agent_archived_error", "environment_not_found_error", "vault_not_found_error", "file_not_found_error", "session_resource_not_found_error", "workspace_archived_error", "organization_disabled_error", "memory_store_archived_error", "skill_not_found_error", "vault_archived_error", "unknown_error", "self_hosted_resources_unsupported_error", "mcp_egress_blocked_error".
+- `error` (Attributes) The failed run's error. (see [below for nested schema](#nestedatt--paused_reason--error--error))
+
+<a id="nestedatt--paused_reason--error--error"></a>
+### Nested Schema for `paused_reason.error.error`
+
+Read-Only:
+
+- `agent_archived_error` (Attributes) (see [below for nested schema](#nestedatt--paused_reason--error--error--agent_archived_error))
+- `environment_archived_error` (Attributes) (see [below for nested schema](#nestedatt--paused_reason--error--error--environment_archived_error))
+- `environment_not_found_error` (Attributes) (see [below for nested schema](#nestedatt--paused_reason--error--error--environment_not_found_error))
+- `file_not_found_error` (Attributes) (see [below for nested schema](#nestedatt--paused_reason--error--error--file_not_found_error))
+- `mcp_egress_blocked_error` (Attributes) (see [below for nested schema](#nestedatt--paused_reason--error--error--mcp_egress_blocked_error))
+- `memory_store_archived_error` (Attributes) (see [below for nested schema](#nestedatt--paused_reason--error--error--memory_store_archived_error))
+- `organization_disabled_error` (Attributes) (see [below for nested schema](#nestedatt--paused_reason--error--error--organization_disabled_error))
+- `self_hosted_resources_unsupported_error` (Attributes) (see [below for nested schema](#nestedatt--paused_reason--error--error--self_hosted_resources_unsupported_error))
+- `session_resource_not_found_error` (Attributes) (see [below for nested schema](#nestedatt--paused_reason--error--error--session_resource_not_found_error))
+- `skill_not_found_error` (Attributes) (see [below for nested schema](#nestedatt--paused_reason--error--error--skill_not_found_error))
+- `unknown_error` (Attributes) (see [below for nested schema](#nestedatt--paused_reason--error--error--unknown_error))
+- `vault_archived_error` (Attributes) (see [below for nested schema](#nestedatt--paused_reason--error--error--vault_archived_error))
+- `vault_not_found_error` (Attributes) (see [below for nested schema](#nestedatt--paused_reason--error--error--vault_not_found_error))
+- `workspace_archived_error` (Attributes) (see [below for nested schema](#nestedatt--paused_reason--error--error--workspace_archived_error))
+
+<a id="nestedatt--paused_reason--error--error--agent_archived_error"></a>
+### Nested Schema for `paused_reason.error.error.agent_archived_error`
+
+
+<a id="nestedatt--paused_reason--error--error--environment_archived_error"></a>
+### Nested Schema for `paused_reason.error.error.environment_archived_error`
+
+
+<a id="nestedatt--paused_reason--error--error--environment_not_found_error"></a>
+### Nested Schema for `paused_reason.error.error.environment_not_found_error`
+
+
+<a id="nestedatt--paused_reason--error--error--file_not_found_error"></a>
+### Nested Schema for `paused_reason.error.error.file_not_found_error`
+
+
+<a id="nestedatt--paused_reason--error--error--mcp_egress_blocked_error"></a>
+### Nested Schema for `paused_reason.error.error.mcp_egress_blocked_error`
+
+
+<a id="nestedatt--paused_reason--error--error--memory_store_archived_error"></a>
+### Nested Schema for `paused_reason.error.error.memory_store_archived_error`
+
+
+<a id="nestedatt--paused_reason--error--error--organization_disabled_error"></a>
+### Nested Schema for `paused_reason.error.error.organization_disabled_error`
+
+
+<a id="nestedatt--paused_reason--error--error--self_hosted_resources_unsupported_error"></a>
+### Nested Schema for `paused_reason.error.error.self_hosted_resources_unsupported_error`
+
+
+<a id="nestedatt--paused_reason--error--error--session_resource_not_found_error"></a>
+### Nested Schema for `paused_reason.error.error.session_resource_not_found_error`
+
+
+<a id="nestedatt--paused_reason--error--error--skill_not_found_error"></a>
+### Nested Schema for `paused_reason.error.error.skill_not_found_error`
+
+
+<a id="nestedatt--paused_reason--error--error--unknown_error"></a>
+### Nested Schema for `paused_reason.error.error.unknown_error`
+
+
+<a id="nestedatt--paused_reason--error--error--vault_archived_error"></a>
+### Nested Schema for `paused_reason.error.error.vault_archived_error`
+
+
+<a id="nestedatt--paused_reason--error--error--vault_not_found_error"></a>
+### Nested Schema for `paused_reason.error.error.vault_not_found_error`
+
+
+<a id="nestedatt--paused_reason--error--error--workspace_archived_error"></a>
+### Nested Schema for `paused_reason.error.error.workspace_archived_error`
+
+
 
 
 <a id="nestedatt--paused_reason--manual"></a>

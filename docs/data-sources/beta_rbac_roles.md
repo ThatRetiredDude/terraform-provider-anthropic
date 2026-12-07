@@ -31,6 +31,20 @@ Read-Only:
 - `created_at` (String) RFC 3339 datetime string indicating when the RBAC Role was created.
 - `display_name` (String) Name of the RBAC Role. For a built-in role, this is Anthropic's name for the access that the role grants. Anthropic may change this name, so to keep a lasting reference to a role, store its `id`.
 - `id` (String) ID of the RBAC Role.
-- `source` (String) Whether the RBAC Role is built-in or custom. More values of `type` may be added, so do not treat every role that is not `built_in` as `custom`.
-Available values: "built_in", "custom".
+- `source` (Attributes) Whether the RBAC Role is built-in or custom. More values of `type` may be added, so do not treat every role that is not `built_in` as `custom`. (see [below for nested schema](#nestedatt--items--source))
 - `updated_at` (String) RFC 3339 datetime string indicating when the RBAC Role was last updated.
+
+<a id="nestedatt--items--source"></a>
+### Nested Schema for `items.source`
+
+Read-Only:
+
+- `built_in` (Attributes) Anthropic provisions the RBAC Role, and the organization's administrators cannot change or delete it. (see [below for nested schema](#nestedatt--items--source--built_in))
+- `custom` (Attributes) The organization's administrators can change and delete the RBAC Role. (see [below for nested schema](#nestedatt--items--source--custom))
+
+<a id="nestedatt--items--source--built_in"></a>
+### Nested Schema for `items.source.built_in`
+
+
+<a id="nestedatt--items--source--custom"></a>
+### Nested Schema for `items.source.custom`

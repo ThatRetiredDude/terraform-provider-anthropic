@@ -792,14 +792,6 @@ func (e *encoder) newStructTypeEncoder(t reflect.Type, isRoot bool) encoderFunc 
 			if encoded == nil {
 				continue
 			}
-			if ef.tag.discriminatorOnly != "" && string(encoded) != "null" {
-				// A discriminator-only union travels as {"<key>": <value>}; a
-				// cleared value must stay a plain null, never {"<key>": null}.
-				encoded, err = sjson.SetRawBytes([]byte("{}"), EscapeSJSONKey(ef.tag.discriminatorOnly), encoded)
-				if err != nil {
-					return nil, err
-				}
-			}
 			if ef.tag.bareConstant != "" {
 				if items := gjson.ParseBytes(encoded).Array(); len(items) == 1 && items[0].Str == ef.tag.bareConstant {
 					encoded = []byte(items[0].Raw)
