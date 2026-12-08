@@ -5,7 +5,10 @@ package beta_spend_limit
 
 import (
 	"context"
+	"fmt"
 	"net/http"
+	"regexp"
+	"strings"
 
 	"github.com/anthropics/anthropic-sdk-go/v2"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
@@ -17,6 +20,7 @@ import (
 	"github.com/anthropics/terraform-provider-anthropic/internal/providerdata"
 	"github.com/anthropics/terraform-provider-anthropic/internal/takeover"
 	type_helpers "github.com/anthropics/terraform-provider-anthropic/internal/types"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
@@ -250,7 +254,37 @@ func (r *BetaSpendLimitResource) ModifyPlan(ctx context.Context, req resource.Mo
 	if type_helpers.EqualIgnoringVolatile(resp.Plan.Raw, req.State.Raw, "betas") {
 		return
 	}
+	checkValues(ctx, resp)
 	type_helpers.ReplanVolatile(ctx, req, resp, "is_enabled", "updated_at")
+}
+
+var wholeNumber = regexp.MustCompile(`^[0-9]{1,19}$`)
+
+var periods = []string{"daily", "monthly", "weekly"}
+
+// checkValues refuses a value that the API refuses, before a replacement deletes
+// the old limit. A validator would also stop `terraform destroy -refresh=false`.
+func checkValues(ctx context.Context, resp *resource.ModifyPlanResponse) {
+	if resp.Plan.Raw.IsNull() {
+		return
+	}
+	var amount, period types.String
+	resp.Diagnostics.Append(resp.Plan.GetAttribute(ctx, path.Root("amount"), &amount)...)
+	resp.Diagnostics.Append(resp.Plan.GetAttribute(ctx, path.Root("period"), &period)...)
+	switch v := amount.ValueString(); {
+	case amount.IsUnknown():
+	case !wholeNumber.MatchString(v):
+		resp.Diagnostics.AddAttributeError(path.Root("amount"), "Invalid amount", fmt.Sprintf(`Write the amount as a whole number in minor units, with at most 19 digits: "50000" is $500.00. Got %q.`, v))
+	case len(v) > 1 && v[0] == '0':
+		// Leading zeros apply, so they only get a warning. "00" is stored as "0".
+		stored := strings.TrimLeft(v[:len(v)-1], "0") + v[len(v)-1:]
+		resp.Diagnostics.AddAttributeWarning(path.Root("amount"), "Amount has leading zeros", fmt.Sprintf("The API stores %q as %q, so every plan will show a change. Write %q.", v, stored, stored))
+	}
+	for _, want := range periods {
+		if period.ValueString() != want && strings.EqualFold(period.ValueString(), want) {
+			resp.Diagnostics.AddAttributeError(path.Root("period"), "Invalid period", fmt.Sprintf("Write the period in lower case: %q.", want))
+		}
+	}
 }
 
 // lockScope leaves the period out: a create's plan may not know it yet.

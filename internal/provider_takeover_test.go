@@ -230,3 +230,59 @@ func (api *takeoverAPI) delete(srv tfprotov6.ProviderServer, src string, private
 		t.Error("the delete left the resource in state")
 	}
 }
+
+// A change of type replaces the target, so a spelling that the API refuses has
+// to fail before the apply. It must pass validation, which a destroy also runs.
+func TestABundleTargetTypeMustBeLowerCase(t *testing.T) {
+	const typeName = "anthropic_beta_claude_tag_bundle_target"
+	for _, tc := range []struct {
+		value string
+		valid bool
+	}{
+		{"slack_channel", true},
+		{"SLACK_CHANNEL", false},
+		{"Slack_Channel", false},
+		{"\u017flack_channel", false}, // a long s: lower case already, and equal to "s" when case is ignored
+	} {
+		t.Run(tc.value, func(t *testing.T) {
+			srv := newTakeoverAPI(t, typeName, `{"id": "btgt_1"}`).run()
+			typ := resourceType(t, srv, typeName)
+			config := fromJSON(t, typ, `{"bundle_id": "capp_1", "type": "`+tc.value+`", "slack_channel_id": "slch_1"}`)
+			validated, err := srv.ValidateResourceConfig(context.Background(), &tfprotov6.ValidateResourceConfigRequest{TypeName: typeName, Config: encode(t, typ, config)})
+			if err != nil || len(protoErrors(validated.Diagnostics)) != 0 {
+				t.Fatalf("validate: %v %v", err, protoErrors(validated.Diagnostics))
+			}
+			destroy, err := srv.PlanResourceChange(context.Background(), &tfprotov6.PlanResourceChangeRequest{TypeName: typeName, PriorState: encode(t, typ, config), ProposedNewState: null(t, typ), Config: null(t, typ)})
+			if err != nil || len(protoErrors(destroy.Diagnostics)) != 0 {
+				t.Fatalf("plan the destroy: %v %v", err, protoErrors(destroy.Diagnostics))
+			}
+			resp, err := srv.PlanResourceChange(context.Background(), &tfprotov6.PlanResourceChangeRequest{TypeName: typeName, PriorState: null(t, typ), ProposedNewState: encode(t, typ, config), Config: encode(t, typ, config)})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if valid := len(protoErrors(resp.Diagnostics)) == 0; valid != tc.valid {
+				t.Errorf("valid = %t, want %t: %v", valid, tc.valid, protoErrors(resp.Diagnostics))
+			}
+			if !tc.valid && !slices.ContainsFunc(resp.Diagnostics, func(d *tfprotov6.Diagnostic) bool { return strings.Contains(d.Detail, `"slack_channel"`) }) {
+				t.Error("no error gives the spelling to write")
+			}
+		})
+	}
+}
+
+// A type from another resource may not be known until the apply.
+func TestAnUnknownBundleTargetTypePassesThePlan(t *testing.T) {
+	const typeName = "anthropic_beta_claude_tag_bundle_target"
+	srv := newTakeoverAPI(t, typeName, `{"id": "btgt_1"}`).run()
+	typ := resourceType(t, srv, typeName)
+	var attrs map[string]tftypes.Value
+	if err := fromJSON(t, typ, `{"bundle_id": "capp_1", "slack_channel_id": "slch_1"}`).As(&attrs); err != nil {
+		t.Fatal(err)
+	}
+	attrs["type"] = tftypes.NewValue(tftypes.String, tftypes.UnknownValue)
+	config := encode(t, typ, tftypes.NewValue(typ, attrs))
+	resp, err := srv.PlanResourceChange(context.Background(), &tfprotov6.PlanResourceChangeRequest{TypeName: typeName, PriorState: null(t, typ), ProposedNewState: config, Config: config})
+	if err != nil || len(protoErrors(resp.Diagnostics)) != 0 {
+		t.Fatalf("plan: %v %v", err, protoErrors(resp.Diagnostics))
+	}
+}
