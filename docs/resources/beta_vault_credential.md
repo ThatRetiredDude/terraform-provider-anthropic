@@ -116,6 +116,8 @@ Optional:
 - `expires_at` (String) When `access_token_wo` expires, in RFC 3339.
 
 Must be in the future.
+
+When you change `access_token_wo`, set `expires_at` to the new token's expiry too, or the new token keeps the old expiry.
 - `mcp_server_url` (String, Sensitive) URL of the MCP server this credential authenticates against.
 Cannot be updated in place: changing it replaces (destroys and re-creates) the resource.
 - `refresh` (Attributes) Refresh token configuration, if the credential supports token refresh.

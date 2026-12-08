@@ -47,6 +47,10 @@ type parsedStructTag struct {
 	// it from configuration into the request model; like a sensitive field it
 	// is left out of an update body while it is unchanged (still null).
 	writeOnly bool
+	// omitUnchanged marks a value the server also rewrites on its own (the
+	// expiry of a token it renews). Like a secret, it is left out of an update
+	// body while the planned value equals state.
+	omitUnchanged bool
 	// writeOnlyKeys names the attribute that lists the keys of a write-only
 	// map. State has no values, so that list is how an update finds the keys
 	// to remove.
@@ -119,6 +123,8 @@ func parseJSONStructTag(field reflect.StructField) (tag parsedStructTag, ok bool
 			tag.sensitive = true
 		case "write_only":
 			tag.writeOnly = true
+		case "omit_unchanged":
+			tag.omitUnchanged = true
 		}
 	}
 	return

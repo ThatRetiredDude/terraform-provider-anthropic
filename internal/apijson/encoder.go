@@ -765,10 +765,11 @@ func (e *encoder) newStructTypeEncoder(t reflect.Type, isRoot bool) encoderFunc 
 			}
 			// A secret is re-sent on update only when it changed: replaying an
 			// unchanged credential on an unrelated edit would clobber a token
-			// the server has rotated since it was written. Inside a list item
-			// there is no prior value to compare with, and the list is sent
-			// whole, so the secret is always sent there.
-			if forUpdate && !unpaired && (ef.tag.sensitive || ef.tag.writeOnly) && unchangedAttr(planField, stateField) {
+			// the server has rotated since it was written. The same goes for a
+			// value the server rewrites on its own, such as that token's expiry.
+			// Inside a list item there is no prior value to compare with, and
+			// the list is sent whole, so either is always sent there.
+			if forUpdate && !unpaired && (ef.tag.sensitive || ef.tag.writeOnly || ef.tag.omitUnchanged) && unchangedAttr(planField, stateField) {
 				continue
 			}
 			// A field with a `default` and no value of its own sends the
