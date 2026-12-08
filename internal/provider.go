@@ -664,6 +664,8 @@ func (data AnthropicProviderModel) extendHeaders(client *anthropic.Client) {
 			&client.Beta.Organization.ClaudeTag.SlackChannels.Options,
 			&client.Beta.Organization.ClaudeTag.SlackWorkspaces.Options,
 			&client.Beta.Organization.ClaudeTag.Bundles.Options,
+			&client.Beta.Organization.ClaudeTag.Bundles.Plugins.Options,
+			&client.Beta.Organization.ClaudeTag.Bundles.Repositories.Options,
 			&client.Beta.Organization.ClaudeTag.Bundles.Targets.Options,
 			&client.Beta.Bedrock.Agents.Options,
 			&client.Beta.Bedrock.Agents.Versions.Options,
