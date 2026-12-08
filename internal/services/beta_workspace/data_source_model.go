@@ -33,7 +33,7 @@ type BetaWorkspaceDataSourceModel struct {
 
 func (m *BetaWorkspaceDataSourceModel) toReadParams(_ context.Context) (params anthropic.BetaOrganizationWorkspaceGetParams, diags diag.Diagnostics) {
 	params = anthropic.BetaOrganizationWorkspaceGetParams{
-		Betas: customfield.Strings(m.Betas),
+		Betas: betas(m.Betas),
 	}
 
 	return

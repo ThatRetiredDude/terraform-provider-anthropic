@@ -84,6 +84,45 @@ func (r *BetaExternalStorageResource) Create(ctx context.Context, req resource.C
 		return
 	}
 
+	// Saved before it is activated, so that storage whose activation fails stays
+	// in state. Terraform taints it, and the next apply replaces it.
+	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	_, err = r.client.Beta.Organization.ExternalStorage.Activate(
+		ctx,
+		data.ID.ValueString(),
+		anthropic.BetaOrganizationExternalStorageActivateParams{
+			Betas: customfield.Strings(data.Betas),
+		},
+		option.WithResponseBodyInto(&bytes),
+	)
+	if err = data.take(ctx, bytes, err); err != nil {
+		// An activation can take effect though its answer is lost. Terraform would
+		// then replace storage that works, so the storage itself has the last word.
+		_, unread := r.client.Beta.Organization.ExternalStorage.Get(
+			ctx,
+			data.ID.ValueString(),
+			anthropic.BetaOrganizationExternalStorageGetParams{
+				Betas: customfield.Strings(data.Betas),
+			},
+			option.WithResponseBodyInto(&bytes),
+		)
+		if data.take(ctx, bytes, unread) == nil && data.activated(ctx) {
+			err = nil
+		}
+	}
+	if err != nil {
+		for _, d := range apierror.Explain(err, nil) {
+			resp.Diagnostics.AddError(d.Summary(), d.Detail()+"\n\nActivating the storage failed. It stays registered, and Terraform marks it as tainted: "+
+				"the next apply deletes it, registers it again and activates it.")
+		}
+		return
+	}
+	apijson.ResolveUnknowns(ctx, &data)
+
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 

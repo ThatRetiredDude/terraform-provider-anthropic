@@ -11,10 +11,10 @@ import (
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/anthropics/terraform-provider-anthropic/internal/apierror"
 	"github.com/anthropics/terraform-provider-anthropic/internal/apijson"
-	"github.com/anthropics/terraform-provider-anthropic/internal/customfield"
 	"github.com/anthropics/terraform-provider-anthropic/internal/deletionprotection"
 	"github.com/anthropics/terraform-provider-anthropic/internal/importpath"
 	"github.com/anthropics/terraform-provider-anthropic/internal/logging"
+	"github.com/anthropics/terraform-provider-anthropic/internal/platform"
 	"github.com/anthropics/terraform-provider-anthropic/internal/providerdata"
 	type_helpers "github.com/anthropics/terraform-provider-anthropic/internal/types"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -24,6 +24,7 @@ import (
 var _ resource.ResourceWithConfigure = (*BetaWorkspaceResource)(nil)
 var _ resource.ResourceWithModifyPlan = (*BetaWorkspaceResource)(nil)
 var _ resource.ResourceWithImportState = (*BetaWorkspaceResource)(nil)
+var _ platform.Aware = (*BetaWorkspaceResource)(nil)
 
 var protection = deletionprotection.Kind{
 	Noun: "workspace",
@@ -36,7 +37,12 @@ func NewResource() resource.Resource {
 }
 
 type BetaWorkspaceResource struct {
-	client *anthropic.Client
+	client   *anthropic.Client
+	platform platform.Platform
+}
+
+func (r *BetaWorkspaceResource) UsePlatform(p platform.Platform) {
+	r.platform = p
 }
 
 func (r *BetaWorkspaceResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -70,7 +76,7 @@ func (r *BetaWorkspaceResource) Create(ctx context.Context, req resource.CreateR
 	_, err = r.client.Beta.Organization.Workspaces.New(
 		ctx,
 		anthropic.BetaOrganizationWorkspaceNewParams{
-			Betas: customfield.Strings(data.Betas),
+			Betas: betas(data.Betas),
 		},
 		option.WithRequestBody("application/json", dataBytes),
 		option.WithResponseBodyInto(&bytes),
@@ -109,7 +115,7 @@ func (r *BetaWorkspaceResource) Update(ctx context.Context, req resource.UpdateR
 				ctx,
 				data.ID.ValueString(),
 				anthropic.BetaOrganizationWorkspaceGetParams{
-					Betas: customfield.Strings(data.Betas),
+					Betas: betas(data.Betas),
 				},
 			)
 			if err != nil {
@@ -131,29 +137,33 @@ func (r *BetaWorkspaceResource) Update(ctx context.Context, req resource.UpdateR
 		return
 	}
 
-	dataBytes, err := data.MarshalJSONForUpdate(*state)
+	bodies, err := r.updateBodies(*data, *state)
 	if err != nil {
 		resp.Diagnostics.AddError("failed to serialize http request", logging.ErrorDetail(err, nil))
 		return
 	}
-	var bytes []byte
-	_, err = r.client.Beta.Organization.Workspaces.Update(
-		ctx,
-		data.ID.ValueString(),
-		anthropic.BetaOrganizationWorkspaceUpdateParams{
-			Betas: customfield.Strings(data.Betas),
-		},
-		option.WithRequestBody("application/json", dataBytes),
-		option.WithResponseBodyInto(&bytes),
-	)
-	if err != nil {
-		resp.Diagnostics.Append(apierror.Explain(err, dataBytes)...)
-		return
-	}
-	err = apijson.UnmarshalComputed(bytes, &data)
-	if err != nil {
-		resp.Diagnostics.Append(apierror.Explain(err, dataBytes)...)
-		return
+	// A failure after the first body leaves state as it was: the next refresh
+	// finds what that body changed, so the next plan holds only the rest.
+	for _, dataBytes := range bodies {
+		var bytes []byte
+		_, err = r.client.Beta.Organization.Workspaces.Update(
+			ctx,
+			data.ID.ValueString(),
+			anthropic.BetaOrganizationWorkspaceUpdateParams{
+				Betas: betas(data.Betas),
+			},
+			option.WithRequestBody("application/json", dataBytes),
+			option.WithResponseBodyInto(&bytes),
+		)
+		if err != nil {
+			resp.Diagnostics.Append(apierror.Explain(err, dataBytes)...)
+			return
+		}
+		err = apijson.UnmarshalComputed(bytes, &data)
+		if err != nil {
+			resp.Diagnostics.Append(apierror.Explain(err, dataBytes)...)
+			return
+		}
 	}
 	apijson.ResolveUnknowns(ctx, &data)
 
@@ -175,7 +185,7 @@ func (r *BetaWorkspaceResource) Read(ctx context.Context, req resource.ReadReque
 		ctx,
 		data.ID.ValueString(),
 		anthropic.BetaOrganizationWorkspaceGetParams{
-			Betas: customfield.Strings(data.Betas),
+			Betas: betas(data.Betas),
 		},
 		option.WithResponseInto(&res),
 		option.WithResponseBodyInto(&bytes),
@@ -225,7 +235,7 @@ func (r *BetaWorkspaceResource) Delete(ctx context.Context, req resource.DeleteR
 		ctx,
 		data.ID.ValueString(),
 		anthropic.BetaOrganizationWorkspaceArchiveParams{
-			Betas: customfield.Strings(data.Betas),
+			Betas: betas(data.Betas),
 		},
 		option.WithResponseBodyInto(&res),
 	)
@@ -261,7 +271,9 @@ func (r *BetaWorkspaceResource) ImportState(ctx context.Context, req resource.Im
 	_, err := r.client.Beta.Organization.Workspaces.Get(
 		ctx,
 		path,
-		anthropic.BetaOrganizationWorkspaceGetParams{},
+		anthropic.BetaOrganizationWorkspaceGetParams{
+			Betas: betas(data.Betas),
+		},
 		option.WithResponseBodyInto(&bytes),
 	)
 	if err != nil {

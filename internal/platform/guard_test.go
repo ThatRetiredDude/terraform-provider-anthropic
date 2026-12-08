@@ -981,8 +981,12 @@ func TestTypesOnOnePlatformOnly(t *testing.T) {
 		typeName string
 		aws, gcp bool
 	}{
+		{"anthropic_beta_external_storage", true, false},
+		{"anthropic_beta_external_storages", true, false},
 		{"anthropic_beta_telemetry_destination", true, false},
 		{"anthropic_beta_telemetry_destinations", true, false},
+		{"anthropic_beta_workspace", true, false},
+		{"anthropic_beta_workspaces", true, false},
 		{"anthropic_workspace", true, false},
 		{"anthropic_workspaces", true, true},
 		{"anthropic_beta_deployment", false, true},

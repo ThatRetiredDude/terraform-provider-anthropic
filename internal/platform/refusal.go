@@ -30,6 +30,7 @@ type lastAnswer struct {
 // an organization that may not use them. A real "not found" has the
 // anthropic-organization-id header, so a 404 without it is such a refusal.
 var refusesWith404 = map[string]bool{
+	"anthropic_beta_external_storage":     true,
 	"anthropic_beta_organization_webhook": true,
 	"anthropic_service_account":           true,
 	"anthropic_workspace_service_account": true,

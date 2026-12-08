@@ -260,6 +260,67 @@ func TunnelPreCheck(t *testing.T) {
 	PreCheck(t)
 }
 
+// ExternalStoragePreCheck gates the acceptance tests for External Storage.
+// Besides TF_ACC=1 they need TF_ACC_EXTERNAL_STORAGE=1, because External Storage
+// has to be enabled for the organization, and an organization without it gets a
+// 404 on every request. Managing storage takes an Admin API key or an `org:admin`
+// login profile, and attaching it to a workspace takes the profile. Neither
+// TF_ACC_ORGANIZATION_ID nor TF_ACC_PROVIDER_SETTINGS may say "unchecked".
+func ExternalStoragePreCheck(t *testing.T) {
+	t.Helper()
+	if os.Getenv("TF_ACC_EXTERNAL_STORAGE") == "" {
+		t.Skip("External Storage acceptance tests need TF_ACC_EXTERNAL_STORAGE=1, an organization-level credential " +
+			"and a scratch organization that has External Storage enabled")
+	}
+	if os.Getenv("TF_ACC_ORGANIZATION_ID") == "unchecked" || settingsUnchecked() {
+		t.Fatal("External Storage acceptance tests refuse \"unchecked\" in TF_ACC_ORGANIZATION_ID and TF_ACC_PROVIDER_SETTINGS: pin the run to " +
+			"the scratch organization so the provider checks that the credentials belong to it before creating anything")
+	}
+	PreCheck(t)
+}
+
+// ExternalStorageBucket is the S3 bucket that a test creates External Storage
+// for, from TF_ACC_EXTERNAL_STORAGE_BUCKET=<account_id>/<region>/<bucket_name>.
+// A create activates the storage, so the bucket must be set up for the scratch
+// organization, which must have no External Storage for it yet. Tests that need
+// one skip without it.
+func ExternalStorageBucket(t *testing.T) (accountID, region, name string) {
+	t.Helper()
+	bucket := os.Getenv("TF_ACC_EXTERNAL_STORAGE_BUCKET")
+	if bucket == "" {
+		t.Skip("this test needs TF_ACC_EXTERNAL_STORAGE_BUCKET=<account_id>/<region>/<bucket_name>, an S3 bucket that is set up for the scratch organization")
+	}
+	parts := strings.Split(bucket, "/")
+	if len(parts) != 3 {
+		t.Fatal("TF_ACC_EXTERNAL_STORAGE_BUCKET must be <account_id>/<region>/<bucket_name>")
+	}
+	return parts[0], parts[1], parts[2]
+}
+
+// ExternalStorageID is the External Storage that a test attaches to a workspace,
+// from TF_ACC_EXTERNAL_STORAGE_ID. Its status must be `available` or `active`,
+// which takes a real bucket, so tests that need one skip without it.
+func ExternalStorageID(t *testing.T) string {
+	t.Helper()
+	id := os.Getenv("TF_ACC_EXTERNAL_STORAGE_ID")
+	if id == "" && os.Getenv("TF_ACC") != "" {
+		t.Skip("this test needs TF_ACC_EXTERNAL_STORAGE_ID set to External Storage whose status is available or active")
+	}
+	return id
+}
+
+// HumanReviewPreCheck gates the acceptance test that turns Anthropic's human
+// review off for a workspace. Besides what AdminPreCheck asks for, it needs
+// TF_ACC_HUMAN_REVIEW=1, because the API refuses `disabled` until Anthropic has
+// approved the organization for it.
+func HumanReviewPreCheck(t *testing.T) {
+	t.Helper()
+	if os.Getenv("TF_ACC_HUMAN_REVIEW") == "" {
+		t.Skip("this test needs TF_ACC_HUMAN_REVIEW=1 and a scratch organization that Anthropic has approved to turn human review off")
+	}
+	AdminPreCheck(t)
+}
+
 // UserID is the member the enterprise tests add to a group and set a spend
 // limit for, from TF_ACC_USER_ID. Tests that need one skip without it.
 func UserID(t *testing.T) string {

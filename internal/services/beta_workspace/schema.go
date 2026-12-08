@@ -106,7 +106,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				PlanModifiers: []planmodifier.Object{objectplanmodifier.UseStateForUnknown()},
 			},
 			"inference_data_privacy": schema.SingleNestedAttribute{
-				Description: "Where the Workspace's retained inference data and transcript copies go, and whether Anthropic's human review applies.\n\nTo use this argument, put `efs-2026-10-01` in `betas`. Without it, an apply that sets this argument fails, and Terraform reads no value for it.\n\nAnthropic must have enabled your organization for External Storage before you set a storage member, and for human review control before you set `human_review`. Otherwise the apply fails with a 400 that says the field isn't valid.\n\nAn Admin API key can't set this field, because it doesn't belong to a user or a service account. Use an API key that belongs to one, or an OAuth token.\n\nTo attach External Storage, write `safeguards_storage = { external = { external_storage_id = \"estrg_...\" } }`. `transcripts_storage` takes the same form, and you can set either alone. To detach, set the member to `{ internal = {} }`. An attach or a detach takes effect some time after the apply.\n\nTerraform manages only the members that you set. If you take a member or the whole block out of the configuration, the workspace keeps the values it has, and Terraform plans no change.",
+				Description: "Where the Workspace's retained inference data and transcript copies go, and whether Anthropic's human review applies.\n\nAnthropic must have enabled your organization for External Storage before you set a storage member, and for human review control before you set `human_review`. Otherwise the apply fails with a 400 that says the field isn't valid.\n\nAn Admin API key can't set this field, because it doesn't belong to a user or a service account. Use an API key that belongs to one, or an OAuth token.\n\nTo attach External Storage, write `safeguards_storage = { external = { external_storage_id = \"estrg_...\" } }`. `transcripts_storage` takes the same form, and you can set either alone. To detach, set the member to `{ internal = {} }`. An attach or a detach takes effect some time after the apply.\n\nTerraform manages only the members that you set. If you take a member or the whole block out of the configuration, the workspace keeps the values it has, and Terraform plans no change.",
 				Computed:    true,
 				Optional:    true,
 				CustomType:  customfield.NewNestedObjectType[BetaWorkspaceInferenceDataPrivacyModel](ctx),
@@ -185,7 +185,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				PlanModifiers: []planmodifier.Object{objectplanmodifier.UseStateForUnknown()},
 			},
 			"betas": schema.ListAttribute{
-				Description: "Values to send in the `anthropic-beta` header, in addition to the provider's `betas`. Changing only this list updates the resource in place. If the API stops accepting a value, correct the list and run `terraform apply -refresh=false`.",
+				Description: "Values to send in the `anthropic-beta` header, in addition to `efs-2026-10-01` (always sent) and the provider's `betas`. Changing only this list updates the resource in place. If the API stops accepting a value, correct the list and run `terraform apply -refresh=false`.",
 				Optional:    true,
 				CustomType:  customfield.NewListType[types.String](ctx),
 				ElementType: types.StringType,

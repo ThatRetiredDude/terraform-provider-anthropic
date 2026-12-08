@@ -45,7 +45,7 @@ func (m *BetaWorkspacesDataSourceModel) toListParams(ctx context.Context) (param
 	params = anthropic.BetaOrganizationWorkspaceListParams{
 		IDs:            mIDs,
 		UserProfileIDs: mUserProfileIDs,
-		Betas:          customfield.Strings(m.Betas),
+		Betas:          betas(m.Betas),
 		Limit:          anthropic.Int(1000),
 	}
 

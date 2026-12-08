@@ -23,6 +23,7 @@ import (
 	"github.com/anthropics/terraform-provider-anthropic/internal/services/beta_skill"
 	"github.com/anthropics/terraform-provider-anthropic/internal/services/beta_tunnel"
 	"github.com/anthropics/terraform-provider-anthropic/internal/services/beta_vault"
+	"github.com/anthropics/terraform-provider-anthropic/internal/services/beta_workspace"
 	"github.com/anthropics/terraform-provider-anthropic/internal/services/federation_issuer"
 	"github.com/anthropics/terraform-provider-anthropic/internal/services/federation_rule"
 	"github.com/anthropics/terraform-provider-anthropic/internal/services/rbac_group"
@@ -354,6 +355,22 @@ var protectedResources = []protected{
 		config:  `{"name":"playbook"}`,
 		changed: `{"name":"playbook-two"}`,
 	},
+	{
+		typeName: "anthropic_beta_workspace",
+		new:      beta_workspace.NewResource,
+		schema:   beta_workspace.ResourceSchema,
+		summary:  "Workspace is protected from deletion",
+		verb:     "archive",
+		base:     "/v1/organizations/workspaces",
+		update:   "POST",
+		destroy:  "POST /archive",
+		created: `{"id":"wrkspc_01","type":"workspace","display_color":"#6c5bb9","external_key_id":null,
+			"data_residency":{"workspace_geo":"us","default_inference_geo":"global","allowed_inference_geos":"unrestricted"},
+			"inference_data_privacy":{"human_review":{"type":"enabled"},"safeguards_storage":{"type":"internal"},"transcripts_storage":{"type":"internal"}},
+			"archived_at":null,"compartment_id":"33333333-3333-3333-3333-333333333333","created_at":"2026-01-01T00:00:00Z"}`,
+		config:  `{"name":"research"}`,
+		changed: `{"name":"research-two"}`,
+	},
 }
 
 var (
@@ -367,6 +384,7 @@ var (
 	tunnelResource         = protectedResources[14]
 	bedrockAgentResource   = protectedResources[15]
 	bedrockStoreResource   = protectedResources[16]
+	betaWorkspaceResource  = protectedResources[17]
 )
 
 // forEach runs test once per protected resource, with a created one in state.
@@ -618,6 +636,7 @@ func TestTurningProtectionOffWithNestedConfiguration(t *testing.T) {
 		config string
 	}{
 		{workspaceResource, `{"name":"research","data_residency":{"workspace_geo":"us"}}`},
+		{betaWorkspaceResource, `{"name":"research","inference_data_privacy":{"safeguards_storage":{"internal":{}}}}`},
 		{issuerResource, `{"issuer_url":"https://issuer.example.com","name":"ci","jwks":{"discovery":{}}}`},
 		{environmentResource, `{"name":"sandbox","config":{"cloud":{}}}`},
 		{environmentResource, `{"name":"sandbox","config":{"cloud":{"packages":{"pip":["ruff"]}}}}`},
@@ -882,61 +901,67 @@ func TestFixedAttributeChange(t *testing.T) {
 // not, and one that is not known until apply passes it.
 func TestGeoNeverReplacesTheWorkspace(t *testing.T) {
 	const geo = `AttributeName("data_residency").AttributeName("workspace_geo")`
-	r := workspaceResource
-	h, api := r.start(t)
-	state := create(t, h, api, r)
-	for _, prior := range []tftypes.Value{state, h.protection(state, false)} {
-		// Only "us" is accepted, in any case, so the change a valid configuration can make is one of case.
-		respelled := h.object(`{"name":"research","data_residency":{"workspace_geo":"US"}}`)
-		failOn(t, "validate", h.validate(respelled))
-		plan := h.plan(prior, respelled)
-		refusal := find(plan.diags, failed, "data_residency.workspace_geo cannot be changed once it is set")
-		if refusal == nil || refusal.Attribute == nil || refusal.Attribute.String() != geo {
-			t.Fatalf("a respelled geo must be refused at %s, got %v", geo, refusal)
-		}
-		for _, q := range []string{`"US"`, `"us"`} {
-			if strings.Contains(refusal.Detail, q) {
-				t.Errorf("the refusal quotes %s:\n%s", q, refusal.Detail)
-			}
-		}
-		if len(plan.replace) != 0 {
-			t.Fatalf("a respelled geo replaces the workspace: %v", plan.replace)
-		}
+	for _, r := range []protected{workspaceResource, betaWorkspaceResource} {
+		t.Run(r.typeName, func(t *testing.T) {
+			h, api := r.start(t)
+			state := create(t, h, api, r)
+			for _, prior := range []tftypes.Value{state, h.protection(state, false)} {
+				// Only "us" is accepted, in any case, so the change a valid configuration can make is one of case.
+				respelled := h.object(`{"name":"research","data_residency":{"workspace_geo":"US"}}`)
+				failOn(t, "validate", h.validate(respelled))
+				plan := h.plan(prior, respelled)
+				refusal := find(plan.diags, failed, "data_residency.workspace_geo cannot be changed once it is set")
+				if refusal == nil || refusal.Attribute == nil || refusal.Attribute.String() != geo {
+					t.Fatalf("a respelled geo must be refused at %s, got %v", geo, refusal)
+				}
+				for _, q := range []string{`"US"`, `"us"`} {
+					if strings.Contains(refusal.Detail, q) {
+						t.Errorf("the refusal quotes %s:\n%s", q, refusal.Detail)
+					}
+				}
+				if len(plan.replace) != 0 {
+					t.Fatalf("a respelled geo replaces the workspace: %v", plan.replace)
+				}
 
-		unknown := unknownAt(t, h.object(`{"name":"research","data_residency":{"workspace_geo":"us"}}`), "workspace_geo")
-		failOn(t, "validate", h.validate(unknown))
-		plan = h.plan(prior, unknown)
-		failOn(t, "plan a geo that is not known until apply", plan.diags)
-		if len(plan.replace) != 0 {
-			t.Fatalf("a geo that is not known until apply replaces the workspace: %v", plan.replace)
-		}
+				unknown := unknownAt(t, h.object(`{"name":"research","data_residency":{"workspace_geo":"us"}}`), "workspace_geo")
+				failOn(t, "validate", h.validate(unknown))
+				plan = h.plan(prior, unknown)
+				failOn(t, "plan a geo that is not known until apply", plan.diags)
+				if len(plan.replace) != 0 {
+					t.Fatalf("a geo that is not known until apply replaces the workspace: %v", plan.replace)
+				}
+			}
+			wantRequests(t, "the plans", api)
+		})
 	}
-	wantRequests(t, "the plans", api)
 }
 
 // A geo the configuration leaves out, or writes as it is, forces nothing, even
 // when state holds none and the plan leaves it unknown.
 func TestUnchangedGeoIsNotRefused(t *testing.T) {
-	r := workspaceResource
-	h, api := r.start(t)
-	state := create(t, h, api, r)
-	var noGeo map[string]tftypes.Value
-	if err := h.object(`{"data_residency":{"default_inference_geo":"global"}}`).As(&noGeo); err != nil {
-		t.Fatal(err)
-	}
-	for _, c := range []struct {
-		prior  tftypes.Value
-		config string
-	}{
-		{state, `{"name":"research"}`},
-		{state, `{"name":"research","data_residency":{"workspace_geo":"us"}}`},
-		{h.with(state, "data_residency", noGeo["data_residency"]), `{"name":"renamed","data_residency":{"default_inference_geo":"global"}}`},
-	} {
-		plan := h.plan(c.prior, h.object(c.config))
-		failOn(t, c.config, plan.diags)
-		if len(plan.replace) != 0 {
-			t.Fatalf("%s replaces the workspace: %v", c.config, plan.replace)
-		}
+	for _, r := range []protected{workspaceResource, betaWorkspaceResource} {
+		t.Run(r.typeName, func(t *testing.T) {
+			h, api := r.start(t)
+			state := create(t, h, api, r)
+			var noGeo map[string]tftypes.Value
+			if err := h.object(`{"data_residency":{"default_inference_geo":"global"}}`).As(&noGeo); err != nil {
+				t.Fatal(err)
+			}
+			for _, c := range []struct {
+				prior  tftypes.Value
+				config string
+			}{
+				{state, `{"name":"research"}`},
+				{state, `{"name":"research","data_residency":{"workspace_geo":"us"}}`},
+				{h.with(state, "data_residency", noGeo["data_residency"]), `{"name":"renamed","data_residency":{"default_inference_geo":"global"}}`},
+			} {
+				plan := h.plan(c.prior, h.object(c.config))
+				failOn(t, c.config, plan.diags)
+				if len(plan.replace) != 0 {
+					t.Fatalf("%s replaces the workspace: %v", c.config, plan.replace)
+				}
+			}
+		})
 	}
 }
 

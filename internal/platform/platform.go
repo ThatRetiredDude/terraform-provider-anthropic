@@ -121,7 +121,9 @@ var shared = []string{
 var served = map[Platform]map[string]bool{
 	AWS: typeSet(shared,
 		// Each of these routes has its own IAM action.
+		"anthropic_beta_external_storage", "anthropic_beta_external_storages",
 		"anthropic_beta_telemetry_destination", "anthropic_beta_telemetry_destinations",
+		"anthropic_beta_workspace", "anthropic_beta_workspaces",
 		"anthropic_workspace", "anthropic_workspaces",
 	),
 	GoogleCloud: typeSet(shared,

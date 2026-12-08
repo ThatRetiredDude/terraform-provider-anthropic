@@ -6,5 +6,4 @@ resource "anthropic_beta_external_storage" "example_beta_external_storage" {
       region      = "us-east-2"
     }
   }
-  user_profile_id = "uprof_01SDCCSbTxrXDpWc1phhtcfK"
 }

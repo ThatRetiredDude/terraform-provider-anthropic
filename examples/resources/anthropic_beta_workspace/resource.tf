@@ -1,10 +1,15 @@
 resource "anthropic_beta_workspace" "example_beta_workspace" {
-  name            = "Workspace Name"
-  display_color   = "#6C5BB9"
-  external_key_id = "ekey_01SDCCSbTxrXDpWc1phhtcfK"
+  name          = "Workspace Name"
+  display_color = "#6C5BB9"
   tags = {
     env  = "prod"
     team = "platform"
   }
-  user_profile_id = "uprof_01SDCCSbTxrXDpWc1phhtcfK"
+  inference_data_privacy = {
+    safeguards_storage = {
+      external = {
+        external_storage_id = anthropic_beta_external_storage.example_beta_external_storage.id
+      }
+    }
+  }
 }

@@ -17,14 +17,19 @@ To move a workspace here from `anthropic_workspace`, add a `removed` block with 
 
 ```terraform
 resource "anthropic_beta_workspace" "example_beta_workspace" {
-  name            = "Workspace Name"
-  display_color   = "#6C5BB9"
-  external_key_id = "ekey_01SDCCSbTxrXDpWc1phhtcfK"
+  name          = "Workspace Name"
+  display_color = "#6C5BB9"
   tags = {
     env  = "prod"
     team = "platform"
   }
-  user_profile_id = "uprof_01SDCCSbTxrXDpWc1phhtcfK"
+  inference_data_privacy = {
+    safeguards_storage = {
+      external = {
+        external_storage_id = anthropic_beta_external_storage.example_beta_external_storage.id
+      }
+    }
+  }
 }
 ```
 
@@ -37,7 +42,7 @@ resource "anthropic_beta_workspace" "example_beta_workspace" {
 
 ### Optional
 
-- `betas` (List of String) Values to send in the `anthropic-beta` header, in addition to the provider's `betas`. Changing only this list updates the resource in place. If the API stops accepting a value, correct the list and run `terraform apply -refresh=false`.
+- `betas` (List of String) Values to send in the `anthropic-beta` header, in addition to `efs-2026-10-01` (always sent) and the provider's `betas`. Changing only this list updates the resource in place. If the API stops accepting a value, correct the list and run `terraform apply -refresh=false`.
 - `data_residency` (Attributes) Data residency configuration for the workspace. If omitted, defaults to `workspace_geo: "us"`, `allowed_inference_geos: "unrestricted"`, and `default_inference_geo: "global"`. (see [below for nested schema](#nestedatt--data_residency))
 - `deletion_protection` (Boolean) Whether Terraform refuses to destroy or replace the workspace, which archives it. Defaults to `true`. To destroy or replace it, set this to `false` and apply that change first.
 - `display_color` (String) Hex color code representing the Workspace in the Anthropic Console.
@@ -59,8 +64,6 @@ To use a different value, create a new workspace, as another `anthropic_beta_wor
 A workspace and its key must have the same user profile, or both have none.
 This value cannot be changed once it is set: a plan that changes it fails.
 - `inference_data_privacy` (Attributes) Where the Workspace's retained inference data and transcript copies go, and whether Anthropic's human review applies.
-
-To use this argument, put `efs-2026-10-01` in `betas`. Without it, an apply that sets this argument fails, and Terraform reads no value for it.
 
 Anthropic must have enabled your organization for External Storage before you set a storage member, and for human review control before you set `human_review`. Otherwise the apply fails with a 400 that says the field isn't valid.
 

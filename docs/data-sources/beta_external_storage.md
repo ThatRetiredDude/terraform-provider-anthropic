@@ -5,7 +5,9 @@ subcategory: ""
 description: |-
   A storage bucket in your organization's own cloud account. Anthropic writes inference data to it from each workspace it is attached to.
   It needs an organization-level credential. The API returns a 404 if Anthropic has not enabled External Storage for your organization.
-  New storage is pending_configuration, and Terraform doesn't activate it. Once the bucket and Anthropic's access to it are set up, activate the storage with the API (POST /v1/organizations/external_storage/{external_storage_id}/activate, with the resource's id). The next refresh reads the new status.
+  A create registers the storage and then activates it, which is when Anthropic checks the bucket. So the bucket and Anthropic's access to it must be set up first: if the same configuration sets them up, make the storage depend on them, by reference or with depends_on. To use the storage, attach it to a workspace with inference_data_privacy on anthropic_beta_workspace.
+  If a check fails, the apply fails and shows the failed checks. The storage stays registered, as pending_configuration, and Terraform marks it as tainted: the next apply deletes it, registers it again and activates it. Fix what the checks name before that apply. Access to a Google Cloud Storage bucket takes 10 minutes to work after it is granted, so if the apply came sooner, wait and apply again. Leave create_before_destroy off, here and on every resource that refers to the storage, because Terraform passes it on: the API refuses to register a bucket twice, so the replacement would fail. prevent_destroy refuses the replacement too: remove it for that apply, or activate the storage with the API and run terraform untaint.
+  Terraform activates storage only when it creates it. Storage that is pending_configuration when it is imported stays so. Activate it with the API (POST /v1/organizations/external_storage/{external_storage_id}/activate, with the resource's id), or replace it with terraform apply -replace.
   The API refuses to delete storage that is in use. A destroy, or a change that replaces the storage, then fails with the API's message, and Terraform keeps the storage in its state. On draining storage a refused delete can start a removal that cannot be undone: status.draining.removal_started is then true, and another destroy finishes the removal.
 ---
 
@@ -15,7 +17,11 @@ A storage bucket in your organization's own cloud account. Anthropic writes infe
 
 It needs an organization-level credential. The API returns a 404 if Anthropic has not enabled External Storage for your organization.
 
-New storage is `pending_configuration`, and Terraform doesn't activate it. Once the bucket and Anthropic's access to it are set up, activate the storage with the API (`POST /v1/organizations/external_storage/{external_storage_id}/activate`, with the resource's `id`). The next refresh reads the new `status`.
+A create registers the storage and then activates it, which is when Anthropic checks the bucket. So the bucket and Anthropic's access to it must be set up first: if the same configuration sets them up, make the storage depend on them, by reference or with `depends_on`. To use the storage, attach it to a workspace with `inference_data_privacy` on `anthropic_beta_workspace`.
+
+If a check fails, the apply fails and shows the failed checks. The storage stays registered, as `pending_configuration`, and Terraform marks it as tainted: the next apply deletes it, registers it again and activates it. Fix what the checks name before that apply. Access to a Google Cloud Storage bucket takes 10 minutes to work after it is granted, so if the apply came sooner, wait and apply again. Leave `create_before_destroy` off, here and on every resource that refers to the storage, because Terraform passes it on: the API refuses to register a bucket twice, so the replacement would fail. `prevent_destroy` refuses the replacement too: remove it for that apply, or activate the storage with the API and run `terraform untaint`.
+
+Terraform activates storage only when it creates it. Storage that is `pending_configuration` when it is imported stays so. Activate it with the API (`POST /v1/organizations/external_storage/{external_storage_id}/activate`, with the resource's `id`), or replace it with `terraform apply -replace`.
 
 The API refuses to delete storage that is in use. A destroy, or a change that replaces the storage, then fails with the API's message, and Terraform keeps the storage in its state. On `draining` storage a refused delete can start a removal that cannot be undone: `status.draining.removal_started` is then true, and another destroy finishes the removal.
 

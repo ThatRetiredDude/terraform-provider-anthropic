@@ -22,6 +22,7 @@ import (
 
 	"github.com/anthropics/terraform-provider-anthropic/internal"
 	"github.com/anthropics/terraform-provider-anthropic/internal/platform"
+	"github.com/anthropics/terraform-provider-anthropic/internal/services/beta_external_storage"
 	"github.com/anthropics/terraform-provider-anthropic/internal/services/beta_organization_webhook"
 	"github.com/anthropics/terraform-provider-anthropic/internal/services/federation_issuer"
 	"github.com/anthropics/terraform-provider-anthropic/internal/services/federation_rule"
@@ -168,7 +169,9 @@ func TestA404ThatDoesNotShowAnObjectIsGone(t *testing.T) {
 		{name: "hidden: a service account", operation: "read", resource: service_account.NewResource, age: old, answers: []answer{hidden}, requests: 1, diags: refused},
 		{name: "hidden: a membership", operation: "read", resource: workspace_service_account.NewResource, age: old, answers: []answer{hidden}, requests: 1, diags: refused},
 		{name: "hidden: a webhook", operation: "read", resource: beta_organization_webhook.NewResource, age: old, answers: []answer{hidden}, requests: 1, diags: refused},
+		{name: "hidden: external storage", operation: "read", resource: beta_external_storage.NewResource, age: old, answers: []answer{hidden}, requests: 1, diags: refused},
 		{name: "hidden: a destroy", operation: "delete", resource: service_account.NewResource, age: old, answers: []answer{hidden}, requests: 1, diags: refused},
+		{name: "hidden: external storage", operation: "delete", resource: beta_external_storage.NewResource, age: old, answers: []answer{hidden}, requests: 1, diags: refused},
 		{name: "hidden: a create", operation: "create", resource: attachment, answers: []answer{hidden}, requests: 1, diags: apiNotFound},
 		{name: "hidden: an unchecked run", operation: "read", resource: rule, age: old, answers: []answer{hidden}, unchecked: true, requests: 1, diags: refused},
 		{name: "hidden: an unchecked run", operation: "delete", resource: issuer, age: old, answers: []answer{hidden}, unchecked: true, requests: 1, diags: refused},
