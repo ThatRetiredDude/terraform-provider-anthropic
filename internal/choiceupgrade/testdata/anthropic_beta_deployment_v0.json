@@ -1,0 +1,75 @@
+{
+  "version": 4,
+  "terraform_version": "1.14.8",
+  "serial": 1,
+  "lineage": "7a3920da-6f92-ebf4-b5ab-20ec456dc81f",
+  "outputs": {},
+  "resources": [
+    {
+      "mode": "managed",
+      "type": "anthropic_beta_deployment",
+      "name": "test",
+      "provider": "provider[\"registry.terraform.io/anthropics/anthropic\"]",
+      "instances": [
+        {
+          "schema_version": 0,
+          "attributes": {
+            "agent": {
+              "agent": {
+                "id": "agent_011CZkYpogX7uDKUyvBTophP",
+                "version": 1
+              }
+            },
+            "archived_at": null,
+            "betas": null,
+            "budget": null,
+            "created_at": "2026-12-03T18:04:05.123456Z",
+            "description": null,
+            "environment_id": "env_011CZkZ9X2dpNyB7HsEFoRfW",
+            "id": "depl_01Stub0000000000000001",
+            "initial_events": [
+              {
+                "system_message": null,
+                "user_define_outcome": null,
+                "user_message": {
+                  "content": [
+                    {
+                      "document": null,
+                      "image": null,
+                      "text": {
+                        "text": "Compile yesterday's orders into report.md."
+                      }
+                    }
+                  ]
+                }
+              }
+            ],
+            "metadata": null,
+            "name": "Daily order report",
+            "paused_reason": {
+              "error": {
+                "error": "environment_archived_error"
+              },
+              "manual": null
+            },
+            "resources": null,
+            "schedule": {
+              "cron": {
+                "expression": "0 9 * * 1-5",
+                "last_run_at": null,
+                "timezone": "America/Los_Angeles",
+                "upcoming_runs_at": []
+              }
+            },
+            "status": "paused",
+            "updated_at": "2026-12-03T18:04:05.123456Z",
+            "vault_ids": null
+          },
+          "sensitive_attributes": [],
+          "identity_schema_version": 0
+        }
+      ]
+    }
+  ],
+  "check_results": null
+}

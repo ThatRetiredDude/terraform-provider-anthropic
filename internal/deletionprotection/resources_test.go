@@ -305,8 +305,8 @@ var protectedResources = []protected{
 		destroy:  "DELETE",
 		created: `{"id":"slch_01","type":"slack_channel","sources":null,
 			"created_at":"2026-01-01T00:00:00Z","updated_at":"2026-01-01T00:00:00Z"}`,
-		config:  `{"slack":{"channel_id":"C0456EFGH","workspace_id":"T0123ABCD"},"settings":{"reply_mode":"mention_only"}}`,
-		changed: `{"slack":{"channel_id":"C0456EFGH","workspace_id":"T0123ABCD"},"settings":{"reply_mode":"thread"}}`,
+		config:  `{"slack":{"channel_id":"C0456EFGH","workspace_id":"T0123ABCD"},"settings":{"reply_mode":{"mention_only":{}}}}`,
+		changed: `{"slack":{"channel_id":"C0456EFGH","workspace_id":"T0123ABCD"},"settings":{"reply_mode":{"thread":{}}}}`,
 	},
 	{
 		typeName: "anthropic_beta_tunnel",

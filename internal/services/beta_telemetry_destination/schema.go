@@ -25,6 +25,7 @@ var _ resource.ResourceWithConfigValidators = (*BetaTelemetryDestinationResource
 
 func ResourceSchema(ctx context.Context) schema.Schema {
 	return schema.Schema{
+		Version:             1,
 		MarkdownDescription: "An OpenTelemetry destination: an OTLP/HTTP endpoint, the request headers sent with every delivery to it, what the exported spans contain, and which workspaces it covers. A destination belongs to an organization. A workspace's spans go to every enabled destination that covers it.\n\nWrite-only arguments are never stored in Terraform state or shown in plan output, and setting one needs Terraform 1.11 or later. Terraform cannot see when a write-only value changes, so to send a new value, also change the argument's `_wo_version` companion.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{

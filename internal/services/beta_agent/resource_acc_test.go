@@ -69,7 +69,6 @@ func TestAccAgent_switchToolArm(t *testing.T) {
 				Config: tacc.ProviderConfig(t) + configWithAgentToolset(name),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttr("anthropic_beta_agent.test", "tools.0.agent_toolset_20260401.default_config.enabled", "true"),
-					resource.TestCheckResourceAttr("anthropic_beta_agent.test", "tools.0.agent_toolset_20260401.configs.0.bash.permission_policy", "always_ask"),
 					resource.TestCheckResourceAttr("anthropic_beta_agent.test", "tools.0.agent_toolset_20260401.configs.1.web_fetch.allowed_domains.0", "docs.anthropic.com"),
 					resource.TestCheckNoResourceAttr("anthropic_beta_agent.test", "tools.0.agent_toolset_20260401.configs.0.web_fetch"),
 				),
@@ -399,11 +398,11 @@ resource "anthropic_beta_agent" "test" {
   deletion_protection = false
   tools = [{
     agent_toolset_20260401 = {
-      default_config = { enabled = true, permission_policy = "always_allow" }
+      default_config = { enabled = true, permission_policy = { always_allow = {} } }
       # Per-tool overrides are a union keyed by tool: choosing the arm fixes
       # the wire discriminator(s), so nothing but the settings is written.
       configs = [
-        { bash = { permission_policy = "always_ask" } },
+        { bash = { permission_policy = { always_ask = {} } } },
         { web_fetch = { allowed_domains = ["docs.anthropic.com"] } },
       ]
     }

@@ -177,7 +177,7 @@ func TestAccBedrockAgent_toolsSkillsAndMCPServers(t *testing.T) {
   }]
   skills = [{ sandbox_path = { path = "/workspace/skills" } }]
   tools = [
-    { agent_toolset_20260401 = { configs = [{ bash = { permission_policy = "always_ask" } }] } },
+    { agent_toolset_20260401 = { configs = [{ bash = { permission_policy = { always_ask = {} } } }] } },
     { mcp_toolset = { mcp_server_name = "tickets" } },
     { memory_toolset_20261030 = { configs = [{ name = "memory_delete", enabled = false }] } },
   ]`)

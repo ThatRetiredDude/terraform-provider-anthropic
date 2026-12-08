@@ -6,11 +6,12 @@ package beta_claude_tag_slack_workspace
 import (
 	"context"
 
+	"github.com/anthropics/terraform-provider-anthropic/internal/choiceupgrade"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 )
 
 var _ resource.ResourceWithUpgradeState = (*BetaClaudeTagSlackWorkspaceResource)(nil)
 
 func (r *BetaClaudeTagSlackWorkspaceResource) UpgradeState(ctx context.Context) map[int64]resource.StateUpgrader {
-	return map[int64]resource.StateUpgrader{}
+	return map[int64]resource.StateUpgrader{0: choiceupgrade.FromStrings("anthropic_beta_claude_tag_slack_workspace")}
 }

@@ -17,6 +17,7 @@ var _ resource.ResourceWithConfigValidators = (*ComplianceSettingsResource)(nil)
 
 func ResourceSchema(ctx context.Context) schema.Schema {
 	return schema.Schema{
+		Version:             1,
 		MarkdownDescription: "Whether the Compliance API is turned on for the organization.\n\nDestroying this resource removes it from the Terraform state but does not change it in the API. To turn the Compliance API off, apply `state = { disabled = {} }` before you remove the resource.",
 		Attributes: map[string]schema.Attribute{
 			"state": schema.SingleNestedAttribute{

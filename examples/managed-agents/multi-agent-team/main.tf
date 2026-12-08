@@ -108,7 +108,7 @@ resource "anthropic_beta_agent" "lead" {
 
   model = {
     id     = "claude-opus-5"
-    effort = "high"
+    effort = { high = {} }
   }
 
   system = <<-EOT

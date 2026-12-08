@@ -1,0 +1,40 @@
+{
+  "version": 4,
+  "terraform_version": "1.14.8",
+  "serial": 1,
+  "lineage": "bc3205c4-925a-8aff-41e7-8c0b6bb8bb23",
+  "outputs": {},
+  "resources": [
+    {
+      "mode": "managed",
+      "type": "anthropic_external_key",
+      "name": "test",
+      "provider": "provider[\"registry.terraform.io/anthropics/anthropic\"]",
+      "instances": [
+        {
+          "schema_version": 0,
+          "attributes": {
+            "attachment": "unattached",
+            "created_at": "2026-12-03T18:04:05.123456Z",
+            "display_name": null,
+            "geo": "us",
+            "id": "ekey_01Stub0000000000000001",
+            "provider_config": {
+              "aws": {
+                "kms_arn": "arn:aws:kms:us-east-1:111122223333:key/abcd1234-5678-90ab-cdef-000011112222",
+                "region": null
+              },
+              "azure": null,
+              "gcp": null
+            },
+            "updated_at": "2026-12-03T18:04:05.123456Z",
+            "user_profile_id": null
+          },
+          "sensitive_attributes": [],
+          "identity_schema_version": 0
+        }
+      ]
+    }
+  ],
+  "check_results": null
+}

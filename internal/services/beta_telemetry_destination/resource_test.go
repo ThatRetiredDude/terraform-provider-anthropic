@@ -107,9 +107,15 @@ func enabledValue() tftypes.Value {
 }
 
 func disabledValue(reason string) tftypes.Value {
-	armT := objectType().AttributeTypes["state"].(tftypes.Object).AttributeTypes["disabled"]
+	armT := objectType().AttributeTypes["state"].(tftypes.Object).AttributeTypes["disabled"].(tftypes.Object)
+	reasonT := armT.AttributeTypes["reason"].(tftypes.Object)
+	reasons := map[string]tftypes.Value{}
+	for name, at := range reasonT.AttributeTypes {
+		reasons[name] = tftypes.NewValue(at, nil)
+	}
+	reasons[reason] = tftypes.NewValue(reasonT.AttributeTypes[reason], map[string]tftypes.Value{})
 	return partial("state", map[string]tftypes.Value{
-		"disabled": tftypes.NewValue(armT, map[string]tftypes.Value{"reason": stringValue(reason)}),
+		"disabled": tftypes.NewValue(armT, map[string]tftypes.Value{"reason": tftypes.NewValue(reasonT, reasons)}),
 	})
 }
 

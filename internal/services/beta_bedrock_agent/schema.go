@@ -26,6 +26,7 @@ var _ resource.ResourceWithConfigValidators = (*BetaBedrockAgentResource)(nil)
 
 func ResourceSchema(ctx context.Context) schema.Schema {
 	return schema.Schema{
+		Version:             1,
 		MarkdownDescription: "A Managed Agents `agent` on Amazon Bedrock.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{

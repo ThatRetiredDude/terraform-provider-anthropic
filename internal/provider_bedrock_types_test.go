@@ -262,7 +262,7 @@ const (
 		"tools": [
 			{"mcp_toolset": {"mcp_server_name": "example-mcp"}},
 			{"memory_toolset_20261030": {
-				"default_config": {"permission_policy": "always_allow"},
+				"default_config": {"permission_policy": {"always_allow": {}}},
 				"configs": [{"name": "memory_delete", "enabled": false}]
 			}}
 		]

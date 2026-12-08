@@ -26,6 +26,7 @@ var _ resource.ResourceWithConfigValidators = (*BetaAgentResource)(nil)
 
 func ResourceSchema(ctx context.Context) schema.Schema {
 	return schema.Schema{
+		Version:             1,
 		MarkdownDescription: "A Managed Agents `agent`.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{

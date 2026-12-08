@@ -23,6 +23,7 @@ var _ resource.ResourceWithConfigValidators = (*ExternalKeyResource)(nil)
 
 func ResourceSchema(ctx context.Context) schema.Schema {
 	return schema.Schema{
+		Version:             1,
 		MarkdownDescription: "CMEK external key config belonging to the caller's organization.\n\nConfigs are organization-scoped. Workspaces attach to a config; once any\nworkspace references it, the provider fields become effectively immutable\n(existing encrypted data needs the config for decrypt).",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
