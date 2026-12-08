@@ -7,10 +7,13 @@
 package beta_skill
 
 import (
+	"archive/zip"
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"io"
 	"os"
 	"regexp"
 	"strings"
@@ -147,6 +150,60 @@ func hashesValue(ctx context.Context, hashes map[string]string) customfield.Map[
 		elems[p] = types.StringValue(h)
 	}
 	return customfield.NewMapMust(ctx, elems)
+}
+
+// archiveSums is the SHA-256 of each file in a version's zip archive, keyed as
+// fileSums keys them.
+func archiveSums(archive []byte) (map[string]string, error) {
+	r, err := zip.NewReader(bytes.NewReader(archive), int64(len(archive)))
+	if err != nil {
+		return nil, err
+	}
+	sums := map[string]string{}
+	for _, entry := range r.File {
+		if entry.FileInfo().IsDir() {
+			continue
+		}
+		rc, err := entry.Open()
+		if err != nil {
+			return nil, err
+		}
+		b, err := io.ReadAll(rc)
+		_ = rc.Close()
+		if err != nil {
+			return nil, err
+		}
+		_, inside, _ := strings.Cut(entry.Name, "/")
+		sums[inside] = sha256Hex(b)
+	}
+	return sums, nil
+}
+
+// fileSums is the SHA-256 of each of the model's files, keyed by the file's path
+// inside the top-level directory, whose own name is not part of a version. A
+// file from `source` has its hash in hashes. ok is false when the layout is not
+// valid or a file's bytes are not known yet.
+func fileSums(m *BetaSkillModel, hashes map[string]string) (sums map[string]string, ok bool) {
+	paths, ok := knownPaths(m)
+	if !ok {
+		return nil, false
+	}
+	dir, err := skillMD(paths)
+	if err != nil {
+		return nil, false
+	}
+	sums = make(map[string]string, len(m.Files))
+	for _, f := range m.Files {
+		sum, hashed := hashes[f.Path.ValueString()]
+		if !hashed {
+			if f.Content.IsNull() || f.Content.IsUnknown() {
+				return nil, false
+			}
+			sum = sha256Hex([]byte(f.Content.ValueString()))
+		}
+		sums[strings.TrimPrefix(f.Path.ValueString(), dir+"/")] = sum
+	}
+	return sums, true
 }
 
 // maxFrontmatter is the largest frontmatter the API accepts.

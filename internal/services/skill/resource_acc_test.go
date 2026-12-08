@@ -60,14 +60,12 @@ func TestAccSkill_versionOnEdit(t *testing.T) {
 				},
 			},
 			{
-				// Import recovers metadata only: file contents are write-only
-				// (the API never returns them), so the file blocks cannot
-				// round-trip and are excluded from verification.
+				// An import records no file blocks, so they cannot round-trip
+				// and are excluded from verification.
 				ResourceName:      "anthropic_skill.test",
 				ImportState:       true,
 				ImportStateVerify: true,
-				// These do not round-trip through import: `file` contents are
-				// write-only (the API returns metadata, not the uploaded bytes);
+				// These do not round-trip through import: `file`, as said above;
 				// `latest_version_id` and `updated_at` are server-bumped by the
 				// version publish that create/apply performs, so a fresh import
 				// reads later values than the applying step recorded; and

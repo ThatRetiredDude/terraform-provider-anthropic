@@ -392,7 +392,8 @@ func (api *fakeAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		api.object = map[string]any{}
 		_ = json.Unmarshal(api.created, &api.object)
 		write(api.object, body)
-	case api.object == nil || !strings.HasPrefix(r.URL.Path, one):
+	// An import asks for a skill's files, which not every organization can download.
+	case api.object == nil || !strings.HasPrefix(r.URL.Path, one) || strings.HasSuffix(r.URL.Path, "/content"):
 		w.Header().Set("content-type", "application/json")
 		w.WriteHeader(http.StatusNotFound)
 		_, _ = w.Write([]byte(`{"type":"error","error":{"type":"not_found_error","message":"not found"}}`))

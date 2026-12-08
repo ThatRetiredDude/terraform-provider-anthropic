@@ -3,7 +3,12 @@
 
 package skill
 
-import "testing"
+import (
+	"archive/zip"
+	"bytes"
+	"maps"
+	"testing"
+)
 
 func TestSkillMDLayoutRules(t *testing.T) {
 	dir, err := skillMD([]string{"notes/SKILL.md", "notes/refs/a.md"})
@@ -171,6 +176,61 @@ func TestSkillSlug(t *testing.T) {
 	for _, s := range []string{"", "PDF", "pdf_tools", "pdf tools", "-pdf", "pdf-", "pdf--tools", "pdf.tools", "pdf/tools", "názov"} {
 		if skillSlug.MatchString(s) {
 			t.Errorf("%q should not be canonical", s)
+		}
+	}
+}
+
+// zipOf is a zip archive of entries, stored as they are. A name that ends in
+// "/" makes a directory entry.
+func zipOf(t *testing.T, entries map[string][]byte) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	zw := zip.NewWriter(&buf)
+	for name, b := range entries {
+		entry, err := zw.CreateHeader(&zip.FileHeader{Name: name, Method: zip.Store})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := entry.Write(b); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := zw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	return buf.Bytes()
+}
+
+func TestArchiveSumsHashesEachFileUnderItsPathInsideTheDirectory(t *testing.T) {
+	binary := []byte{0xff, 0x00, 0xfe}
+	got, err := archiveSums(zipOf(t, map[string][]byte{
+		"notes/":             nil,
+		"notes/SKILL.md":     []byte(manifest("notes")),
+		"notes/empty.txt":    nil,
+		"notes/ref/":         nil,
+		"notes/ref/data.bin": binary,
+	}))
+	want := map[string]string{
+		"SKILL.md":     hexSHA256([]byte(manifest("notes"))),
+		"empty.txt":    hexSHA256(nil),
+		"ref/data.bin": hexSHA256(binary),
+	}
+	if err != nil || !maps.Equal(got, want) {
+		t.Errorf("archiveSums = %v, %v, want %v", got, err, want)
+	}
+}
+
+// Hashes of files that may not be the published ones must not be kept as theirs.
+func TestArchiveSumsRefusesADamagedArchive(t *testing.T) {
+	whole := zipOf(t, map[string][]byte{"notes/SKILL.md": []byte(manifest("notes"))})
+	for name, archive := range map[string][]byte{
+		"empty":          nil,
+		"not a zip":      []byte("<html>not found</html>"),
+		"cut short":      whole[:len(whole)/2],
+		"a changed byte": bytes.Replace(whole, []byte("name: notes"), []byte("name: notez"), 1),
+	} {
+		if sums, err := archiveSums(archive); err == nil {
+			t.Errorf("%s: want an error, got %v", name, sums)
 		}
 	}
 }
