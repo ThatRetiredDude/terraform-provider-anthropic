@@ -1069,6 +1069,10 @@ var hints = []struct {
 	{regexp.MustCompile(`(?i)email`), []any{"a@example.com", "b@example.com"}},
 }
 
+// decimalString matches a description of a number written as a string, such as
+// an amount of money.
+var decimalString = regexp.MustCompile(`(?i)\bdecimal string`)
+
 // leafValues is the one heuristic in the tool: the value dictionary. Strings
 // come from the attribute's own name and description (shape hints, then every
 // quoted literal — descriptions often list enums as Available values: "a", "b") and a
@@ -1105,6 +1109,9 @@ func leafValues(typ any, desc string) []any {
 					continue
 				}
 				out = append(out, m[1])
+			}
+			if len(out) < 2 && decimalString.MatchString(plain) { // a description that names fewer than two amounts leaves an edit nowhere valid to go
+				out = append(out, "50000", "60000")
 			}
 			out = dedupe(append(out, "tfcompat", "tfcompat-2"))
 			if len(out) > leafStrings {

@@ -73,6 +73,19 @@ func TestPathValues(t *testing.T) {
 	}
 }
 
+// An amount whose description names only one is given a second to be edited
+// to; one whose description names two keeps them, and free text comes next.
+func TestAmounts(t *testing.T) {
+	for desc, want := range map[string][]any{
+		`amount Cap in cents, as an integer decimal string: "50000" is $500.00.`:      {"50000", "60000", "tfcompat", "tfcompat-2"},
+		`amount An integer decimal string: "2500" is $25.00 and "50" is fifty cents.`: {"2500", "50", "tfcompat", "tfcompat-2"},
+	} {
+		if got := leafValues("string", desc); !reflect.DeepEqual(got, want) {
+			t.Errorf("leafValues(%q) = %v, want %v", desc, got, want)
+		}
+	}
+}
+
 // Placeholders are written where the provider runs, and never where terraform
 // would read them itself.
 func TestPlaceholders(t *testing.T) {
