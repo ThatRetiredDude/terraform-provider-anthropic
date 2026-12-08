@@ -147,6 +147,8 @@ func TestARefusalNamesTheCredential(t *testing.T) {
 		"an Admin API key, organization-level, 403":   {data: firstParty(adminKey, true), requests: []string{"v1/organizations/rbac_groups?status=403"}, want: names(adminKey)},
 		"a key with no workspace, workspace-level":    {data: firstParty(noWorkspaceKey, true), requests: []string{"v1/skills?status=401"}, want: names(noWorkspaceKey) + useAWorkspaceCredential},
 		"a key with no workspace, organization-level": {data: firstParty(noWorkspaceKey, true), requests: []string{"v1/organizations/workspaces?status=403"}, want: names(noWorkspaceKey)},
+		"a key in the block's workspace, its level":   {data: &platform.ProviderData{Platform: platform.FirstParty, Credential: noWorkspaceKey, OrganizationScoped: true, WorkspaceFromBlock: true}, requests: []string{"v1/skills?status=403"}, want: names(noWorkspaceKey)},
+		"a key in the block's workspace, the other":   {data: &platform.ProviderData{Platform: platform.FirstParty, Credential: noWorkspaceKey, OrganizationScoped: true, WorkspaceFromBlock: true}, requests: []string{"v1/organizations/workspaces?status=403"}, want: names(noWorkspaceKey)},
 		"an org:admin login, workspace-level":         {data: firstParty(adminLogin, true), requests: []string{"v1/models?status=401"}, want: names(adminLogin) + useAWorkspaceCredential},
 		"an org:admin login, organization-level":      {data: firstParty(adminLogin, true), requests: []string{"v1/organizations/me?status=403"}, want: names(adminLogin)},
 		"a workspace key, organization-level, 401":    {data: firstParty(workspaceKey, false), requests: []string{"v1/organizations/workspaces?status=401"}, want: names(workspaceKey) + useAnOrganizationCredential},

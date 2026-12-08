@@ -413,6 +413,63 @@ func TestVerifyKeyNotScopedToAWorkspace(t *testing.T) {
 	}
 }
 
+// A key that isn't scoped to a workspace acts where a request says, so the probe
+// is repeated there, and only an answer from that workspace passes.
+func TestSelectWorkspace(t *testing.T) {
+	key := Identity{ID: testOrg, OrganizationScoped: true, NoWorkspaceKey: true}
+	other := "wrkspc_01BBBBBBBBBBBBBBBBBBBBBB"
+	for name, tc := range map[string]struct {
+		status  int
+		answers string // the workspace the response names
+		want    string // part of the error, or empty when the check passes
+	}{
+		"the workspace":     {http.StatusOK, testWorkspace, ""},
+		"another workspace": {http.StatusOK, other, "act in workspace " + other + ", but the provider is pinned to workspace_id = " + testWorkspace},
+		"no workspace":      {http.StatusOK, "", "did not identify a workspace"},
+		"not a workspace":   {http.StatusOK, "default", "did not identify a workspace"},
+		"a 404":             {http.StatusNotFound, "", "can't use workspace_id = " + testWorkspace},
+		"a 400":             {http.StatusBadRequest, "", "boom"},
+		"a 403":             {http.StatusForbidden, testWorkspace, "boom"},
+		"a 500":             {http.StatusInternalServerError, "", "boom"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			var requests []string
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				requests = append(requests, r.URL.Path+" "+r.Header.Get(workspaceIDHeader))
+				w.Header().Set("content-type", "application/json")
+				w.Header().Set(orgIDHeader, testOrg)
+				w.Header().Set(workspaceIDHeader, tc.answers)
+				w.WriteHeader(tc.status)
+				if tc.status == http.StatusOK {
+					_, _ = w.Write([]byte(`{"data":[],"has_more":false}`))
+					return
+				}
+				_, _ = w.Write([]byte(`{"type":"error","error":{"type":"api_error","message":"boom"}}`))
+			}))
+			t.Cleanup(srv.Close)
+			c := anthropic.NewClient(option.WithBaseURL(srv.URL), option.WithAPIKey("k"), option.WithMaxRetries(0), option.WithHeader(workspaceIDHeader, testWorkspace))
+			got, err := SelectWorkspace(context.Background(), &c, key, testWorkspace)
+			if strings.Join(requests, ", ") != "/v1/models "+testWorkspace {
+				t.Errorf("expected the probe in the workspace, got %v", requests)
+			}
+			if tc.want != "" {
+				if err == nil || got != (Identity{}) || !strings.Contains(err.Error(), tc.want) {
+					t.Fatalf("SelectWorkspace = %+v, %v; want an error with %q", got, err, tc.want)
+				}
+				return
+			}
+			want := key
+			want.WorkspaceID = testWorkspace
+			if err != nil || got != want {
+				t.Fatalf("SelectWorkspace = %+v, %v; want %+v", got, err, want)
+			}
+			if phrase := got.Credential(); !strings.HasSuffix(phrase, "isn't scoped to a workspace, acting in workspace "+testWorkspace) {
+				t.Errorf("Credential() = %q", phrase)
+			}
+		})
+	}
+}
+
 // The organization endpoint accepts a workspace's keys too, so any other 400 on
 // the probe must not go there and be read as a key with no workspace.
 func TestVerifyDoesNotGoPastOther400s(t *testing.T) {

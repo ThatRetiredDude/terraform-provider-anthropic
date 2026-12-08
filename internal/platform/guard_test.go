@@ -159,6 +159,7 @@ type toyProvider struct {
 	org       string
 	workspace string
 	admin     bool
+	fromBlock bool
 	gone      bool
 	send      func(context.Context)
 	calls     *calls
@@ -171,7 +172,7 @@ func (p *toyProvider) Metadata(_ context.Context, _ provider.MetadataRequest, re
 func (p *toyProvider) Schema(context.Context, provider.SchemaRequest, *provider.SchemaResponse) {}
 
 func (p *toyProvider) Configure(_ context.Context, _ provider.ConfigureRequest, resp *provider.ConfigureResponse) {
-	data := &platform.ProviderData{Platform: p.platform, AWSAccountID: p.account, Location: p.location, OrganizationID: p.org, WorkspaceID: p.workspace, OrganizationScoped: p.admin}
+	data := &platform.ProviderData{Platform: p.platform, AWSAccountID: p.account, Location: p.location, OrganizationID: p.org, WorkspaceID: p.workspace, OrganizationScoped: p.admin, WorkspaceFromBlock: p.fromBlock}
 	resp.ResourceData = data
 	resp.DataSourceData = data
 }
@@ -589,6 +590,23 @@ func TestAnOrganizationTokensWorkspaceCountsOnlyForTunnels(t *testing.T) {
 	stamped := newServerAt(t, platform.FirstParty, "", "wrkspc_01a").create(servedType).Private
 	failOn(t, admin("wrkspc_01b").read(stamped).Diagnostics)
 	failOn(t, newServerAt(t, platform.FirstParty, "", "wrkspc_01a").read(admin("wrkspc_01b").create(servedType).Private).Diagnostics)
+}
+
+// A key that isn't scoped to a workspace reaches every type in the block's workspace.
+func TestAWorkspaceFromTheBlockCountsForEveryWorkspaceLevelType(t *testing.T) {
+	block := func(workspace string) *server {
+		return newServerFor(t, &toyProvider{platform: platform.FirstParty, workspace: workspace, admin: true, fromBlock: true})
+	}
+	for _, typeName := range []string{servedType, "anthropic_beta_tunnel", "anthropic_beta_tunnel_certificate"} {
+		stamped := block("wrkspc_01a").create(typeName).Private
+		elsewhere := block("wrkspc_01b")
+		refused(t, elsewhere.readType(typeName, stamped).Diagnostics, "Resource belongs to another workspace")
+		if *elsewhere.calls != (calls{}) {
+			t.Errorf("the %s ran: %+v", typeName, *elsewhere.calls)
+		}
+		failOn(t, block("wrkspc_01a").readType(typeName, stamped).Diagnostics)
+	}
+	failOn(t, block("wrkspc_01b").readType(organizationType, block("wrkspc_01a").create(organizationType).Private).Diagnostics)
 }
 
 const (

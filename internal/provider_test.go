@@ -1013,9 +1013,10 @@ func TestKeyNotScopedToAWorkspaceIsVerifiedThroughTheAdminAPI(t *testing.T) {
 		t.Fatalf("want the organization mismatch error, got %v", errorSummaries(resp))
 	}
 
+	// This API refuses the key whatever workspace a request names.
 	resp = configure(t, map[string]string{"organization_id": testOrg, "workspace_id": testWorkspace, "base_url": api.URL})
-	if errs := resp.Diagnostics.Errors(); len(errs) != 1 || errs[0].Summary() != "Workspace check failed" || !strings.Contains(errs[0].Detail(), "cannot be combined with workspace_id") || resp.ResourceData != nil {
-		t.Fatalf("want the workspace check to refuse the key, got %v", errorSummaries(resp))
+	if errs := resp.Diagnostics.Errors(); len(errs) != 1 || errs[0].Summary() != "Workspace check failed" || !strings.Contains(errs[0].Detail(), "400 Bad Request") || resp.ResourceData != nil {
+		t.Fatalf("want the workspace check to report the API's refusal, got %v", errorSummaries(resp))
 	}
 }
 

@@ -61,7 +61,7 @@ type ProviderData struct {
 	// OrganizationID is empty on every platform but the first-party API, and when
 	// organization_id = "unchecked".
 	OrganizationID string
-	// WorkspaceID is empty on the first-party API when the credentials name no
+	// WorkspaceID is empty on the first-party API when the credentials act in no
 	// workspace or nothing asked which one, and on Amazon Bedrock, where Location
 	// includes the project.
 	WorkspaceID string
@@ -71,12 +71,16 @@ type ProviderData struct {
 	Credential string
 	// OrganizationScoped says the credential acts on the whole organization.
 	OrganizationScoped bool
+	// WorkspaceFromBlock says such a credential is a key that isn't scoped to a
+	// workspace, and WorkspaceID is the block's workspace_id. The key reaches
+	// that workspace's resources as well as the organization's.
+	WorkspaceFromBlock bool
 }
 
 // workspaceFor is the workspace this block reaches typeName in, or empty when
 // it knows none.
 func (d *ProviderData) workspaceFor(typeName string) string {
-	if d.OrganizationScoped && !takesOrganizationToken[typeName] {
+	if d.OrganizationScoped && !d.WorkspaceFromBlock && !takesOrganizationToken[typeName] {
 		return ""
 	}
 	return d.WorkspaceID

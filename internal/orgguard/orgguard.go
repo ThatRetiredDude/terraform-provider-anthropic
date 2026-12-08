@@ -7,7 +7,8 @@
 // or apply anything on a mismatch, and reports the organization id so every
 // plan says where it is about to act. A configuration can also pin the
 // workspace: the same response names the workspace the credentials act in, and
-// CheckWorkspace refuses any other.
+// CheckWorkspace refuses any other. A key that isn't scoped to a workspace acts
+// in the one the configuration names, once SelectWorkspace has shown that it can.
 package orgguard
 
 import (
@@ -80,10 +81,9 @@ type Identity struct {
 	// empty when the response named none. For an `org:admin` token it is the
 	// workspace the token is tied to, or else the default one.
 	WorkspaceID string
-	// OrganizationScoped is true when only the Admin API accepts the
-	// credentials: an Admin API key, an `org:admin` login or federation token,
+	// OrganizationScoped is true when the credentials act on the whole
+	// organization: an Admin API key, an `org:admin` login or federation token,
 	// or a personal or service account key that isn't scoped to a workspace.
-	// A run with such credentials acts on the whole organization.
 	OrganizationScoped bool
 	// AdminAPIKey is true when organization-scoped credentials are an Admin API
 	// key rather than a token. The API rejects an Admin API key for service
@@ -91,7 +91,8 @@ type Identity struct {
 	AdminAPIKey bool
 	// NoWorkspaceKey is true when organization-scoped credentials are a personal
 	// or service account key that isn't scoped to a workspace. The role of the
-	// user or service account it is linked to decides what it can reach.
+	// user or service account it is linked to decides what it can reach. It also
+	// acts in WorkspaceID after SelectWorkspace.
 	NoWorkspaceKey bool
 }
 
@@ -100,6 +101,8 @@ func (i Identity) Credential() string {
 	switch {
 	case i.AdminAPIKey:
 		return "an Admin API key"
+	case i.NoWorkspaceKey && i.WorkspaceID != "":
+		return "a personal or service account key that isn't scoped to a workspace, acting in workspace " + i.WorkspaceID
 	case i.NoWorkspaceKey:
 		return "a personal or service account key that isn't scoped to a workspace"
 	}
@@ -152,13 +155,40 @@ func CheckWorkspace(got Identity, want string) error {
 	if got.OrganizationScoped {
 		return fmt.Errorf("the configured credentials are %s, an organization-level credential, which cannot be combined with workspace_id = %s. Remove workspace_id, or use credentials for that workspace", got.Credential(), want)
 	}
-	if got.WorkspaceID == "" {
+	return sameWorkspace(got.WorkspaceID, want)
+}
+
+func sameWorkspace(got, want string) error {
+	if got == "" {
 		return errors.New("could not verify which workspace the credentials act in: the API response did not identify a workspace")
 	}
-	if got.WorkspaceID != want {
-		return fmt.Errorf("the configured credentials act in workspace %s, but the provider is pinned to workspace_id = %s; refusing to plan or apply. Use credentials for that workspace or update workspace_id", got.WorkspaceID, want)
+	if got != want {
+		return fmt.Errorf("the configured credentials act in workspace %s, but the provider is pinned to workspace_id = %s; refusing to plan or apply. Use credentials for that workspace or update workspace_id", got, want)
 	}
 	return nil
+}
+
+// SelectWorkspace is CheckWorkspace for a key that isn't scoped to a workspace,
+// which acts in the workspace each request names. It repeats the probe with
+// client, whose requests name workspace want, and returns got acting there. A
+// workspace the key can't use would otherwise make every resource's Read answer
+// 404 and drop it from state.
+func SelectWorkspace(ctx context.Context, client *anthropic.Client, got Identity, want string) (Identity, error) {
+	var raw *http.Response
+	var ignored any
+	err := client.Get(ctx, probePath, nil, &ignored, option.WithResponseInto(&raw))
+	var apiErr *anthropic.Error
+	if errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusNotFound {
+		return Identity{}, fmt.Errorf("the configured API key can't use workspace_id = %s", want)
+	}
+	if err != nil {
+		return Identity{}, fmt.Errorf("could not verify that the credentials can use workspace %s: %w", want, err)
+	}
+	if err := sameWorkspace(headerWorkspaceID(raw), want); err != nil {
+		return Identity{}, err
+	}
+	got.WorkspaceID = want
+	return got, nil
 }
 
 // Verify asks the API which organization the client's credentials belong to

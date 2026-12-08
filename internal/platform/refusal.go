@@ -139,6 +139,8 @@ func (d *ProviderData) watchRefusals(ctx context.Context, typeName string, diags
 func (d *ProviderData) refusalHint(typeName string, organizationLevel bool) string {
 	hint := fmt.Sprintf("This run authenticates with %s.", d.Credential)
 	switch {
+	case d.WorkspaceFromBlock:
+		// It acts at both levels.
 	case d.OrganizationScoped && !organizationLevel:
 		hint += fmt.Sprintf(" It is an organization-level credential, and %s is workspace-level. Most workspace-level resources need an API key or `ant auth login` profile for their workspace. The resource's documentation lists any exceptions.", typeName)
 	case !d.OrganizationScoped && organizationLevel:

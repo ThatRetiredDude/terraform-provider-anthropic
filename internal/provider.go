@@ -138,7 +138,7 @@ func ProviderSchema(ctx context.Context) schema.Schema {
 				Optional:    true,
 			},
 			"workspace_id": schema.StringAttribute{
-				Description: "The `wrkspc_...` ID of the workspace to manage. Required when `platform` is `aws` or `google_cloud`. The provider stops if the credentials are for another workspace. Omit it for an organization-level credential. When `platform` is `bedrock`, the Amazon Bedrock project ID instead: a `proj_...` ID, or `default` (used when unset). The provider doesn't check that the project exists.",
+				Description: "The `wrkspc_...` ID of the workspace to manage. Required when `platform` is `aws` or `google_cloud`. An API key that isn't scoped to a workspace acts in this workspace. The provider stops if the credentials are for another workspace. Omit it for any other organization-level credential. When `platform` is `bedrock`, the Amazon Bedrock project ID instead: a `proj_...` ID, or `default` (used when unset). The provider doesn't check that the project exists.",
 				Optional:    true,
 			},
 			"base_url": schema.StringAttribute{
@@ -215,7 +215,8 @@ func (p *AnthropicProvider) Configure(ctx context.Context, req provider.Configur
 	resp.Diagnostics.Append(req.Config.Get(ctx, &data)...)
 
 	product := httpclient.ProductToken(p.version, req.TerraformVersion)
-	opts := []option.RequestOption{option.WithHTTPClient(&http.Client{Transport: platform.NoteAnswers(tunnelretry.Transport(ratelimit.Transport(httpclient.WithUserAgent(logging.Transport(http.DefaultTransport), product), p.now)))})}
+	httpClient := &http.Client{Transport: platform.NoteAnswers(tunnelretry.Transport(ratelimit.Transport(httpclient.WithUserAgent(logging.Transport(http.DefaultTransport), product), p.now)))}
+	opts := []option.RequestOption{option.WithHTTPClient(httpClient)}
 
 	// The platform decides everything below, so it has to be known, and a
 	// block that leaves the first-party API takes its own path.
@@ -385,7 +386,7 @@ func (p *AnthropicProvider) Configure(ctx context.Context, req provider.Configur
 		return
 	}
 	// The optional workspace pin follows the same rules, and is checked
-	// against the same response.
+	// against the same response, or one more for a key that takes any workspace.
 	if data.WorkspaceID.IsUnknown() {
 		resp.Diagnostics.AddAttributeError(path.Root("workspace_id"), "workspace_id must be known", "workspace_id must be a literal or a value known at plan time.")
 		return
@@ -425,21 +426,31 @@ func (p *AnthropicProvider) Configure(ctx context.Context, req provider.Configur
 		case identity.AdminAPIKey:
 			reach = "It can't manage workspace-level resources. Service accounts, federation, and changes to telemetry destinations need a profile with the `org:admin` scope: `ant auth login --scope org:admin`, or a federation profile in CI."
 		case identity.NoWorkspaceKey:
-			reach = "The role of its user or service account limits what it can change. It can't manage workspace-level resources. Service accounts, federation, and changes to telemetry destinations need a profile with the `org:admin` scope: `ant auth login --scope org:admin`, or a federation profile in CI."
+			reach = "The role of its user or service account limits what it can change. To manage workspace-level resources, set workspace_id. Service accounts, federation, and changes to telemetry destinations need a profile with the `org:admin` scope: `ant auth login --scope org:admin`, or a federation profile in CI."
 		}
 		resp.Diagnostics.AddWarning("Anthropic organization", fmt.Sprintf("This run reads and changes organization %s with an organization-level credential, %s. %s", identity.ID, identity.Credential(), reach))
 	} else if workspaceID == "" {
 		resp.Diagnostics.AddWarning("Anthropic organization", fmt.Sprintf("This run reads and changes resources in organization %s.", identity.ID))
 	} else {
-		if err := orgguard.CheckWorkspace(identity, workspaceID); err != nil {
+		also := ""
+		if identity.NoWorkspaceKey {
+			also = ", and organization-level resources"
+			// Only this key needs its requests to name the workspace. Any other
+			// credential goes on sending what it sends without workspace_id.
+			httpClient.Transport = platform.SendWorkspace(httpClient.Transport, workspaceID)
+			if identity, err = orgguard.SelectWorkspace(ctx, &client, identity, workspaceID); err != nil {
+				resp.Diagnostics.AddAttributeError(path.Root("workspace_id"), "Workspace check failed", logging.ErrorDetail(err, nil))
+				return
+			}
+		} else if err := orgguard.CheckWorkspace(identity, workspaceID); err != nil {
 			resp.Diagnostics.AddAttributeError(path.Root("workspace_id"), "Workspace check failed", err.Error())
 			return
 		}
-		resp.Diagnostics.AddWarning("Anthropic organization", fmt.Sprintf("This run reads and changes resources in workspace %s of organization %s.", identity.WorkspaceID, identity.ID))
+		resp.Diagnostics.AddWarning("Anthropic organization", fmt.Sprintf("This run reads and changes resources in workspace %s of organization %s%s.", identity.WorkspaceID, identity.ID, also))
 	}
 
 	// The workspace is empty when the check above named none.
-	providerData := &platform.ProviderData{Client: &client, Platform: platform.FirstParty, WorkspaceID: identity.WorkspaceID, Credential: credentialPhrase(identity, credential), OrganizationScoped: identity.OrganizationScoped}
+	providerData := &platform.ProviderData{Client: &client, Platform: platform.FirstParty, WorkspaceID: identity.WorkspaceID, Credential: credentialPhrase(identity, credential), OrganizationScoped: identity.OrganizationScoped, WorkspaceFromBlock: identity.NoWorkspaceKey && workspaceID != ""}
 	if identity.ID != orgguard.Unchecked {
 		providerData.OrganizationID = identity.ID
 	}

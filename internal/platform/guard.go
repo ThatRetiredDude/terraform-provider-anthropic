@@ -136,8 +136,8 @@ func (g *guardedResource) checkOwner(ctx context.Context, private privateData) d
 		diags.Append(movedDiagnostic(typeName, "location", owner.Location, g.data.Location))
 	}
 	if workspaceLevel[typeName] && differs(owner.WorkspaceID, g.data.workspaceFor(typeName)) {
-		if g.data.Platform == FirstParty {
-			// The credentials choose the workspace here, whatever the block says.
+		if g.data.Platform == FirstParty && !g.data.WorkspaceFromBlock {
+			// These credentials choose the workspace, whatever the block says.
 			diags.AddError("Resource belongs to another workspace", fmt.Sprintf("This %s is in workspace %s, but the credentials are for %s. Use credentials for %s, or run `terraform state rm`, then create or import it in %s.", typeName, owner.WorkspaceID, g.data.WorkspaceID, owner.WorkspaceID, g.data.WorkspaceID))
 		} else {
 			diags.Append(movedDiagnostic(typeName, "workspace", owner.WorkspaceID, g.data.WorkspaceID))
