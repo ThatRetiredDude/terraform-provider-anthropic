@@ -6,6 +6,7 @@ package platform_test
 import (
 	"context"
 	"encoding/base64"
+	"net/http"
 	"strings"
 	"testing"
 
@@ -56,6 +57,20 @@ func (r *toyResource) request(ctx context.Context) {
 		r.send(ctx)
 	}
 }
+
+// answered makes one request, which the API answers.
+func answered(ctx context.Context) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://api.example.com/v1/toys/x", nil)
+	if err != nil {
+		panic(err)
+	}
+	_, _ = platform.NoteAnswers(roundTrip(func(*http.Request) (*http.Response, error) {
+		return &http.Response{StatusCode: http.StatusOK, Header: http.Header{}, Body: http.NoBody}, nil
+	})).RoundTrip(req)
+}
+
+// nothing makes no request.
+func nothing(context.Context) {}
 
 func (r *toyResource) Metadata(_ context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
 	resp.TypeName = req.ProviderTypeName + r.suffix
@@ -141,6 +156,7 @@ type toyProvider struct {
 	platform  platform.Platform
 	account   string
 	location  string
+	org       string
 	workspace string
 	admin     bool
 	gone      bool
@@ -155,14 +171,14 @@ func (p *toyProvider) Metadata(_ context.Context, _ provider.MetadataRequest, re
 func (p *toyProvider) Schema(context.Context, provider.SchemaRequest, *provider.SchemaResponse) {}
 
 func (p *toyProvider) Configure(_ context.Context, _ provider.ConfigureRequest, resp *provider.ConfigureResponse) {
-	data := &platform.ProviderData{Platform: p.platform, AWSAccountID: p.account, Location: p.location, WorkspaceID: p.workspace, OrganizationScoped: p.admin}
+	data := &platform.ProviderData{Platform: p.platform, AWSAccountID: p.account, Location: p.location, OrganizationID: p.org, WorkspaceID: p.workspace, OrganizationScoped: p.admin}
 	resp.ResourceData = data
 	resp.DataSourceData = data
 }
 
 func (p *toyProvider) Resources(context.Context) []func() resource.Resource {
 	var out []func() resource.Resource
-	for _, suffix := range []string{strings.TrimPrefix(servedType, "anthropic"), strings.TrimPrefix(unservedType, "anthropic"), strings.TrimPrefix(organizationType, "anthropic"), strings.TrimPrefix(bedrockType, "anthropic"), "_beta_telemetry_destination", "_beta_tunnel", "_beta_tunnel_certificate"} {
+	for _, suffix := range []string{strings.TrimPrefix(servedType, "anthropic"), strings.TrimPrefix(unservedType, "anthropic"), strings.TrimPrefix(organizationType, "anthropic"), strings.TrimPrefix(bedrockType, "anthropic"), "_beta_telemetry_destination", "_beta_tunnel", "_beta_tunnel_certificate", "_rbac_group"} {
 		out = append(out, platform.GuardResource(func() resource.Resource {
 			return withSchema{&toyResource{suffix: suffix, calls: p.calls, gone: p.gone, send: p.send}}
 		}))
@@ -202,6 +218,9 @@ func newServerFor(t *testing.T, p *toyProvider) *server {
 	ctx := context.Background()
 	c := &calls{}
 	p.calls = c
+	if p.send == nil {
+		p.send = answered
+	}
 	srv := providerserver.NewProtocol6(p)()
 	empty := tftypes.Object{AttributeTypes: map[string]tftypes.Type{}}
 	config, err := tfprotov6.NewDynamicValue(empty, tftypes.NewValue(empty, map[string]tftypes.Value{}))
@@ -252,11 +271,18 @@ func dynamic(t *testing.T, id any) *tfprotov6.DynamicValue {
 
 func (s *server) create(typeName string) *tfprotov6.ApplyResourceChangeResponse {
 	s.t.Helper()
+	return s.createOver(typeName, nil)
+}
+
+// createOver is a create whose plan carries private state.
+func (s *server) createOver(typeName string, private []byte) *tfprotov6.ApplyResourceChangeResponse {
+	s.t.Helper()
 	resp, err := s.srv.ApplyResourceChange(context.Background(), &tfprotov6.ApplyResourceChangeRequest{
-		TypeName:     typeName,
-		PriorState:   dynamic(s.t, nil),
-		PlannedState: dynamic(s.t, tftypes.UnknownValue),
-		Config:       dynamic(s.t, nil),
+		TypeName:       typeName,
+		PriorState:     dynamic(s.t, nil),
+		PlannedState:   dynamic(s.t, tftypes.UnknownValue),
+		Config:         dynamic(s.t, nil),
+		PlannedPrivate: private,
 	})
 	if err != nil {
 		s.t.Fatal(err)
@@ -284,14 +310,14 @@ func (s *server) readType(typeName string, private []byte) *tfprotov6.ReadResour
 
 func (s *server) update(private []byte) *tfprotov6.ApplyResourceChangeResponse {
 	s.t.Helper()
-	return s.updateTo("y", private)
+	return s.apply(servedType, "y", private)
 }
 
-// updateTo applies a plan that takes the object from "x" to planned.
-func (s *server) updateTo(planned string, private []byte) *tfprotov6.ApplyResourceChangeResponse {
+// apply takes an object of typeName from "x" to planned, or destroys it when planned is nil.
+func (s *server) apply(typeName string, planned any, private []byte) *tfprotov6.ApplyResourceChangeResponse {
 	s.t.Helper()
 	resp, err := s.srv.ApplyResourceChange(context.Background(), &tfprotov6.ApplyResourceChangeRequest{
-		TypeName:       servedType,
+		TypeName:       typeName,
 		PriorState:     dynamic(s.t, "x"),
 		PlannedState:   dynamic(s.t, planned),
 		Config:         dynamic(s.t, nil),
@@ -361,7 +387,7 @@ func TestAStampFollowsTheResourceThroughItsLife(t *testing.T) {
 	}
 }
 
-// A first-party run that knows no workspace has nothing to record.
+// A first-party run that knows no organization or workspace has nothing to record.
 func TestFirstPartyWritesNoStampWithoutAWorkspace(t *testing.T) {
 	s := newServer(t, platform.FirstParty)
 	created := s.create(servedType)
@@ -514,7 +540,7 @@ func TestFirstPartyStampsNothingItDidNotReach(t *testing.T) {
 	if private := gone.update(nil).Private; strings.Contains(string(private), `"platform"`) {
 		t.Errorf("a failed Update stamped the object: %q", private)
 	}
-	nothingSent := newServerAt(t, platform.FirstParty, "", "wrkspc_01a").updateTo("x", nil)
+	nothingSent := newServerFor(t, &toyProvider{platform: platform.FirstParty, workspace: "wrkspc_01a", send: nothing}).update(nil)
 	failOn(t, nothingSent.Diagnostics)
 	if strings.Contains(string(nothingSent.Private), `"platform"`) {
 		t.Errorf("an Update with nothing to send stamped the object: %q", nothingSent.Private)
@@ -565,7 +591,155 @@ func TestAnOrganizationTokensWorkspaceCountsOnlyForTunnels(t *testing.T) {
 	failOn(t, newServerAt(t, platform.FirstParty, "", "wrkspc_01a").read(admin("wrkspc_01b").create(servedType).Private).Diagnostics)
 }
 
-func TestAFirstPartyOrganizationLevelResourceHasNoStamp(t *testing.T) {
+const (
+	orgA               = "aaaaaaaa-0000-0000-0000-000000000000"
+	orgB               = "bbbbbbbb-0000-0000-0000-000000000000"
+	movedOrganizations = "Resource belongs to another organization"
+)
+
+func inOrganization(t *testing.T, org, workspace string) *server {
+	t.Helper()
+	return newServerFor(t, &toyProvider{platform: platform.FirstParty, org: org, workspace: workspace, admin: workspace == ""})
+}
+
+// Credentials for another organization would read every resource as missing and
+// recreate it there.
+func TestFirstPartyStateIsRefusedFromAnotherOrganization(t *testing.T) {
+	// The tunnel's credentials name no workspace.
+	for typeName, workspace := range map[string]string{organizationType: "", unservedType: "", servedType: "wrkspc_01a", "anthropic_beta_tunnel": ""} {
+		home := inOrganization(t, orgA, workspace)
+		for name, stamped := range map[string][]byte{
+			"created":  home.create(typeName).Private,
+			"imported": home.importResource(typeName).ImportedResources[0].Private,
+			"updated":  home.apply(typeName, "y", nil).Private, // state from before the stamp
+		} {
+			t.Run(typeName+" "+name, func(t *testing.T) {
+				for _, s := range []*server{inOrganization(t, orgB, ""), inOrganization(t, orgB, "wrkspc_01b")} {
+					read := s.readType(typeName, stamped).Diagnostics
+					refused(t, read, movedOrganizations)
+					if len(read) != 1 || !strings.Contains(read[0].Detail, orgA) || !strings.Contains(read[0].Detail, orgB) {
+						t.Errorf("want one error that names both organizations, got %+v", read)
+					}
+					refused(t, s.plan(typeName, "x", stamped).Diagnostics, movedOrganizations)
+					refused(t, s.apply(typeName, "y", stamped).Diagnostics, movedOrganizations)
+					refused(t, s.apply(typeName, nil, stamped).Diagnostics, movedOrganizations)
+					if *s.calls != (calls{}) {
+						t.Errorf("the resource ran: %+v", *s.calls)
+					}
+				}
+				s := inOrganization(t, orgA, workspace)
+				failOn(t, s.readType(typeName, stamped).Diagnostics)
+				failOn(t, s.plan(typeName, "x", stamped).Diagnostics)
+				failOn(t, s.apply(typeName, "y", stamped).Diagnostics)
+				failOn(t, s.apply(typeName, nil, stamped).Diagnostics)
+			})
+		}
+	}
+}
+
+func TestAnOrganizationLevelResourceDoesNotFollowAWorkspace(t *testing.T) {
+	stamped := inOrganization(t, orgA, "wrkspc_01a").create(unservedType).Private
+	failOn(t, inOrganization(t, orgA, "wrkspc_01b").readType(unservedType, stamped).Diagnostics)
+}
+
+// organization_id = "unchecked" names no organization, and an organization-level
+// credential no workspace. Neither is refused, and what the stamp holds survives.
+func TestARunThatKnowsLessKeepsTheStamp(t *testing.T) {
+	unchecked := inOrganization(t, "", "")
+	for _, typeName := range []string{unservedType, servedType} {
+		stamped := inOrganization(t, orgA, "wrkspc_01a").create(typeName).Private
+		for _, s := range []*server{unchecked, inOrganization(t, orgA, "")} {
+			failOn(t, s.readType(typeName, stamped).Diagnostics)
+			updated := s.apply(typeName, "y", stamped)
+			failOn(t, updated.Diagnostics)
+			if string(updated.Private) != string(stamped) {
+				t.Errorf("%s: the stamp changed from %q to %q", typeName, stamped, updated.Private)
+			}
+		}
+	}
+}
+
+// Terraform plans a create over the stamp of the object its refresh just dropped,
+// or of the one it replaces. The new object may live somewhere else.
+func TestANewObjectInheritsNoStamp(t *testing.T) {
+	for _, typeName := range []string{unservedType, servedType} {
+		old := inOrganization(t, orgA, "wrkspc_01a").create(typeName).Private
+		for name, s := range map[string]*server{"unchecked": inOrganization(t, "", ""), "organization alone": inOrganization(t, orgB, "")} {
+			t.Run(typeName+" "+name, func(t *testing.T) {
+				planned, created := s.plan(typeName, nil, old), s.createOver(typeName, old)
+				failOn(t, planned.Diagnostics)
+				failOn(t, created.Diagnostics)
+				for step, private := range map[string]struct{ overOld, overNone []byte }{
+					"the plan": {planned.PlannedPrivate, s.plan(typeName, nil, nil).PlannedPrivate},
+					"Create":   {created.Private, s.create(typeName).Private},
+				} {
+					if string(private.overOld) != string(private.overNone) {
+						t.Errorf("%s holds %q over the old stamp, but %q over none", step, private.overOld, private.overNone)
+					}
+					failOn(t, inOrganization(t, orgB, "wrkspc_01b").readType(typeName, private.overOld).Diagnostics)
+				}
+			})
+		}
+	}
+}
+
+// The Delete of a replaced object runs from the plan of the create that follows it.
+func TestAFirstPartyResourceCanBeReplaced(t *testing.T) {
+	stamped := inOrganization(t, orgA, "wrkspc_01a").create(servedType).Private
+	for _, s := range []*server{inOrganization(t, orgA, "wrkspc_01a"), inOrganization(t, orgA, ""), inOrganization(t, "", "")} {
+		planned := s.plan(servedType, nil, stamped)
+		failOn(t, planned.Diagnostics)
+		failOn(t, s.destroy(planned.PlannedPrivate).Diagnostics)
+	}
+}
+
+// A run that knows the organization alone adds it to a stamp that lacks one.
+func TestARunAddsWhatItKnowsToTheStamp(t *testing.T) {
+	workspaceOnly := inOrganization(t, "", "wrkspc_01a").create(servedType).Private
+	updated := inOrganization(t, orgA, "").update(workspaceOnly)
+	failOn(t, updated.Diagnostics)
+	refused(t, inOrganization(t, orgB, "wrkspc_01a").read(updated.Private).Diagnostics, movedOrganizations)
+	refused(t, inOrganization(t, orgA, "wrkspc_01b").read(updated.Private).Diagnostics, "Resource belongs to another workspace")
+	failOn(t, inOrganization(t, orgA, "wrkspc_01a").read(updated.Private).Diagnostics)
+}
+
+// State with no organization in its stamp reads as before, and neither a refresh
+// nor an update that sends nothing adds one.
+func TestStateWithNoOrganizationIsNotRefused(t *testing.T) {
+	s := inOrganization(t, orgB, "wrkspc_01a")
+	workspaceOnly := inOrganization(t, "", "wrkspc_01a").create(servedType).Private
+	failOn(t, s.read(workspaceOnly).Diagnostics)
+	read := s.readType(unservedType, nil)
+	failOn(t, read.Diagnostics)
+	nothingSent := newServerFor(t, &toyProvider{platform: platform.FirstParty, org: orgB, send: nothing}).apply(unservedType, "y", nil)
+	failOn(t, nothingSent.Diagnostics)
+	for step, private := range map[string][]byte{"Read": read.Private, "an Update with nothing to send": nothingSent.Private} {
+		if strings.Contains(string(private), `"platform"`) {
+			t.Errorf("%s stamped the resource: %q", step, private)
+		}
+	}
+}
+
+// An RBAC group belongs to the parent organization.
+func TestAGroupIsReachedFromAnyOrganization(t *testing.T) {
+	const group = "anthropic_rbac_group"
+	created := inOrganization(t, orgA, "").create(group)
+	failOn(t, created.Diagnostics)
+	failOn(t, inOrganization(t, orgB, "").readType(group, created.Private).Diagnostics)
+	known := registeredTypes()
+	for name := range platform.SharedTypes() {
+		if !known[name] || platform.WorkspaceLevelTypes()[name] {
+			t.Errorf("%s must be a registered organization-level type", name)
+		}
+	}
+	for name := range known {
+		if strings.Contains(name, "rbac_group") && !strings.HasSuffix(name, "s") && !platform.SharedTypes()[name] {
+			t.Errorf("%s is missing from sharedByOrganizations", name)
+		}
+	}
+}
+
+func TestAFirstPartyOrganizationLevelResourceHasNoStampWithoutAnOrganization(t *testing.T) {
 	for _, typeName := range []string{organizationType, unservedType} {
 		s := newServerAt(t, platform.FirstParty, "", "wrkspc_01a")
 		created := s.create(typeName)

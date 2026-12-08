@@ -4,12 +4,12 @@
 package platform
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
 
-	"github.com/anthropics/terraform-provider-anthropic/internal/deletionprotection"
 	"github.com/anthropics/terraform-provider-anthropic/internal/providerdata"
 	"github.com/anthropics/terraform-provider-anthropic/internal/ratelimit"
 	"github.com/anthropics/terraform-provider-anthropic/internal/tunnelretry"
@@ -26,17 +26,19 @@ const providerTypeName = "anthropic"
 
 // stampKey is the private state key that records where a resource lives.
 // Private state stays out of the schema, so no plan shows it and a configuration
-// cannot change it. A resource with no stamp is first-party, in a workspace that
-// nobody recorded, so state written before stamps existed needs no upgrade.
+// cannot change it. A resource with no stamp is first-party, in an organization and
+// workspace that nobody recorded, so state written before stamps existed needs no
+// upgrade.
 const stampKey = "platform"
 
 // stamp says where a resource lives. A block pointed anywhere else would read it
 // as missing, drop it from state and create it again.
 type stamp struct {
-	Platform     Platform `json:"platform"`
-	AWSAccountID string   `json:"aws_account_id,omitempty"`
-	Location     string   `json:"location,omitempty"`
-	WorkspaceID  string   `json:"workspace_id,omitempty"`
+	Platform       Platform `json:"platform"`
+	AWSAccountID   string   `json:"aws_account_id,omitempty"`
+	Location       string   `json:"location,omitempty"`
+	OrganizationID string   `json:"organization_id,omitempty"`
+	WorkspaceID    string   `json:"workspace_id,omitempty"`
 }
 
 // privateData is the part of the framework's private state the guards use.
@@ -122,6 +124,11 @@ func (g *guardedResource) checkOwner(ctx context.Context, private privateData) d
 		diags.AddError("Resource belongs to another endpoint", fmt.Sprintf("This %s belongs to %s, but this block uses %s. Point the block at %s, or run `terraform state rm`, then create or import it through %s.", typeName, owner.Platform.Title(), g.data.Platform.Title(), owner.Platform.Title(), g.data.Platform.Title()))
 		return diags
 	}
+	if differs(owner.OrganizationID, g.data.organizationFor(typeName)) {
+		// The credentials choose the organization, and organization_id has to match them.
+		diags.AddError("Resource belongs to another organization", fmt.Sprintf("This %s belongs to organization %s, but the credentials are for %s. Use credentials and an `organization_id` for %s, or run `terraform state rm`, then create or import it in %s.", typeName, owner.OrganizationID, g.data.OrganizationID, owner.OrganizationID, g.data.OrganizationID))
+		return diags
+	}
 	if differs(owner.AWSAccountID, g.data.AWSAccountID) {
 		diags.Append(movedDiagnostic(typeName, "AWS account", owner.AWSAccountID, g.data.AWSAccountID))
 	}
@@ -140,8 +147,9 @@ func (g *guardedResource) checkOwner(ctx context.Context, private privateData) d
 }
 
 // differs reports whether two values are both known and not the same. A block
-// with aws_account_id = "unchecked" knows no account, and first-party
-// credentials that act in no workspace know no workspace.
+// with aws_account_id or organization_id = "unchecked" knows no account or
+// organization, and first-party credentials that act in no workspace know no
+// workspace.
 func differs(a, b string) bool { return a != "" && b != "" && a != b }
 
 func movedDiagnostic(typeName, what, was, now string) diag.Diagnostic {
@@ -149,18 +157,40 @@ func movedDiagnostic(typeName, what, was, now string) diag.Diagnostic {
 }
 
 // writeStamp records where a resource lives. On the first-party API that is its
-// workspace, so a run that knows none, or a type that lives in none, writes
-// nothing and keeps whatever state holds.
+// organization and, for a workspace-level type, its workspace. With merge,
+// whichever of the two this run doesn't know stays as state holds it. A new object
+// gets no merge: a stamp that state holds is that of the object it takes the place
+// of, which may live somewhere else.
 func (g *guardedResource) writeStamp(ctx context.Context, private interface {
+	privateData
 	SetKey(ctx context.Context, key string, value []byte) diag.Diagnostics
-}) diag.Diagnostics {
+}, merge bool) diag.Diagnostics {
 	if g.data == nil {
 		return nil
 	}
-	if g.data.Platform == FirstParty && (g.data.workspaceFor(g.typeName(ctx)) == "" || !workspaceLevel[g.typeName(ctx)]) {
-		return nil
+	typeName := g.typeName(ctx)
+	s := stamp{Platform: g.data.Platform, AWSAccountID: g.data.AWSAccountID, Location: g.data.Location, OrganizationID: g.data.organizationFor(typeName), WorkspaceID: g.data.WorkspaceID}
+	if s.Platform == FirstParty {
+		held, diags := readStamp(ctx, private)
+		if diags.HasError() {
+			return diags
+		}
+		s.WorkspaceID = g.data.workspaceFor(typeName)
+		if merge {
+			s.OrganizationID, s.WorkspaceID = cmp.Or(s.OrganizationID, held.OrganizationID), cmp.Or(s.WorkspaceID, held.WorkspaceID)
+		}
+		if !workspaceLevel[typeName] {
+			s.WorkspaceID = ""
+		}
+		if s == held {
+			return nil
+		}
+		if s.OrganizationID == "" && s.WorkspaceID == "" {
+			// No stamp says as much, so this removes the one that state holds.
+			return private.SetKey(ctx, stampKey, nil)
+		}
 	}
-	raw, err := json.Marshal(stamp{Platform: g.data.Platform, AWSAccountID: g.data.AWSAccountID, Location: g.data.Location, WorkspaceID: g.data.WorkspaceID})
+	raw, err := json.Marshal(s)
 	if err != nil {
 		var diags diag.Diagnostics
 		diags.AddError("Cannot record where this resource lives", err.Error())
@@ -192,7 +222,7 @@ func (g *guardedResource) Create(ctx context.Context, req resource.CreateRequest
 	})
 	finish()
 	// A failed Create can still have saved state, which needs its owner too.
-	resp.Diagnostics.Append(g.writeStamp(ctx, resp.Private)...)
+	resp.Diagnostics.Append(g.writeStamp(ctx, resp.Private, false)...)
 }
 
 // Read checks the owner first: of the two refusals, only its advice is right for
@@ -238,19 +268,21 @@ func (g *guardedResource) Update(ctx context.Context, req resource.UpdateRequest
 		return
 	}
 	ctx, finish := g.data.watchRefusals(ctx, g.typeName(ctx), &resp.Diagnostics)
+	var status int
 	explainWaits(ctx, &resp.Diagnostics, func(ctx context.Context) {
 		isNew := recentlyCreated(ctx, g.typeName(ctx), req.State)
-		retryLag(ctx, g.typeName(ctx), &resp.Diagnostics, func(ctx context.Context) { g.Resource.Update(ctx, req, resp) }, func(status int) bool {
+		status = retryLag(ctx, g.typeName(ctx), &resp.Diagnostics, func(ctx context.Context) { g.Resource.Update(ctx, req, resp) }, func(status int) bool {
 			return status == http.StatusNotFound && isNew
 		})
 	})
 	finish()
 	// First-party state from before stamps gains one here. Not in Read, where
 	// `terraform plan -refresh-only -detailed-exitcode` would report it as a change,
-	// and not when only deletion_protection changed, which sends nothing and so
-	// works from any workspace. Rewriting a gateway stamp could erase its account.
-	if g.data != nil && g.data.Platform == FirstParty && !resp.Diagnostics.HasError() && !deletionprotection.NothingElseChanged(req.Plan.Raw, req.State.Raw) {
-		resp.Diagnostics.Append(g.writeStamp(ctx, resp.Private)...)
+	// and not when the API answered nothing: an update that sends nothing, such as
+	// one of deletion_protection alone, works from anywhere. Rewriting a gateway
+	// stamp could erase its account.
+	if g.data != nil && g.data.Platform == FirstParty && !resp.Diagnostics.HasError() && status != 0 {
+		resp.Diagnostics.Append(g.writeStamp(ctx, resp.Private, true)...)
 	}
 }
 
@@ -281,7 +313,7 @@ func (g *guardedResource) ModifyPlan(ctx context.Context, req resource.ModifyPla
 	if req.State.Raw.IsNull() {
 		// That create's plan also reaches the Delete of the tainted object, which
 		// without a stamp here would read as another platform's.
-		resp.Diagnostics.Append(g.writeStamp(ctx, resp.Private)...)
+		resp.Diagnostics.Append(g.writeStamp(ctx, resp.Private, false)...)
 	} else if resp.Diagnostics.Append(g.checkOwner(ctx, req.Private)...); resp.Diagnostics.HasError() {
 		return
 	}
@@ -327,7 +359,7 @@ func (g *guardedResource) ImportState(ctx context.Context, req resource.ImportSt
 	explainWaits(ctx, &resp.Diagnostics, func(ctx context.Context) { inner.ImportState(ctx, req, resp) })
 	finish()
 	if !resp.Diagnostics.HasError() {
-		resp.Diagnostics.Append(g.writeStamp(ctx, resp.Private)...)
+		resp.Diagnostics.Append(g.writeStamp(ctx, resp.Private, false)...)
 	}
 }
 

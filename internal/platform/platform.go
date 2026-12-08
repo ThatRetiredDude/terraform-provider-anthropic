@@ -6,8 +6,8 @@
 // resources and their schemas stay the same, though an Aware resource can shape
 // its requests, and Amazon Bedrock has resource types of its own. This package
 // builds the client for the platform, says which resource types the platform
-// serves, and keeps state written against one platform or workspace from being
-// read or changed against another.
+// serves, and keeps state written against one platform, organization or
+// workspace from being read or changed against another.
 package platform
 
 import (
@@ -58,6 +58,9 @@ type ProviderData struct {
 	// first-party API, and AWSAccountID also when nothing checked the account.
 	AWSAccountID string
 	Location     string
+	// OrganizationID is empty on every platform but the first-party API, and when
+	// organization_id = "unchecked".
+	OrganizationID string
 	// WorkspaceID is empty on the first-party API when the credentials name no
 	// workspace or nothing asked which one, and on Amazon Bedrock, where Location
 	// includes the project.
@@ -77,6 +80,15 @@ func (d *ProviderData) workspaceFor(typeName string) string {
 		return ""
 	}
 	return d.WorkspaceID
+}
+
+// organizationFor is the organization this block reaches typeName in, or empty
+// when it knows none or the type belongs to no single organization.
+func (d *ProviderData) organizationFor(typeName string) string {
+	if sharedByOrganizations[typeName] {
+		return ""
+	}
+	return d.OrganizationID
 }
 
 // Aware is a resource whose requests differ between platforms. A guard tells it
@@ -142,6 +154,15 @@ var workspaceLevel = map[string]bool{
 var takesOrganizationToken = map[string]bool{
 	"anthropic_beta_tunnel":             true,
 	"anthropic_beta_tunnel_certificate": true,
+}
+
+// sharedByOrganizations are the types that belong to a parent organization, so a
+// key from any organization under it can reach them.
+var sharedByOrganizations = map[string]bool{
+	"anthropic_beta_rbac_group":        true,
+	"anthropic_beta_rbac_group_member": true,
+	"anthropic_rbac_group":             true,
+	"anthropic_rbac_group_member":      true,
 }
 
 // replacedOnChange are attributes that name a different object on a platform,

@@ -20,9 +20,9 @@ import (
 	"github.com/anthropics/terraform-provider-anthropic/internal/platform"
 )
 
-// The guards compare a resource's workspace with the one Configure learned from
-// the organization check, and name the credential it found when the API refuses
-// a request, so a block that makes no such check knows neither.
+// The guards compare a resource's organization and workspace with the ones
+// Configure learned from the organization check, and name the credential it found
+// when the API refuses a request, so a block that makes no such check knows none.
 func TestConfigureTellsTheGuardsTheCredentialsWorkspace(t *testing.T) {
 	dir := isolateEnv(t)
 	api := newFakeAPI(t) // answers as credentials acting in testWorkspace
@@ -102,6 +102,9 @@ func TestConfigureTellsTheGuardsTheCredentialsWorkspace(t *testing.T) {
 			got := resp.ResourceData.(*platform.ProviderData)
 			if got.WorkspaceID != tc.want {
 				t.Errorf("WorkspaceID = %q, want %q", got.WorkspaceID, tc.want)
+			}
+			if want := strings.TrimPrefix(tc.attrs["organization_id"], "unchecked"); got.OrganizationID != want {
+				t.Errorf("OrganizationID = %q, want %q", got.OrganizationID, want)
 			}
 			if got.Credential != tc.credential || got.OrganizationScoped != tc.organizationScoped {
 				t.Errorf("Credential = %q, OrganizationScoped = %t, want %q, %t", got.Credential, got.OrganizationScoped, tc.credential, tc.organizationScoped)
@@ -361,26 +364,38 @@ func TestAVaultFromAnEarlierVersionGainsItsRecordWhenUpdated(t *testing.T) {
 	}
 }
 
-// Changing a resource's deletion_protection sends nothing, so it succeeds with
-// any credentials. Recording their workspace could lock the resource's own out.
+// Changing a resource's deletion_protection, or a spend limit's betas, sends
+// nothing, so it succeeds with any credentials. Recording their organization or
+// workspace could lock the resource's own out.
 func TestAChangeThatSendsNothingRecordsNoWorkspace(t *testing.T) {
 	isolateEnv(t)
 	api := newWorkspaceAPI(t)
 	elsewhere := api.block(t, "key-b", "")
 	api.take()
-	for _, typeName := range []string{
-		"anthropic_beta_agent", "anthropic_beta_environment", "anthropic_beta_memory_store",
-		"anthropic_beta_skill", "anthropic_beta_tunnel", "anthropic_beta_vault", "anthropic_skill",
-	} {
-		typ := resourceType(t, elsewhere, typeName)
-		object := func(protected bool) *tfprotov6.DynamicValue {
-			return with(t, typ, nil, map[string]tftypes.Value{
-				"id":                  tftypes.NewValue(tftypes.String, "id_1"),
-				"deletion_protection": tftypes.NewValue(tftypes.Bool, protected),
-			})
+	type change struct {
+		attribute string
+		from, to  tftypes.Value
+	}
+	betas := tftypes.List{ElementType: tftypes.String}
+	changes := map[string]change{
+		"anthropic_beta_spend_limit": {"betas", tftypes.NewValue(betas, nil), tftypes.NewValue(betas, []tftypes.Value{tftypes.NewValue(tftypes.String, "a-beta")})},
+	}
+	schemas, err := elsewhere.GetProviderSchema(context.Background(), &tfprotov6.GetProviderSchemaRequest{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for typeName, schema := range schemas.ResourceSchemas {
+		if _, ok := schema.ValueType().(tftypes.Object).AttributeTypes["deletion_protection"]; ok && platform.FirstParty.Serves(typeName) {
+			changes[typeName] = change{"deletion_protection", tftypes.NewValue(tftypes.Bool, true), tftypes.NewValue(tftypes.Bool, false)}
+		}
+	}
+	for typeName, c := range changes {
+		typ := schemas.ResourceSchemas[typeName].ValueType()
+		object := func(value tftypes.Value) *tfprotov6.DynamicValue {
+			return with(t, typ, nil, map[string]tftypes.Value{"id": tftypes.NewValue(tftypes.String, "id_1"), c.attribute: value})
 		}
 		updated, err := elsewhere.ApplyResourceChange(context.Background(), &tfprotov6.ApplyResourceChangeRequest{
-			TypeName: typeName, PriorState: object(true), PlannedState: object(false), Config: object(false),
+			TypeName: typeName, PriorState: object(c.from), PlannedState: object(c.to), Config: object(c.to),
 		})
 		if err != nil || len(protoErrors(updated.Diagnostics)) != 0 {
 			t.Fatalf("%s: %v %v", typeName, err, protoErrors(updated.Diagnostics))
@@ -389,7 +404,7 @@ func TestAChangeThatSendsNothingRecordsNoWorkspace(t *testing.T) {
 			t.Fatalf("%s: this test is about an update that sends nothing, but it made %v", typeName, got)
 		}
 		if strings.Contains(string(updated.Private), "platform") {
-			t.Errorf("%s: recorded a workspace: %q", typeName, updated.Private)
+			t.Errorf("%s: recorded where it lives: %q", typeName, updated.Private)
 		}
 	}
 }

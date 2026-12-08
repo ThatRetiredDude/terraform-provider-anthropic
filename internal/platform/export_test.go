@@ -21,6 +21,9 @@ func WorkspaceLevelTypes() map[string]bool { return workspaceLevel }
 // OrganizationTokenTypes exposes the takesOrganizationToken table the same way.
 func OrganizationTokenTypes() map[string]bool { return takesOrganizationToken }
 
+// SharedTypes exposes the sharedByOrganizations table the same way.
+func SharedTypes() map[string]bool { return sharedByOrganizations }
+
 // Unguarded returns the resource a guard wraps.
 func Unguarded(r resource.Resource) resource.Resource { return r.(*guardedResource).Resource }
 

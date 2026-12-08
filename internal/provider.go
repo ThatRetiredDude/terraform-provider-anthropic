@@ -440,6 +440,9 @@ func (p *AnthropicProvider) Configure(ctx context.Context, req provider.Configur
 
 	// The workspace is empty when the check above named none.
 	providerData := &platform.ProviderData{Client: &client, Platform: platform.FirstParty, WorkspaceID: identity.WorkspaceID, Credential: credentialPhrase(identity, credential), OrganizationScoped: identity.OrganizationScoped}
+	if identity.ID != orgguard.Unchecked {
+		providerData.OrganizationID = identity.ID
+	}
 	resp.DataSourceData = providerData
 	resp.ResourceData = providerData
 }

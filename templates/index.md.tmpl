@@ -126,7 +126,10 @@ provider "anthropic" {
 
 ## Moving resources
 
-A resource can't move to another platform, cloud account, project, or region. Agents, skills, tunnels, and the other resources inside a workspace can't move to another workspace.
+A resource can't move to another platform, organization, cloud account, project, or region. Agents, skills, tunnels, and the other resources inside a workspace can't move to another workspace.
 Recreate the resource in the new location, or remove it with `terraform state rm` and import one that already exists there.
+
+If you change `organization_id` and the credentials to another organization, the run stops with `Resource belongs to another organization`.
+The provider can't check this when `organization_id` is `unchecked`, for RBAC groups and their members, or for a resource that an earlier version created and nothing has updated since. Terraform can then plan to create the resource again in the new organization.
 
 {{ .SchemaMarkdown | trimspace }}
