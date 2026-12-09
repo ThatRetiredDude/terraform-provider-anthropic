@@ -124,11 +124,9 @@ jobs:
         part_of RELEASE_SIGNING_WIF_POOL_ID RELEASE_SIGNING_WIF_PROVIDER
         part_of RELEASE_SIGNING_PROJECT_ID RELEASE_SIGNING_KMS_KEY_RING
         part_of RELEASE_SIGNING_KMS_KEY_RING_ID RELEASE_SIGNING_KMS_KEY_RING
+    # Go checks the toolchain it downloads against its checksum database.
     - name: Set up Go
-      uses: actions/setup-go@4a3601121dd01d1626a1e23e37211e3254c1c06c # v6.4.0
-      with:
-        go-version-file: "go.mod"
-        cache: false
+      run: echo "GOTOOLCHAIN=go$(go list -m -f '{{.GoVersion}}')" >> "$GITHUB_ENV"
     # This job can sign, so the goreleaser it runs must match this digest. A new version
     # needs its own: the goreleaser_Linux_x86_64.tar.gz line of that release's checksums.txt.
     # goreleaser refuses a dirty tree, so the download stays outside the workspace.
