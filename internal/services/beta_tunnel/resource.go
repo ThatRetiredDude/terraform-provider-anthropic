@@ -76,18 +76,18 @@ func (r *BetaTunnelResource) Create(ctx context.Context, req resource.CreateRequ
 		option.WithResponseBodyInto(&bytes),
 	)
 	if err != nil {
-		resp.Diagnostics.Append(apierror.Explain(err, dataBytes)...)
+		resp.Diagnostics.Append(apierror.ExplainCreate(ctx, err, dataBytes)...)
 		return
 	}
 	err = apijson.UnmarshalComputed(bytes, &data)
 	if err != nil {
-		resp.Diagnostics.Append(apierror.Explain(err, dataBytes)...)
+		resp.Diagnostics.Append(apierror.ExplainCreate(ctx, err, dataBytes)...)
 		return
 	}
 	apijson.ResolveUnknowns(ctx, &data)
 
 	if data.ID.IsNull() {
-		resp.Diagnostics.Append(apierror.Explain(apierror.ErrNoID, nil)...)
+		resp.Diagnostics.Append(apierror.ExplainCreate(ctx, apierror.ErrNoID, nil)...)
 		return
 	}
 
