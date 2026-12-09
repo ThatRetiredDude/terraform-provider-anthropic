@@ -102,39 +102,52 @@ func (r *BetaWorkspaceResource) Create(ctx context.Context, req resource.CreateR
 }
 
 func (r *BetaWorkspaceResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
-	var data *BetaWorkspaceModel
+	var data, state *BetaWorkspaceModel
 
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	if deletionprotection.NothingElseChanged(req.Plan.Raw, req.State.Raw, "betas") {
-		if !deletionprotection.NothingElseChanged(req.Plan.Raw, req.State.Raw) {
-			_, err := r.client.Beta.Organization.Workspaces.Get(
-				ctx,
-				data.ID.ValueString(),
-				anthropic.BetaOrganizationWorkspaceGetParams{
-					Betas: customfield.Strings(data.Betas),
-				},
-			)
-			if err != nil {
-				resp.Diagnostics.Append(apierror.Explain(err, nil)...)
-				return
-			}
-		}
-		// Nothing is written to the API here, and state may not hold an unknown value.
-		data.DeletionProtection = types.BoolValue(deletionprotection.IsProtected(data.DeletionProtection))
-		resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
-		return
-	}
-
-	var state *BetaWorkspaceModel
-
 	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
 
 	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	plannedPrivacy := data.InferenceDataPrivacy
+
+	// With nothing to write, the read is what tries the new list on the API.
+	betasOnly := deletionprotection.NothingElseChanged(req.Plan.Raw, req.State.Raw, "betas")
+	if !data.Betas.Equal(state.Betas) && (betasOnly || state.InferenceDataPrivacy.IsNull()) {
+		var bytes []byte
+		_, err := r.client.Beta.Organization.Workspaces.Get(
+			ctx,
+			data.ID.ValueString(),
+			anthropic.BetaOrganizationWorkspaceGetParams{
+				Betas: customfield.Strings(data.Betas),
+			},
+			option.WithResponseBodyInto(&bytes),
+		)
+		if err != nil {
+			resp.Diagnostics.Append(apierror.Explain(err, nil)...)
+			return
+		}
+		// The new list can be the first to return inference_data_privacy, as after
+		// an import. The members the workspace already has then need no write.
+		// Nothing else is taken from this read: the plan never saw it.
+		if state.InferenceDataPrivacy.IsNull() {
+			for _, model := range []*BetaWorkspaceModel{data, state} {
+				read := BetaWorkspaceModel{InferenceDataPrivacy: model.InferenceDataPrivacy}
+				if err := apijson.UnmarshalComputed(bytes, &read); err != nil {
+					resp.Diagnostics.Append(apierror.Explain(err, nil)...)
+					return
+				}
+				model.InferenceDataPrivacy = read.InferenceDataPrivacy
+			}
+		}
+	}
+
+	if betasOnly {
+		// Nothing is written to the API here, and state may not hold an unknown value.
+		data.DeletionProtection = types.BoolValue(deletionprotection.IsProtected(data.DeletionProtection))
+		resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 		return
 	}
 
@@ -167,6 +180,11 @@ func (r *BetaWorkspaceResource) Update(ctx context.Context, req resource.UpdateR
 		}
 	}
 	apijson.ResolveUnknowns(ctx, &data)
+	// A plan made without a refresh can promise no value where a response has one.
+	// The next refresh reads it.
+	if plannedPrivacy.IsNull() {
+		data.InferenceDataPrivacy = plannedPrivacy
+	}
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -292,4 +310,5 @@ func (r *BetaWorkspaceResource) ImportState(ctx context.Context, req resource.Im
 func (r *BetaWorkspaceResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
 	protection.CheckPlan(ctx, req, resp)
 	type_helpers.UseStateForUnknownNested(ctx, req, resp, type_helpers.NestedPlan{Identity: []string{"inference_data_privacy.safeguards_storage.external.external_storage_id", "inference_data_privacy.transcripts_storage.external.external_storage_id"}})
+	planPrivacy(ctx, req, resp)
 }
