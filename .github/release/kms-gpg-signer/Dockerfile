@@ -10,9 +10,9 @@ ARG LIBKMSP11_SHA256=5397f965073cd5d1e2c43e5148f102f31a7c835902f97eb41c7c9c0f1b8
 # A job that can sign builds this image, so it runs no apt, which parses a mirror's answer before
 # checking it. A server error also shows as "digest mismatch": re-run first. For new pins, run
 # `apt-get update --snapshot <date>`, then `apt-cache show --no-all-versions --snapshot <date> <package>`.
-ARG UBUNTU_SNAPSHOT=https://snapshot.ubuntu.com/ubuntu/20261026T180000Z
-ADD --checksum=sha256:8a0a754aaafed72cc8efb8c1731808133284a84fbfc76a4fcc73fce9e01b4187 \
-    ${UBUNTU_SNAPSHOT}/pool/main/c/ca-certificates/ca-certificates_20260816ubuntu0.24.04.1_all.deb /tmp/debs/
+ARG UBUNTU_SNAPSHOT=https://snapshot.ubuntu.com/ubuntu/20261203T025905Z
+ADD --checksum=sha256:6feae1120bdccd6ed2c8895b965f83868e6d9bbe02ea95a37c1546ac86608364 \
+    ${UBUNTU_SNAPSHOT}/pool/main/c/ca-certificates/ca-certificates_20261130ubuntu0.24.04.1_all.deb /tmp/debs/
 ADD --checksum=sha256:3f3c8bd4d0f2660d798e61beb9b90eda5a848bfba4cf9ee25b3311de19ca6d35 \
     ${UBUNTU_SNAPSHOT}/pool/universe/g/gnupg-pkcs11-scd/gnupg-pkcs11-scd_0.10.0-3build2_amd64.deb /tmp/debs/
 ADD --checksum=sha256:34a775d73a2fe9b6e9205668e39954fe0c1e5c046b1a30c307c7d1e6e22cd1a7 \
@@ -25,10 +25,10 @@ ADD --checksum=sha256:c487f784e2e013a15fa39d689c9db3d9d26debf14b62761842abaf277d
     ${UBUNTU_SNAPSHOT}/pool/main/p/pkcs11-helper/libpkcs11-helper1t64_1.29.0-2.1build2_amd64.deb /tmp/debs/
 ADD --checksum=sha256:563977a16df03b611f5239cc1e9a0426e86479fcc616b5c9e200ea32063119e5 \
     ${UBUNTU_SNAPSHOT}/pool/main/r/readline/libreadline8t64_8.2-4build1_amd64.deb /tmp/debs/
-ADD --checksum=sha256:b1190bb72359f5fcc47406aa46065eaf4f1ca208085c51224a52b04bedc0b4bb \
-    ${UBUNTU_SNAPSHOT}/pool/main/s/sqlite3/libsqlite3-0_3.45.1-1ubuntu2.8_amd64.deb /tmp/debs/
-ADD --checksum=sha256:675b84971ffd4467707008c25ef7520f90ea7c23ef27b7a76b0dccf1d7c4dc3f \
-    ${UBUNTU_SNAPSHOT}/pool/main/o/openssl/openssl_3.0.13-0ubuntu3.16_amd64.deb /tmp/debs/
+ADD --checksum=sha256:37f8c86a04ede6f07344b78c1d8f49c5af06ceafd74f92f35e9db9275bef9ea4 \
+    ${UBUNTU_SNAPSHOT}/pool/main/s/sqlite3/libsqlite3-0_3.45.1-1ubuntu2.12_amd64.deb /tmp/debs/
+ADD --checksum=sha256:613feb6d98ad1d1b11738063dd075c4d1695295f4fe62e6b28ea020bedb534cd \
+    ${UBUNTU_SNAPSHOT}/pool/main/o/openssl/openssl_3.0.13-0ubuntu3.18_amd64.deb /tmp/debs/
 ADD --checksum=sha256:d3df9109d1e8e4ca05630f3a6fb7d2231f71d97fc4205d0681e1c421cc77ce41 \
     ${UBUNTU_SNAPSHOT}/pool/main/p/pinentry/pinentry-curses_1.2.1-3ubuntu5_amd64.deb /tmp/debs/
 ADD --checksum=sha256:879bfd7f8a9bc4c0f7cdc777cdd8bc6de5f8c4a2ac80c060322a1b22f13504bb \
