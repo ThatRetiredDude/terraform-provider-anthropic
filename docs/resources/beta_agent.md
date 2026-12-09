@@ -805,7 +805,7 @@ Optional:
 Optional:
 
 - `enabled` (Boolean) Whether tools are enabled and available to Claude by default. Defaults to true if not specified.
-- `permission_policy` (Attributes) Default permission policy for tools. Controls whether tool calls are auto-approved or require confirmation. (see [below for nested schema](#nestedatt--tools--agent_toolset_20260401--default_config--permission_policy))
+- `permission_policy` (Attributes) Default permission policy for tools. Controls whether tool calls are auto-approved or require confirmation. Defaults to always_allow. (see [below for nested schema](#nestedatt--tools--agent_toolset_20260401--default_config--permission_policy))
 
 <a id="nestedatt--tools--agent_toolset_20260401--default_config--permission_policy"></a>
 ### Nested Schema for `tools.agent_toolset_20260401.default_config.permission_policy`
@@ -914,7 +914,7 @@ Optional:
 Optional:
 
 - `enabled` (Boolean) Whether tools are enabled by default. Defaults to true if not specified.
-- `permission_policy` (Attributes) Default permission policy for tools from this server. (see [below for nested schema](#nestedatt--tools--mcp_toolset--default_config--permission_policy))
+- `permission_policy` (Attributes) Default permission policy for tools from this server. Defaults to always_ask. (see [below for nested schema](#nestedatt--tools--mcp_toolset--default_config--permission_policy))
 
 <a id="nestedatt--tools--mcp_toolset--default_config--permission_policy"></a>
 ### Nested Schema for `tools.mcp_toolset.default_config.permission_policy`

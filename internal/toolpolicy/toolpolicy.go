@@ -1,13 +1,16 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-// Package toolpolicy gives the `permission_policy` of a custom tool of
+// Package toolpolicy gives each `permission_policy` in the `tools` of
 // `anthropic_beta_agent` its default wherever the policy is left out.
 //
-// An update replaces the agent's whole `tools` list, and a custom tool sent
-// with no policy gets the default. So a policy set outside Terraform, on a tool
-// whose configuration writes none, does not last. Planning the default makes
-// every such reset show in the plan.
+// An update replaces the agent's whole `tools` list, and a policy that is not
+// sent goes back to its default. So a policy set outside Terraform, where the
+// configuration writes none, does not last. Planning the default makes such a
+// reset show in the plan.
+//
+// Only policies have a default here. A tool's other settings, and the tools of a
+// `configs` that is left out, are planned as they would be without this package.
 //
 // `anthropic_beta_bedrock_agent` has no part in this: on Amazon Bedrock, the
 // service fills in a policy that the configuration leaves out.
@@ -22,9 +25,16 @@ import (
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 )
 
-// customToolPolicy is the place in an agent that gets the default. The other
-// kinds of tool get none here: their default depends on the toolset.
-const customToolPolicy = "tools.custom.permission_policy"
+// defaults are the policies with a default of their own. A tool listed in the
+// `configs` of a toolset has the policy of the toolset's `default_config`.
+//
+// They are the API's defaults under the `managed-agents-2026-04-01` beta, which
+// the resource always sends. Another version of the API may have others.
+var defaults = map[string]string{
+	"tools.custom.permission_policy":                                "always_allow",
+	"tools.agent_toolset_20260401.default_config.permission_policy": "always_allow",
+	"tools.mcp_toolset.default_config.permission_policy":            "always_ask",
+}
 
 // PlanDefaults plans the default wherever the configuration leaves it out,
 // whatever state holds, so that the plan shows it and the apply sends it.
@@ -46,24 +56,62 @@ func SaveDefaults(state *tfsdk.State) diag.Diagnostics {
 	return fill(&state.Raw, state.Raw)
 }
 
-// fill sets the policy of each custom tool in agent to the default, wherever it
-// is null in source.
+// fill sets each place in agent that source leaves out to its default.
 func fill(agent *tftypes.Value, source tftypes.Value) diag.Diagnostics {
 	filled, err := tftypes.Transform(*agent, func(at *tftypes.AttributePath, value tftypes.Value) (tftypes.Value, error) {
-		if place(at) != customToolPolicy {
-			return value, nil
+		if written(source, at).IsNull() {
+			return byDefault(source, at, value), nil
 		}
-		// The walk fails where source has no such place: inside a null or unknown value.
-		if found, _, err := tftypes.WalkAttributePath(source, at); err != nil || !found.(tftypes.Value).IsNull() {
-			return value, nil
-		}
-		return alwaysAllow(value.Type().(tftypes.Object)), nil
+		return value, nil
 	})
 	if err != nil {
-		return diag.Diagnostics{diag.NewErrorDiagnostic("Could not fill in the default permission policy of custom tools", err.Error())}
+		return diag.Diagnostics{diag.NewErrorDiagnostic("Could not fill in the default permission policies of tools", err.Error())}
 	}
 	*agent = filled
 	return nil
+}
+
+// byDefault is what a place that source leaves out holds: its default, or value
+// if it has none.
+func byDefault(source tftypes.Value, at *tftypes.AttributePath, value tftypes.Value) tftypes.Value {
+	steps, typ := at.Steps(), value.Type()
+	if choice := defaults[place(at)]; choice != "" {
+		return policy(typ, choice)
+	}
+	if len(steps) < 4 {
+		return value
+	}
+	// The other places are in a toolset, the third step after `tools` and an index.
+	ofToolset := tftypes.NewAttributePathWithSteps(steps[:3]).WithAttributeName("default_config").WithAttributeName("permission_policy")
+	choice, inherited := defaults[place(ofToolset)], written(source, ofToolset)
+	switch {
+	case choice == "":
+		return value
+	case len(steps) == 4 && steps[3] == tftypes.AttributeName("default_config") && !value.IsKnown():
+		// The rest of it is still the API's to fill in.
+		return object(typ, tftypes.UnknownValue, "permission_policy", func(typ tftypes.Type) tftypes.Value { return policy(typ, choice) })
+	case steps[3] != tftypes.AttributeName("configs") || at.LastStep() != tftypes.AttributeName("permission_policy"):
+		return value
+	case written(source, tftypes.NewAttributePathWithSteps(steps[:4])).IsNull():
+		// The whole `configs` is left out, so only state lists this tool.
+		return value
+	case inherited.IsNull():
+		return policy(typ, choice)
+	case !inherited.IsKnown():
+		return tftypes.NewValue(typ, tftypes.UnknownValue)
+	}
+	return inherited
+}
+
+// written is what source holds at a place. Where it has no such place, that is
+// the null or unknown value that the place would be inside.
+func written(source tftypes.Value, at *tftypes.AttributePath) tftypes.Value {
+	for {
+		if found, _, err := tftypes.WalkAttributePath(source, at); err == nil {
+			return found.(tftypes.Value)
+		}
+		at = at.WithoutLastStep()
+	}
 }
 
 // place is the dot-separated attribute names of a path, list indexes left out.
@@ -77,12 +125,20 @@ func place(at *tftypes.AttributePath) string {
 	return strings.Join(names, ".")
 }
 
-// alwaysAllow is the default, `{ always_allow = {} }`.
-func alwaysAllow(policy tftypes.Object) tftypes.Value {
-	attributes := make(map[string]tftypes.Value, len(policy.AttributeTypes))
-	for name, typ := range policy.AttributeTypes {
-		attributes[name] = tftypes.NewValue(typ, nil)
+// policy is a policy such as `{ always_allow = {} }`.
+func policy(typ tftypes.Type, choice string) tftypes.Value {
+	return object(typ, nil, choice, func(typ tftypes.Type) tftypes.Value {
+		return tftypes.NewValue(typ, map[string]tftypes.Value{})
+	})
+}
+
+// object has one attribute set. Its others hold rest: null, or not known.
+func object(typ tftypes.Type, rest any, name string, set func(tftypes.Type) tftypes.Value) tftypes.Value {
+	types := typ.(tftypes.Object).AttributeTypes
+	attributes := make(map[string]tftypes.Value, len(types))
+	for other, typ := range types {
+		attributes[other] = tftypes.NewValue(typ, rest)
 	}
-	attributes["always_allow"] = tftypes.NewValue(policy.AttributeTypes["always_allow"], map[string]tftypes.Value{})
-	return tftypes.NewValue(policy, attributes)
+	attributes[name] = set(types[name])
+	return tftypes.NewValue(typ, attributes)
 }

@@ -924,7 +924,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 											Optional:    true,
 										},
 										"permission_policy": schema.SingleNestedAttribute{
-											Description: "Default permission policy for tools. Controls whether tool calls are auto-approved or require confirmation.",
+											Description: "Default permission policy for tools. Controls whether tool calls are auto-approved or require confirmation. Defaults to always_allow.",
 											Computed:    true,
 											Optional:    true,
 											CustomType:  customfield.NewNestedObjectType[BetaAgentToolsAgentToolset20260401DefaultConfigPermissionPolicyModel](ctx),
@@ -1014,7 +1014,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 											Optional:    true,
 										},
 										"permission_policy": schema.SingleNestedAttribute{
-											Description: "Default permission policy for tools from this server.",
+											Description: "Default permission policy for tools from this server. Defaults to always_ask.",
 											Computed:    true,
 											Optional:    true,
 											CustomType:  customfield.NewNestedObjectType[BetaAgentToolsMCPToolsetDefaultConfigPermissionPolicyModel](ctx),
