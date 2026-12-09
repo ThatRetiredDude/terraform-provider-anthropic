@@ -502,6 +502,26 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 					},
 				},
 			},
+			"async_tools": schema.SingleNestedAttribute{
+				Description: "Whether the agent can keep working and respond to messages while its tool calls run. Applies to each session created from this deployment. With `enabled`, the request gets a 400 if a model that the agent can use does not support async tools. A new deployment defaults to `disabled`. Removing this attribute keeps the current value, so set it to `disabled` to turn async tools off.",
+				Computed:    true,
+				Optional:    true,
+				CustomType:  customfield.NewNestedObjectType[BetaDeploymentAsyncToolsModel](ctx),
+				Attributes: map[string]schema.Attribute{
+					"enabled": schema.SingleNestedAttribute{
+						Optional: true,
+						Validators: []validator.Object{
+							objectvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("disabled")),
+						},
+						Attributes: map[string]schema.Attribute{},
+					},
+					"disabled": schema.SingleNestedAttribute{
+						Optional:   true,
+						Attributes: map[string]schema.Attribute{},
+					},
+				},
+				PlanModifiers: []planmodifier.Object{objectplanmodifier.UseStateForUnknown()},
+			},
 			"betas": schema.ListAttribute{
 				Description: "Values to send in the `anthropic-beta` header, in addition to `managed-agents-2026-04-01` (always sent) and the provider's `betas`. Changing only this list updates the resource in place. If the API stops accepting a value, correct the list and run `terraform apply -refresh=false`.",
 				Optional:    true,

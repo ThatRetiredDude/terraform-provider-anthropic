@@ -1007,6 +1007,31 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 								"name": schema.StringAttribute{
 									Computed: true,
 								},
+								"permission_policy": schema.SingleNestedAttribute{
+									Description: "Permission policy for this tool. Can be absent when none was set, which means always_allow.",
+									Computed:    true,
+									CustomType:  customfield.NewNestedObjectType[BetaBedrockAgentToolsCustomPermissionPolicyDataSourceModel](ctx),
+									Attributes: map[string]schema.Attribute{
+										"always_allow": schema.SingleNestedAttribute{
+											Computed: true,
+											Validators: []validator.Object{
+												objectvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("always_ask"), path.MatchRelative().AtParent().AtName("auto")),
+											},
+											CustomType: customfield.NewNestedObjectType[BetaBedrockAgentToolsCustomPermissionPolicyDataSourceModelAlwaysAllow](ctx),
+											Attributes: map[string]schema.Attribute{},
+										},
+										"always_ask": schema.SingleNestedAttribute{
+											Computed:   true,
+											CustomType: customfield.NewNestedObjectType[BetaBedrockAgentToolsCustomPermissionPolicyDataSourceModelAlwaysAsk](ctx),
+											Attributes: map[string]schema.Attribute{},
+										},
+										"auto": schema.SingleNestedAttribute{
+											Computed:   true,
+											CustomType: customfield.NewNestedObjectType[BetaBedrockAgentToolsCustomPermissionPolicyDataSourceModelAuto](ctx),
+											Attributes: map[string]schema.Attribute{},
+										},
+									},
+								},
 							},
 						},
 						"memory_toolset_20261030": schema.SingleNestedAttribute{

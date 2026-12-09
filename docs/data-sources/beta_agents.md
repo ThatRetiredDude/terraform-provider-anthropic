@@ -796,6 +796,29 @@ Read-Only:
 - `description` (String)
 - `input_schema` (String) JSON Schema for custom tool input parameters.
 - `name` (String)
+- `permission_policy` (Attributes) Permission policy for this tool. Can be absent when none was set, which means always_allow. (see [below for nested schema](#nestedatt--items--tools--custom--permission_policy))
+
+<a id="nestedatt--items--tools--custom--permission_policy"></a>
+### Nested Schema for `items.tools.custom.permission_policy`
+
+Read-Only:
+
+- `always_allow` (Attributes) (see [below for nested schema](#nestedatt--items--tools--custom--permission_policy--always_allow))
+- `always_ask` (Attributes) (see [below for nested schema](#nestedatt--items--tools--custom--permission_policy--always_ask))
+- `auto` (Attributes) (see [below for nested schema](#nestedatt--items--tools--custom--permission_policy--auto))
+
+<a id="nestedatt--items--tools--custom--permission_policy--always_allow"></a>
+### Nested Schema for `items.tools.custom.permission_policy.always_allow`
+
+
+<a id="nestedatt--items--tools--custom--permission_policy--always_ask"></a>
+### Nested Schema for `items.tools.custom.permission_policy.always_ask`
+
+
+<a id="nestedatt--items--tools--custom--permission_policy--auto"></a>
+### Nested Schema for `items.tools.custom.permission_policy.auto`
+
+
 
 
 <a id="nestedatt--items--tools--mcp_toolset"></a>

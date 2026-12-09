@@ -30,6 +30,7 @@ type BetaDeploymentDataSourceModel struct {
 	Metadata      customfield.Map[types.String]                                            `tfsdk:"metadata" json:"metadata,computed"`
 	VaultIDs      customfield.List[types.String]                                           `tfsdk:"vault_ids" json:"vault_ids,computed"`
 	Agent         customfield.NestedObject[BetaDeploymentAgentDataSourceModel]             `tfsdk:"agent" json:"agent,computed"`
+	AsyncTools    customfield.NestedObject[BetaDeploymentAsyncToolsDataSourceModel]        `tfsdk:"async_tools" json:"async_tools,computed"`
 	Budget        customfield.NestedObject[BetaDeploymentBudgetDataSourceModel]            `tfsdk:"budget" json:"budget,computed"`
 	InitialEvents customfield.NestedObjectList[BetaDeploymentInitialEventsDataSourceModel] `tfsdk:"initial_events" json:"initial_events,computed"`
 	PausedReason  customfield.NestedObject[BetaDeploymentPausedReasonDataSourceModel]      `tfsdk:"paused_reason" json:"paused_reason,computed"`
@@ -77,6 +78,17 @@ func (m *BetaDeploymentDataSourceModel) toListParams(_ context.Context) (params 
 type BetaDeploymentAgentDataSourceModel struct {
 	ID      types.String `tfsdk:"id" json:"id,computed"`
 	Version types.Int64  `tfsdk:"version" json:"version,computed"`
+}
+
+type BetaDeploymentAsyncToolsDataSourceModel struct {
+	Enabled  *BetaDeploymentAsyncToolsDataSourceModelEnabled  `tfsdk:"enabled" json:"enabled,computed"`
+	Disabled *BetaDeploymentAsyncToolsDataSourceModelDisabled `tfsdk:"disabled" json:"disabled,computed"`
+}
+
+type BetaDeploymentAsyncToolsDataSourceModelEnabled struct {
+}
+
+type BetaDeploymentAsyncToolsDataSourceModelDisabled struct {
 }
 
 type BetaDeploymentBudgetDataSourceModel struct {
@@ -320,6 +332,60 @@ type BetaDeploymentFindOneByDataSourceModel struct {
 	CreatedAtLte    timetypes.RFC3339 `tfsdk:"created_at_lte" query:"created_at[lte],optional" format:"date-time"`
 	IncludeArchived types.Bool        `tfsdk:"include_archived" query:"include_archived,optional"`
 	Status          types.String      `tfsdk:"status" query:"status,optional"`
+}
+
+func (u *BetaDeploymentAsyncToolsDataSourceModel) UnmarshalJSON(raw []byte) error {
+	if u == nil {
+		return nil
+	}
+
+	// Route the flat wire object into the one variant named by its
+	// discriminator. The matched arm is kept (decoded over) so fields
+	// the response omits survive; every other arm is cleared.
+	switch gjson.GetBytes(raw, "type").String() {
+	case "enabled":
+		u.Disabled = nil
+		if u.Enabled == nil {
+			u.Enabled = new(BetaDeploymentAsyncToolsDataSourceModelEnabled)
+		}
+		return apijson.Unmarshal(raw, u.Enabled)
+	case "disabled":
+		u.Enabled = nil
+		if u.Disabled == nil {
+			u.Disabled = new(BetaDeploymentAsyncToolsDataSourceModelDisabled)
+		}
+		return apijson.Unmarshal(raw, u.Disabled)
+	default:
+		u.Enabled = nil
+		u.Disabled = nil
+	}
+	return nil
+}
+
+func (u *BetaDeploymentAsyncToolsDataSourceModel) UnmarshalComputedJSON(raw []byte) error {
+	if u == nil {
+		return nil
+	}
+	switch {
+	case u.Enabled != nil:
+		return apijson.UnmarshalComputed(raw, u.Enabled)
+	case u.Disabled != nil:
+		return apijson.UnmarshalComputed(raw, u.Disabled)
+	}
+	return u.UnmarshalJSON(raw)
+}
+
+func (u BetaDeploymentAsyncToolsDataSourceModel) MarshalJSONWithState(_ any, state any) ([]byte, error) {
+	prior, update := apijson.UnionPrior[BetaDeploymentAsyncToolsDataSourceModel](state)
+	switch {
+	case u.Enabled != nil:
+		return apijson.MarshalVariant(u.Enabled, prior, "Enabled", update, "type", "enabled")
+	case u.Disabled != nil:
+		return apijson.MarshalVariant(u.Disabled, prior, "Disabled", update, "type", "disabled")
+	}
+	// No arm set: emit nothing so the parent omits the field rather
+	// than sending an explicit null.
+	return nil, nil
 }
 
 func (u *BetaDeploymentBudgetDataSourceModel) UnmarshalJSON(raw []byte) error {

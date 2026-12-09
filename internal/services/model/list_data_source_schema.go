@@ -59,6 +59,17 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 							Computed:    true,
 							CustomType:  customfield.NewNestedObjectType[ModelsCapabilitiesDataSourceModel](ctx),
 							Attributes: map[string]schema.Attribute{
+								"async_tools": schema.SingleNestedAttribute{
+									Description: "Whether the model accepts async tools: the `wait_20261101` tool, a `tool_result` whose `status` is `running`, and later results for the same tool call. When `supported` is false, a request that uses any of them gets a 400 from this model.",
+									Computed:    true,
+									CustomType:  customfield.NewNestedObjectType[ModelsCapabilitiesAsyncToolsDataSourceModel](ctx),
+									Attributes: map[string]schema.Attribute{
+										"supported": schema.BoolAttribute{
+											Description: "Whether this capability is supported by the model.",
+											Computed:    true,
+										},
+									},
+								},
 								"batch": schema.SingleNestedAttribute{
 									Description: "Whether the model supports the Batch API.",
 									Computed:    true,

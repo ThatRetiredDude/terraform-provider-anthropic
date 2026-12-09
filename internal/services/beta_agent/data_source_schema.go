@@ -1105,6 +1105,31 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 								"name": schema.StringAttribute{
 									Computed: true,
 								},
+								"permission_policy": schema.SingleNestedAttribute{
+									Description: "Permission policy for this tool. Can be absent when none was set, which means always_allow.",
+									Computed:    true,
+									CustomType:  customfield.NewNestedObjectType[BetaAgentToolsCustomPermissionPolicyDataSourceModel](ctx),
+									Attributes: map[string]schema.Attribute{
+										"always_allow": schema.SingleNestedAttribute{
+											Computed: true,
+											Validators: []validator.Object{
+												objectvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("always_ask"), path.MatchRelative().AtParent().AtName("auto")),
+											},
+											CustomType: customfield.NewNestedObjectType[BetaAgentToolsCustomPermissionPolicyDataSourceModelAlwaysAllow](ctx),
+											Attributes: map[string]schema.Attribute{},
+										},
+										"always_ask": schema.SingleNestedAttribute{
+											Computed:   true,
+											CustomType: customfield.NewNestedObjectType[BetaAgentToolsCustomPermissionPolicyDataSourceModelAlwaysAsk](ctx),
+											Attributes: map[string]schema.Attribute{},
+										},
+										"auto": schema.SingleNestedAttribute{
+											Computed:   true,
+											CustomType: customfield.NewNestedObjectType[BetaAgentToolsCustomPermissionPolicyDataSourceModelAuto](ctx),
+											Attributes: map[string]schema.Attribute{},
+										},
+									},
+								},
 							},
 						},
 					},

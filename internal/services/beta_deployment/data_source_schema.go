@@ -97,6 +97,26 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 					},
 				},
 			},
+			"async_tools": schema.SingleNestedAttribute{
+				Description: "Whether the agent can keep working and respond to messages while its tool calls run. Applies to each session created from this deployment.",
+				Computed:    true,
+				CustomType:  customfield.NewNestedObjectType[BetaDeploymentAsyncToolsDataSourceModel](ctx),
+				Attributes: map[string]schema.Attribute{
+					"enabled": schema.SingleNestedAttribute{
+						Computed: true,
+						Validators: []validator.Object{
+							objectvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("disabled")),
+						},
+						CustomType: customfield.NewNestedObjectType[BetaDeploymentAsyncToolsDataSourceModelEnabled](ctx),
+						Attributes: map[string]schema.Attribute{},
+					},
+					"disabled": schema.SingleNestedAttribute{
+						Computed:   true,
+						CustomType: customfield.NewNestedObjectType[BetaDeploymentAsyncToolsDataSourceModelDisabled](ctx),
+						Attributes: map[string]schema.Attribute{},
+					},
+				},
+			},
 			"budget": schema.SingleNestedAttribute{
 				Description: "Spend ceiling stamped onto each session created from this deployment. Absent when no budget is set.",
 				Computed:    true,

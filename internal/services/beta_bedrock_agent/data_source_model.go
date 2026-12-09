@@ -485,9 +485,25 @@ type BetaBedrockAgentToolsMCPToolsetDefaultConfigPermissionPolicyDataSourceModel
 }
 
 type BetaBedrockAgentToolsDataSourceModelCustom struct {
-	Description types.String         `tfsdk:"description" json:"description,computed"`
-	InputSchema jsontypes.Normalized `tfsdk:"input_schema" json:"input_schema,computed"`
-	Name        types.String         `tfsdk:"name" json:"name,computed"`
+	Description      types.String                                                                         `tfsdk:"description" json:"description,computed"`
+	InputSchema      jsontypes.Normalized                                                                 `tfsdk:"input_schema" json:"input_schema,computed"`
+	Name             types.String                                                                         `tfsdk:"name" json:"name,computed"`
+	PermissionPolicy customfield.NestedObject[BetaBedrockAgentToolsCustomPermissionPolicyDataSourceModel] `tfsdk:"permission_policy" json:"permission_policy,computed"`
+}
+
+type BetaBedrockAgentToolsCustomPermissionPolicyDataSourceModel struct {
+	AlwaysAllow *BetaBedrockAgentToolsCustomPermissionPolicyDataSourceModelAlwaysAllow `tfsdk:"always_allow" json:"always_allow,computed"`
+	AlwaysAsk   *BetaBedrockAgentToolsCustomPermissionPolicyDataSourceModelAlwaysAsk   `tfsdk:"always_ask" json:"always_ask,computed"`
+	Auto        *BetaBedrockAgentToolsCustomPermissionPolicyDataSourceModelAuto        `tfsdk:"auto" json:"auto,computed"`
+}
+
+type BetaBedrockAgentToolsCustomPermissionPolicyDataSourceModelAlwaysAllow struct {
+}
+
+type BetaBedrockAgentToolsCustomPermissionPolicyDataSourceModelAlwaysAsk struct {
+}
+
+type BetaBedrockAgentToolsCustomPermissionPolicyDataSourceModelAuto struct {
 }
 
 type BetaBedrockAgentToolsDataSourceModelMemoryToolset20261030 struct {
@@ -2128,6 +2144,74 @@ func (u *BetaBedrockAgentToolsMCPToolsetDefaultConfigPermissionPolicyDataSourceM
 
 func (u BetaBedrockAgentToolsMCPToolsetDefaultConfigPermissionPolicyDataSourceModel) MarshalJSONWithState(_ any, state any) ([]byte, error) {
 	prior, update := apijson.UnionPrior[BetaBedrockAgentToolsMCPToolsetDefaultConfigPermissionPolicyDataSourceModel](state)
+	switch {
+	case u.AlwaysAllow != nil:
+		return apijson.MarshalVariant(u.AlwaysAllow, prior, "AlwaysAllow", update, "type", "always_allow")
+	case u.AlwaysAsk != nil:
+		return apijson.MarshalVariant(u.AlwaysAsk, prior, "AlwaysAsk", update, "type", "always_ask")
+	case u.Auto != nil:
+		return apijson.MarshalVariant(u.Auto, prior, "Auto", update, "type", "auto")
+	}
+	// No arm set: emit nothing so the parent omits the field rather
+	// than sending an explicit null.
+	return nil, nil
+}
+
+func (u *BetaBedrockAgentToolsCustomPermissionPolicyDataSourceModel) UnmarshalJSON(raw []byte) error {
+	if u == nil {
+		return nil
+	}
+
+	// Route the flat wire object into the one variant named by its
+	// discriminator. The matched arm is kept (decoded over) so fields
+	// the response omits survive; every other arm is cleared.
+	switch gjson.GetBytes(raw, "type").String() {
+	case "always_allow":
+		u.AlwaysAsk = nil
+		u.Auto = nil
+		if u.AlwaysAllow == nil {
+			u.AlwaysAllow = new(BetaBedrockAgentToolsCustomPermissionPolicyDataSourceModelAlwaysAllow)
+		}
+		return apijson.Unmarshal(raw, u.AlwaysAllow)
+	case "always_ask":
+		u.AlwaysAllow = nil
+		u.Auto = nil
+		if u.AlwaysAsk == nil {
+			u.AlwaysAsk = new(BetaBedrockAgentToolsCustomPermissionPolicyDataSourceModelAlwaysAsk)
+		}
+		return apijson.Unmarshal(raw, u.AlwaysAsk)
+	case "auto":
+		u.AlwaysAllow = nil
+		u.AlwaysAsk = nil
+		if u.Auto == nil {
+			u.Auto = new(BetaBedrockAgentToolsCustomPermissionPolicyDataSourceModelAuto)
+		}
+		return apijson.Unmarshal(raw, u.Auto)
+	default:
+		u.AlwaysAllow = nil
+		u.AlwaysAsk = nil
+		u.Auto = nil
+	}
+	return nil
+}
+
+func (u *BetaBedrockAgentToolsCustomPermissionPolicyDataSourceModel) UnmarshalComputedJSON(raw []byte) error {
+	if u == nil {
+		return nil
+	}
+	switch {
+	case u.AlwaysAllow != nil:
+		return apijson.UnmarshalComputed(raw, u.AlwaysAllow)
+	case u.AlwaysAsk != nil:
+		return apijson.UnmarshalComputed(raw, u.AlwaysAsk)
+	case u.Auto != nil:
+		return apijson.UnmarshalComputed(raw, u.Auto)
+	}
+	return u.UnmarshalJSON(raw)
+}
+
+func (u BetaBedrockAgentToolsCustomPermissionPolicyDataSourceModel) MarshalJSONWithState(_ any, state any) ([]byte, error) {
+	prior, update := apijson.UnionPrior[BetaBedrockAgentToolsCustomPermissionPolicyDataSourceModel](state)
 	switch {
 	case u.AlwaysAllow != nil:
 		return apijson.MarshalVariant(u.AlwaysAllow, prior, "AlwaysAllow", update, "type", "always_allow")

@@ -238,6 +238,7 @@ resource "anthropic_beta_agent" "coder" {
     },
     {
       # Your application runs this tool and sends the result to the session.
+      # Each call waits for approval first.
       custom = {
         name        = "trigger_ci"
         description = "Run the CI pipeline for a branch and return the run URL and final status."
@@ -249,6 +250,7 @@ resource "anthropic_beta_agent" "coder" {
           }
           required = ["branch"]
         })
+        permission_policy = { always_ask = {} }
       }
     },
   ]

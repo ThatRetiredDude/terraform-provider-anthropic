@@ -63,6 +63,7 @@ type BetaDeploymentsItemsDataSourceModel struct {
 	ID            types.String                                                              `tfsdk:"id" json:"id,computed"`
 	Agent         customfield.NestedObject[BetaDeploymentsAgentDataSourceModel]             `tfsdk:"agent" json:"agent,computed"`
 	ArchivedAt    timetypes.RFC3339                                                         `tfsdk:"archived_at" json:"archived_at,computed" format:"date-time"`
+	AsyncTools    customfield.NestedObject[BetaDeploymentsAsyncToolsDataSourceModel]        `tfsdk:"async_tools" json:"async_tools,computed"`
 	CreatedAt     timetypes.RFC3339                                                         `tfsdk:"created_at" json:"created_at,computed" format:"date-time"`
 	Description   types.String                                                              `tfsdk:"description" json:"description,computed"`
 	EnvironmentID types.String                                                              `tfsdk:"environment_id" json:"environment_id,computed"`
@@ -81,6 +82,17 @@ type BetaDeploymentsItemsDataSourceModel struct {
 type BetaDeploymentsAgentDataSourceModel struct {
 	ID      types.String `tfsdk:"id" json:"id,computed"`
 	Version types.Int64  `tfsdk:"version" json:"version,computed"`
+}
+
+type BetaDeploymentsAsyncToolsDataSourceModel struct {
+	Enabled  *BetaDeploymentsAsyncToolsDataSourceModelEnabled  `tfsdk:"enabled" json:"enabled,computed"`
+	Disabled *BetaDeploymentsAsyncToolsDataSourceModelDisabled `tfsdk:"disabled" json:"disabled,computed"`
+}
+
+type BetaDeploymentsAsyncToolsDataSourceModelEnabled struct {
+}
+
+type BetaDeploymentsAsyncToolsDataSourceModelDisabled struct {
 }
 
 type BetaDeploymentsInitialEventsDataSourceModel struct {
@@ -316,6 +328,60 @@ type BetaDeploymentsBudgetDataSourceModelLimit struct {
 type BetaDeploymentsBudgetLimitMaxListCostDataSourceModel struct {
 	Amount   types.String `tfsdk:"amount" json:"amount,computed"`
 	Currency types.String `tfsdk:"currency" json:"currency,computed"`
+}
+
+func (u *BetaDeploymentsAsyncToolsDataSourceModel) UnmarshalJSON(raw []byte) error {
+	if u == nil {
+		return nil
+	}
+
+	// Route the flat wire object into the one variant named by its
+	// discriminator. The matched arm is kept (decoded over) so fields
+	// the response omits survive; every other arm is cleared.
+	switch gjson.GetBytes(raw, "type").String() {
+	case "enabled":
+		u.Disabled = nil
+		if u.Enabled == nil {
+			u.Enabled = new(BetaDeploymentsAsyncToolsDataSourceModelEnabled)
+		}
+		return apijson.Unmarshal(raw, u.Enabled)
+	case "disabled":
+		u.Enabled = nil
+		if u.Disabled == nil {
+			u.Disabled = new(BetaDeploymentsAsyncToolsDataSourceModelDisabled)
+		}
+		return apijson.Unmarshal(raw, u.Disabled)
+	default:
+		u.Enabled = nil
+		u.Disabled = nil
+	}
+	return nil
+}
+
+func (u *BetaDeploymentsAsyncToolsDataSourceModel) UnmarshalComputedJSON(raw []byte) error {
+	if u == nil {
+		return nil
+	}
+	switch {
+	case u.Enabled != nil:
+		return apijson.UnmarshalComputed(raw, u.Enabled)
+	case u.Disabled != nil:
+		return apijson.UnmarshalComputed(raw, u.Disabled)
+	}
+	return u.UnmarshalJSON(raw)
+}
+
+func (u BetaDeploymentsAsyncToolsDataSourceModel) MarshalJSONWithState(_ any, state any) ([]byte, error) {
+	prior, update := apijson.UnionPrior[BetaDeploymentsAsyncToolsDataSourceModel](state)
+	switch {
+	case u.Enabled != nil:
+		return apijson.MarshalVariant(u.Enabled, prior, "Enabled", update, "type", "enabled")
+	case u.Disabled != nil:
+		return apijson.MarshalVariant(u.Disabled, prior, "Disabled", update, "type", "disabled")
+	}
+	// No arm set: emit nothing so the parent omits the field rather
+	// than sending an explicit null.
+	return nil, nil
 }
 
 func (u *BetaDeploymentsInitialEventsDataSourceModel) UnmarshalJSON(raw []byte) error {

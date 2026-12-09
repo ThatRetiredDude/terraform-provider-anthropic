@@ -52,6 +52,7 @@ resource "anthropic_beta_deployment" "example_beta_deployment" {
 
 ### Optional
 
+- `async_tools` (Attributes) Whether the agent can keep working and respond to messages while its tool calls run. Applies to each session created from this deployment. With `enabled`, the request gets a 400 if a model that the agent can use does not support async tools. A new deployment defaults to `disabled`. Removing this attribute keeps the current value, so set it to `disabled` to turn async tools off. (see [below for nested schema](#nestedatt--async_tools))
 - `betas` (List of String) Values to send in the `anthropic-beta` header, in addition to `managed-agents-2026-04-01` (always sent) and the provider's `betas`. Changing only this list updates the resource in place. If the API stops accepting a value, correct the list and run `terraform apply -refresh=false`.
 - `budget` (Attributes) Enforced spend ceiling stamped onto each session created from this deployment, copied at session-creation time. Omit to leave sessions uncapped. The deployment agent's model must have a public list price, or the request is rejected; a multiagent roster is re-validated in full when each fire copies the cap, which fails closed the same way. (see [below for nested schema](#nestedatt--budget))
 - `description` (String) Description of what the deployment does.
@@ -276,6 +277,23 @@ Optional:
 - `text` (String) The text content.
 
 
+
+
+
+<a id="nestedatt--async_tools"></a>
+### Nested Schema for `async_tools`
+
+Optional:
+
+- `disabled` (Attributes) (see [below for nested schema](#nestedatt--async_tools--disabled))
+- `enabled` (Attributes) (see [below for nested schema](#nestedatt--async_tools--enabled))
+
+<a id="nestedatt--async_tools--disabled"></a>
+### Nested Schema for `async_tools.disabled`
+
+
+<a id="nestedatt--async_tools--enabled"></a>
+### Nested Schema for `async_tools.enabled`
 
 
 

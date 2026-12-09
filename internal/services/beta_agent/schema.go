@@ -1063,6 +1063,29 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 									Description: "Unique name for the tool. 1-128 characters; letters, digits, underscores, and hyphens.",
 									Optional:    true,
 								},
+								"permission_policy": schema.SingleNestedAttribute{
+									Description: "Permission policy for this tool, evaluated by the server for each call. The decision is in `evaluated_permission` on the call's `agent.custom_tool_use` event. On allow the client runs the tool and sends `user.custom_tool_result`. On ask the client first answers with `user.tool_confirmation` naming the event id and, if it allowed the call, runs the tool and sends `user.custom_tool_result` for the same id. On deny the client does not run the tool: the server closes the call with an error result itself, any result the client sends for that id has no effect, and the agent continues. Defaults to always_allow.",
+									Computed:    true,
+									Optional:    true,
+									CustomType:  customfield.NewNestedObjectType[BetaAgentToolsCustomPermissionPolicyModel](ctx),
+									Attributes: map[string]schema.Attribute{
+										"always_allow": schema.SingleNestedAttribute{
+											Optional: true,
+											Validators: []validator.Object{
+												objectvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("always_ask"), path.MatchRelative().AtParent().AtName("auto")),
+											},
+											Attributes: map[string]schema.Attribute{},
+										},
+										"always_ask": schema.SingleNestedAttribute{
+											Optional:   true,
+											Attributes: map[string]schema.Attribute{},
+										},
+										"auto": schema.SingleNestedAttribute{
+											Optional:   true,
+											Attributes: map[string]schema.Attribute{},
+										},
+									},
+								},
 							},
 						},
 					},

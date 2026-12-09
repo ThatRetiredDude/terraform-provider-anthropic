@@ -25,6 +25,7 @@ A deployment is a configured instance of an agent — it binds the agent to ever
 
 - `agent` (Attributes) Reference to the agent this deployment runs, resolved to a concrete version. (see [below for nested schema](#nestedatt--agent))
 - `archived_at` (String) Time the deployment was archived. Null if not archived.
+- `async_tools` (Attributes) Whether the agent can keep working and respond to messages while its tool calls run. Applies to each session created from this deployment. (see [below for nested schema](#nestedatt--async_tools))
 - `budget` (Attributes) Spend ceiling stamped onto each session created from this deployment. Absent when no budget is set. (see [below for nested schema](#nestedatt--budget))
 - `created_at` (String) Time the deployment was created.
 - `description` (String) Description of what the deployment does.
@@ -61,6 +62,23 @@ Read-Only:
 
 - `id` (String)
 - `version` (Number)
+
+
+<a id="nestedatt--async_tools"></a>
+### Nested Schema for `async_tools`
+
+Read-Only:
+
+- `disabled` (Attributes) (see [below for nested schema](#nestedatt--async_tools--disabled))
+- `enabled` (Attributes) (see [below for nested schema](#nestedatt--async_tools--enabled))
+
+<a id="nestedatt--async_tools--disabled"></a>
+### Nested Schema for `async_tools.disabled`
+
+
+<a id="nestedatt--async_tools--enabled"></a>
+### Nested Schema for `async_tools.enabled`
+
 
 
 <a id="nestedatt--budget"></a>

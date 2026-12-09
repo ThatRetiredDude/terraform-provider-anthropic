@@ -23,6 +23,7 @@ type BetaDeploymentModel struct {
 	Budget        *BetaDeploymentBudgetModel                                 `tfsdk:"budget" json:"budget,optional"`
 	Resources     customfield.NestedObjectList[BetaDeploymentResourcesModel] `tfsdk:"resources" json:"resources,optional"`
 	Schedule      *BetaDeploymentScheduleModel                               `tfsdk:"schedule" json:"schedule,optional"`
+	AsyncTools    customfield.NestedObject[BetaDeploymentAsyncToolsModel]    `tfsdk:"async_tools" json:"async_tools,computed_optional"`
 	Betas         customfield.List[types.String]                             `tfsdk:"betas" header:"anthropic-beta,optional"`
 	ArchivedAt    timetypes.RFC3339                                          `tfsdk:"archived_at" json:"archived_at,computed" format:"date-time"`
 	CreatedAt     timetypes.RFC3339                                          `tfsdk:"created_at" json:"created_at,computed" format:"date-time"`
@@ -212,6 +213,17 @@ type BetaDeploymentScheduleModelCron struct {
 	Timezone       types.String                        `tfsdk:"timezone" json:"timezone,optional"`
 	LastRunAt      timetypes.RFC3339                   `tfsdk:"last_run_at" json:"last_run_at,computed" format:"date-time"`
 	UpcomingRunsAt customfield.List[timetypes.RFC3339] `tfsdk:"upcoming_runs_at" json:"upcoming_runs_at,computed"`
+}
+
+type BetaDeploymentAsyncToolsModel struct {
+	Enabled  *BetaDeploymentAsyncToolsModelEnabled  `tfsdk:"enabled" json:"enabled,optional"`
+	Disabled *BetaDeploymentAsyncToolsModelDisabled `tfsdk:"disabled" json:"disabled,optional"`
+}
+
+type BetaDeploymentAsyncToolsModelEnabled struct {
+}
+
+type BetaDeploymentAsyncToolsModelDisabled struct {
 }
 
 type BetaDeploymentPausedReasonModel struct {
@@ -915,6 +927,60 @@ func (u BetaDeploymentScheduleModel) MarshalJSONWithState(_ any, state any) ([]b
 	switch {
 	case u.Cron != nil:
 		return apijson.MarshalVariant(u.Cron, prior, "Cron", update, "type", "cron")
+	}
+	// No arm set: emit nothing so the parent omits the field rather
+	// than sending an explicit null.
+	return nil, nil
+}
+
+func (u *BetaDeploymentAsyncToolsModel) UnmarshalJSON(raw []byte) error {
+	if u == nil {
+		return nil
+	}
+
+	// Route the flat wire object into the one variant named by its
+	// discriminator. The matched arm is kept (decoded over) so fields
+	// the response omits survive; every other arm is cleared.
+	switch gjson.GetBytes(raw, "type").String() {
+	case "enabled":
+		u.Disabled = nil
+		if u.Enabled == nil {
+			u.Enabled = new(BetaDeploymentAsyncToolsModelEnabled)
+		}
+		return apijson.Unmarshal(raw, u.Enabled)
+	case "disabled":
+		u.Enabled = nil
+		if u.Disabled == nil {
+			u.Disabled = new(BetaDeploymentAsyncToolsModelDisabled)
+		}
+		return apijson.Unmarshal(raw, u.Disabled)
+	default:
+		u.Enabled = nil
+		u.Disabled = nil
+	}
+	return nil
+}
+
+func (u *BetaDeploymentAsyncToolsModel) UnmarshalComputedJSON(raw []byte) error {
+	if u == nil {
+		return nil
+	}
+	switch {
+	case u.Enabled != nil:
+		return apijson.UnmarshalComputed(raw, u.Enabled)
+	case u.Disabled != nil:
+		return apijson.UnmarshalComputed(raw, u.Disabled)
+	}
+	return u.UnmarshalJSON(raw)
+}
+
+func (u BetaDeploymentAsyncToolsModel) MarshalJSONWithState(_ any, state any) ([]byte, error) {
+	prior, update := apijson.UnionPrior[BetaDeploymentAsyncToolsModel](state)
+	switch {
+	case u.Enabled != nil:
+		return apijson.MarshalVariant(u.Enabled, prior, "Enabled", update, "type", "enabled")
+	case u.Disabled != nil:
+		return apijson.MarshalVariant(u.Disabled, prior, "Disabled", update, "type", "disabled")
 	}
 	// No arm set: emit nothing so the parent omits the field rather
 	// than sending an explicit null.

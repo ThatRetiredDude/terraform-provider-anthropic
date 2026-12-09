@@ -89,6 +89,26 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 							Computed:    true,
 							CustomType:  timetypes.RFC3339Type{},
 						},
+						"async_tools": schema.SingleNestedAttribute{
+							Description: "Whether the agent can keep working and respond to messages while its tool calls run. Applies to each session created from this deployment.",
+							Computed:    true,
+							CustomType:  customfield.NewNestedObjectType[BetaDeploymentsAsyncToolsDataSourceModel](ctx),
+							Attributes: map[string]schema.Attribute{
+								"enabled": schema.SingleNestedAttribute{
+									Computed: true,
+									Validators: []validator.Object{
+										objectvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("disabled")),
+									},
+									CustomType: customfield.NewNestedObjectType[BetaDeploymentsAsyncToolsDataSourceModelEnabled](ctx),
+									Attributes: map[string]schema.Attribute{},
+								},
+								"disabled": schema.SingleNestedAttribute{
+									Computed:   true,
+									CustomType: customfield.NewNestedObjectType[BetaDeploymentsAsyncToolsDataSourceModelDisabled](ctx),
+									Attributes: map[string]schema.Attribute{},
+								},
+							},
+						},
 						"created_at": schema.StringAttribute{
 							Description: "Time the deployment was created.",
 							Computed:    true,

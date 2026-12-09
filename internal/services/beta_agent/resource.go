@@ -17,6 +17,7 @@ import (
 	"github.com/anthropics/terraform-provider-anthropic/internal/logging"
 	"github.com/anthropics/terraform-provider-anthropic/internal/mcpwiring"
 	"github.com/anthropics/terraform-provider-anthropic/internal/providerdata"
+	"github.com/anthropics/terraform-provider-anthropic/internal/toolpolicy"
 	type_helpers "github.com/anthropics/terraform-provider-anthropic/internal/types"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -205,6 +206,7 @@ func (r *BetaAgentResource) Read(ctx context.Context, req resource.ReadRequest, 
 	data.DeletionProtection = types.BoolValue(deletionprotection.IsProtected(data.DeletionProtection))
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	resp.Diagnostics.Append(toolpolicy.SaveDefaults(&resp.State)...)
 }
 
 func (r *BetaAgentResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
@@ -282,6 +284,7 @@ func (r *BetaAgentResource) ImportState(ctx context.Context, req resource.Import
 func (r *BetaAgentResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
 	protection.CheckPlan(ctx, req, resp)
 	type_helpers.UseStateForUnknownNested(ctx, req, resp, type_helpers.NestedPlan{Identity: []string{"model.id", "mcp_servers.url.name", "mcp_servers.url.url", "multiagent.coordinator.agents.agent.id", "multiagent.coordinator.agents.advisor.model", "multiagent.multiagent_20261001.advisor.enabled.model", "multiagent.multiagent_20261001.subagents.enabled.predefined_agents.agent.id", "multiagent.multiagent_20261001.workflows.enabled.predefined_agents.agent.id", "skills.anthropic.skill_id", "skills.custom.skill_id", "tools.agent_toolset_20260401.configs.web_fetch.url_sources.client_tool_results.only.tools.name", "tools.agent_toolset_20260401.configs.web_fetch.url_sources.client_tool_results.except.tools.name", "tools.agent_toolset_20260401.configs.web_fetch.url_sources.server_tool_results.only.tools.name", "tools.agent_toolset_20260401.configs.web_fetch.url_sources.server_tool_results.except.tools.name", "tools.mcp_toolset.mcp_server_name", "tools.mcp_toolset.configs.name", "tools.custom.description", "tools.custom.name", "execution_identity.aws_role.role_arn"}})
+	toolpolicy.PlanDefaults(req, resp)
 	if deletionprotection.NothingElseChanged(resp.Plan.Raw, req.State.Raw, "betas") {
 		return
 	}
