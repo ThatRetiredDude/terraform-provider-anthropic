@@ -104,8 +104,14 @@ jobs:
           project_id: ${{ secrets.RELEASE_SIGNING_PROJECT_ID }}
           workload_identity_provider: ${{ secrets.RELEASE_SIGNING_WIF_PROVIDER }}
           export_environment_variables: false
+      # The build's downloads have no retry or time limit of their own.
       - name: Build signer image
-        run: docker build -t kms-gpg-signer .github/release/kms-gpg-signer
+        run: |
+          for pause in 0 15 30 45; do
+            sleep "$pause"
+            timeout 180 docker build -t kms-gpg-signer .github/release/kms-gpg-signer && exit 0
+          done
+          exit 1
       - name: Generate OpenPGP public key
         env:
           CREDENTIALS_FILE: ${{ steps.auth.outputs.credentials_file_path }}
