@@ -1,6 +1,7 @@
 resource "anthropic_beta_workspace" "example_beta_workspace" {
   name          = "Workspace Name"
   display_color = "#6C5BB9"
+  betas         = ["efs-2026-10-01"]
   tags = {
     env  = "prod"
     team = "platform"

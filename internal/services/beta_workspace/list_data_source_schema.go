@@ -48,7 +48,7 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 				Optional:    true,
 			},
 			"betas": schema.ListAttribute{
-				Description: "Values to send in the `anthropic-beta` header, in addition to `efs-2026-10-01` (always sent) and the provider's `betas`.",
+				Description: "Values to send in the `anthropic-beta` header, in addition to the provider's `betas`.",
 				Optional:    true,
 				CustomType:  customfield.NewListType[types.String](ctx),
 				ElementType: types.StringType,
@@ -144,7 +144,7 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 							Computed:    true,
 						},
 						"inference_data_privacy": schema.SingleNestedAttribute{
-							Description: "Where the Workspace's retained inference data and transcript copies go, and whether Anthropic's human review applies. Terraform reads each member only if your organization is enabled for it.",
+							Description: "Where the Workspace's retained inference data and transcript copies go, and whether Anthropic's human review applies. Terraform reads it only if `betas` includes `efs-2026-10-01`, and each member only if your organization is enabled for it.",
 							Computed:    true,
 							CustomType:  customfield.NewNestedObjectType[BetaWorkspacesInferenceDataPrivacyDataSourceModel](ctx),
 							Attributes: map[string]schema.Attribute{

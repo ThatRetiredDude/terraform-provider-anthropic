@@ -23,6 +23,7 @@
 package beta_workspace_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/compare"
@@ -40,6 +41,9 @@ const (
 	workspaceAddr     = "anthropic_beta_workspace.test"
 	workspaceDataAddr = "data.anthropic_beta_workspace.test"
 	workspaceListAddr = "data.anthropic_beta_workspaces.test"
+
+	// The API takes and returns inference_data_privacy only with this value.
+	privacyBetas = `betas = ["efs-2026-10-01"]`
 )
 
 var (
@@ -52,26 +56,30 @@ var (
 	nothingToPlan = resource.ConfigPlanChecks{
 		PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
 	}
-	imports = resource.TestStep{
-		ResourceName:      workspaceAddr,
-		ImportState:       true,
-		ImportStateVerify: true,
-		// An import starts deletion_protection at its default.
-		ImportStateVerifyIgnore: []string{"deletion_protection"},
-	}
 )
+
+// imports is an import under this configuration that reads all that state holds.
+// It starts deletion_protection at its default and sends only the provider
+// block's `betas`, because it has none of the resource's arguments.
+func imports(config string) resource.TestStep {
+	return resource.TestStep{
+		Config:                  config,
+		ResourceName:            workspaceAddr,
+		ImportState:             true,
+		ImportStateVerify:       true,
+		ImportStateVerifyIgnore: []string{"deletion_protection", "betas"},
+	}
+}
 
 // A workspace is created, reads back without drift and is found by both data
 // sources. Its name and tags then change in one apply, which on
 // platform = "aws" takes a request for the tags and one for the name. An import
-// reads all that the create recorded. That includes inference_data_privacy,
-// which has a value only in an organization that is enabled for one of its
-// members.
+// reads all that the create recorded. None of it needs a value in `betas`.
 func TestAccBetaWorkspace_roundTrip(t *testing.T) {
 	name := "tf-acc-bws-" + acctest.RandString(8)
 	renamed := name + "-renamed"
-	created := tacc.ProviderConfig(t) + workspaceConfig(name, `tags = { purpose = "acceptance-test", owner = "terraform" }`)
-	updated := tacc.ProviderConfig(t) + workspaceConfig(renamed, `tags = { purpose = "acceptance-test-updated", team = "sdk" }`)
+	created := tacc.ProviderConfig(t) + workspaceConfig(name, "", `tags = { purpose = "acceptance-test", owner = "terraform" }`)
+	updated := tacc.ProviderConfig(t) + workspaceConfig(renamed, "", `tags = { purpose = "acceptance-test-updated", team = "sdk" }`)
 	sameID := statecheck.CompareValue(compare.ValuesSame())
 
 	resource.Test(t, resource.TestCase{
@@ -100,7 +108,7 @@ func TestAccBetaWorkspace_roundTrip(t *testing.T) {
 				),
 			},
 			{Config: updated, ConfigPlanChecks: nothingToPlan},
-			imports,
+			imports(updated),
 		},
 	})
 }
@@ -118,7 +126,7 @@ func TestAccBetaWorkspace_externalStorage(t *testing.T) {
 		if transcripts != "" {
 			transcripts = `inference_data_privacy = { transcripts_storage = ` + transcripts + ` }`
 		}
-		return tacc.ProviderConfig(t) + workspaceConfig(name, transcripts)
+		return tacc.ProviderConfig(t) + workspaceConfig(name, privacyBetas, transcripts)
 	}
 	leftOut := config("")
 	attached := config(`{ external = { external_storage_id = "` + storage + `" } }`)
@@ -150,7 +158,7 @@ func TestAccBetaWorkspace_externalStorage(t *testing.T) {
 			{Config: leftOut, ConfigStateChecks: transcriptsStorage(isInternal)},
 			{Config: attached, ConfigPlanChecks: updatesInPlace, ConfigStateChecks: transcriptsStorage(isExternal)},
 			{Config: attached, ConfigPlanChecks: nothingToPlan},
-			imports,
+			imports(betasOnProvider(attached)),
 			{Config: leftOut, ConfigPlanChecks: nothingToPlan, ConfigStateChecks: transcriptsStorage(isExternal)},
 			{Config: detached, ConfigPlanChecks: updatesInPlace, ConfigStateChecks: transcriptsStorage(isInternal)},
 			{Config: detached, ConfigPlanChecks: nothingToPlan},
@@ -163,7 +171,7 @@ func TestAccBetaWorkspace_externalStorage(t *testing.T) {
 func TestAccBetaWorkspace_humanReview(t *testing.T) {
 	name := "tf-acc-bws-review-" + acctest.RandString(8)
 	config := func(review string) string {
-		return tacc.ProviderConfig(t) + workspaceConfig(name, `inference_data_privacy = { human_review = { type = "`+review+`" } }`)
+		return tacc.ProviderConfig(t) + workspaceConfig(name, privacyBetas, `inference_data_privacy = { human_review = { type = "`+review+`" } }`)
 	}
 	humanReview := func(want string) []statecheck.StateCheck {
 		return append(dataSourcesAgree(),
@@ -177,7 +185,7 @@ func TestAccBetaWorkspace_humanReview(t *testing.T) {
 		Steps: []resource.TestStep{
 			{Config: config("disabled"), ConfigStateChecks: humanReview("disabled")},
 			{Config: config("disabled"), ConfigPlanChecks: nothingToPlan},
-			imports,
+			imports(betasOnProvider(config("disabled"))),
 			{Config: config("enabled"), ConfigPlanChecks: updatesInPlace, ConfigStateChecks: humanReview("enabled")},
 			{Config: config("enabled"), ConfigPlanChecks: nothingToPlan},
 		},
@@ -185,24 +193,33 @@ func TestAccBetaWorkspace_humanReview(t *testing.T) {
 }
 
 // workspaceConfig is a workspace with these further arguments, read by both data
-// sources. It turns deletion protection off, so that the harness can destroy
-// what the test created.
-func workspaceConfig(name, arguments string) string {
+// sources, all three with this `betas` argument if any. It turns deletion
+// protection off, so that the harness can destroy what the test created.
+func workspaceConfig(name, betas, arguments string) string {
 	return `
 resource "anthropic_beta_workspace" "test" {
   name                = "` + name + `"
   deletion_protection = false
+  ` + betas + `
   ` + arguments + `
 }
 
 data "anthropic_beta_workspace" "test" {
   workspace_id = anthropic_beta_workspace.test.id
+  ` + betas + `
 }
 
 data "anthropic_beta_workspaces" "test" {
   ids = [anthropic_beta_workspace.test.id]
+  ` + betas + `
 }
 `
+}
+
+// betasOnProvider moves privacyBetas from the resource and the data sources of a
+// configuration to its provider block.
+func betasOnProvider(config string) string {
+	return strings.Replace(strings.ReplaceAll(config, privacyBetas, ""), `provider "anthropic" {`, `provider "anthropic" {`+"\n  "+privacyBetas, 1)
 }
 
 // dataSourcesAgree checks that each data source reads the

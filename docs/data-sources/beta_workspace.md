@@ -24,7 +24,7 @@ To move a workspace here from `anthropic_workspace`, add a `removed` block with 
 
 ### Optional
 
-- `betas` (List of String) Values to send in the `anthropic-beta` header, in addition to `efs-2026-10-01` (always sent) and the provider's `betas`.
+- `betas` (List of String) Values to send in the `anthropic-beta` header, in addition to the provider's `betas`.
 
 ### Read-Only
 
@@ -56,7 +56,7 @@ as an error on this request. This field is write-once: once a key is attached to
 a Workspace it cannot be detached or replaced. To rotate key material, rotate
 the underlying key on your cloud KMS; the `external_key_id` stays the same.
 - `id` (String) ID of the Workspace.
-- `inference_data_privacy` (Attributes) Where the Workspace's retained inference data and transcript copies go, and whether Anthropic's human review applies. Terraform reads each member only if your organization is enabled for it. (see [below for nested schema](#nestedatt--inference_data_privacy))
+- `inference_data_privacy` (Attributes) Where the Workspace's retained inference data and transcript copies go, and whether Anthropic's human review applies. Terraform reads it only if `betas` includes `efs-2026-10-01`, and each member only if your organization is enabled for it. (see [below for nested schema](#nestedatt--inference_data_privacy))
 - `name` (String) Name of the Workspace.
 - `tags` (Map of String) User-defined tags as string key-value pairs. Keys may not begin with `anthropic`.
 - `user_profile_id` (String) ID of the user profile attached to the Workspace, or null if it has none. Every inference request through a Workspace that has a user profile must name that profile.

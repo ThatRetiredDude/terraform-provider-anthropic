@@ -19,14 +19,13 @@ import (
 	"github.com/anthropics/terraform-provider-anthropic/internal"
 )
 
-// The API takes and returns inference_data_privacy only with this value of
-// `anthropic-beta`, so every request has it without the configuration saying so,
-// once even if the configuration does. It shares one header line with the values
-// from `betas` on the resource and on the provider block: a login keeps only the
-// first line.
-func TestABetaWorkspaceAlwaysSendsItsBeta(t *testing.T) {
+// A workspace works without inference_data_privacy, so a request has that
+// argument's value of `anthropic-beta` only if `betas` lists it, on the resource or
+// data source or on the provider block. All the listed values share one header
+// line: a login keeps only the first line.
+func TestABetaWorkspaceSendsOnlyTheBetasListed(t *testing.T) {
 	const (
-		own       = "efs-2026-10-01"
+		privacy   = "efs-2026-10-01"
 		oneType   = "anthropic_beta_workspace"
 		listType  = "anthropic_beta_workspaces"
 		workspace = `{"id":"wrkspc_1","type":"workspace","name":"one","display_color":"#6C5BB9","tags":{},"external_key_id":null,"user_profile_id":null,
@@ -59,12 +58,15 @@ func TestABetaWorkspaceAlwaysSendsItsBeta(t *testing.T) {
 			return map[string]tftypes.Value{"profile": text("work")}
 		},
 	} {
-		for listed, betas := range map[string][]string{
-			"no betas":          nil,
-			"another value":     {"mine"},
-			"the value as well": {"mine", own},
+		for listed, lists := range map[string]struct{ betas, onProvider []string }{
+			"no betas":                     {},
+			"other values":                 {[]string{"mine"}, []string{"all"}},
+			"the value":                    {[]string{"mine", privacy}, []string{"all"}},
+			"the value on the provider":    {nil, []string{privacy}},
+			"other values on the provider": {nil, []string{"all"}},
 		} {
 			t.Run(credential+", "+listed, func(t *testing.T) {
+				betas := lists.betas
 				ctx := context.Background()
 				dir := isolateEnv(t)
 				var mu sync.Mutex
@@ -96,20 +98,17 @@ func TestABetaWorkspaceAlwaysSendsItsBeta(t *testing.T) {
 						t.Fatalf("requests = %v, want %s alone", sent, request)
 					}
 					clear(sent)
-					if len(lines) != 1 {
+					if len(lines) > 1 {
 						t.Fatalf("%s: anthropic-beta has %d lines: %q", request, len(lines), lines)
 					}
-					values := strings.Split(lines[0], ",")
-					want := []string{own}
-					for _, beta := range betas {
-						if beta != own {
-							want = append(want, beta)
-						}
+					var values []string
+					if len(lines) == 1 {
+						values = strings.Split(lines[0], ",")
 					}
-					want = append(want, "all")
+					want := slices.Concat(betas, lists.onProvider)
 					// A login adds a value of its own at the end.
-					if len(values) < len(want) || !slices.Equal(values[:len(want)], want) || slices.Contains(values[len(want):], own) {
-						t.Errorf("%s: anthropic-beta = %q, want it to start with %q", request, values, want)
+					if len(values) < len(want) || !slices.Equal(values[:len(want)], want) || slices.Contains(values[len(want):], privacy) {
+						t.Errorf("%s: anthropic-beta = %q, want it to start with %q and have %s nowhere else", request, values, want, privacy)
 					}
 				}
 				failOn := func(what string, err error, diags []*tfprotov6.Diagnostic) {
@@ -120,7 +119,7 @@ func TestABetaWorkspaceAlwaysSendsItsBeta(t *testing.T) {
 				}
 
 				settings := block(t, dir, api.URL)
-				settings["organization_id"], settings["betas"] = text(testOrg), list("all")
+				settings["organization_id"], settings["betas"] = text(testOrg), list(lists.onProvider...)
 				srv := providerserver.NewProtocol6(internal.NewProvider("test")())()
 				configured, err := srv.ConfigureProvider(ctx, &tfprotov6.ConfigureProviderRequest{Config: with(t, internal.ProviderSchema(ctx).Type().TerraformType(ctx), nil, settings)})
 				failOn("configure", err, configured.Diagnostics)
@@ -153,13 +152,8 @@ func TestABetaWorkspaceAlwaysSendsItsBeta(t *testing.T) {
 
 				imported, err := srv.ImportResourceState(ctx, &tfprotov6.ImportResourceStateRequest{TypeName: oneType, ID: "wrkspc_1"})
 				failOn("import", err, imported.Diagnostics)
-				mu.Lock()
 				// An import has no configuration, so it sends none of the resource's own betas.
-				if got := sent["GET /v1/organizations/workspaces/wrkspc_1"]; len(got) != 1 || !strings.HasPrefix(got[0], own+",all") {
-					t.Errorf("import: anthropic-beta = %q", got)
-				}
-				clear(sent)
-				mu.Unlock()
+				took("GET /v1/organizations/workspaces/wrkspc_1", nil)
 
 				apply("destroy", relisted.NewState, null(t, typ), relisted.Private)
 				took("POST /v1/organizations/workspaces/wrkspc_1/archive", more)
