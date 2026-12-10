@@ -67,18 +67,39 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 				CustomType:  customfield.NewNestedObjectType[BetaTelemetryDestinationDeliveryHealthDataSourceModel](ctx),
 				Attributes: map[string]schema.Attribute{
 					"last_error": schema.StringAttribute{
-						Description: "A message that describes the most recent failed delivery to the destination, or `null` if no delivery has failed yet.\n\nExamples are `temporary DNS failure`, `TLS failure`, `timeout`, `connection failure`, `invalid address`, `HTTP error (status 503)`, and `redirect (status 301)`. The message is `invalid address` both for a hostname that doesn't exist and for an address that isn't publicly routable. It never contains the endpoint's response body, a header value, a network address, or TLS details.\n\n`last_error` and `last_error_at` always change together. A later successful delivery doesn't clear them. If `last_success_at` is later than `last_error_at`, a delivery has succeeded since this failure.\n\nSee the [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#delivery-errors) to learn the likely cause of each error.",
+						Description: "Deprecated: read `delivery_health.traces.last_error` instead.\n\nA message that describes the most recent failed delivery to the destination, or `null` if no delivery has failed yet.\n\nExamples are `temporary DNS failure`, `TLS failure`, `timeout`, `connection failure`, `invalid address`, `HTTP error (status 503)`, and `redirect (status 301)`. The message is `invalid address` both for a hostname that doesn't exist and for an address that isn't publicly routable. It never contains the endpoint's response body, a header value, a network address, or TLS details.\n\n`last_error` and `last_error_at` always change together. A later successful delivery doesn't clear them. If `last_success_at` is later than `last_error_at`, a delivery has succeeded since this failure.\n\nSee the [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#delivery-errors) to learn the likely cause of each error.",
 						Computed:    true,
 					},
 					"last_error_at": schema.StringAttribute{
-						Description: "Time of the failure that `last_error` describes. Changes together with `last_error`. Null until a delivery first fails.",
+						Description: "Deprecated: read `delivery_health.traces.last_error_at` instead.\n\nTime of the failure that `last_error` describes. Changes together with `last_error`. Null until a delivery first fails.",
 						Computed:    true,
 						CustomType:  timetypes.RFC3339Type{},
 					},
 					"last_success_at": schema.StringAttribute{
-						Description: "Time of the most recent successful delivery to the destination, or `null` if no delivery has succeeded yet.",
+						Description: "Deprecated: read `delivery_health.traces.last_success_at` instead.\n\nTime of the most recent successful delivery to the destination, or `null` if no delivery has succeeded yet.",
 						Computed:    true,
 						CustomType:  timetypes.RFC3339Type{},
+					},
+					"traces": schema.SingleNestedAttribute{
+						Description: "The most recent results of the deliveries of spans to this destination.",
+						Computed:    true,
+						CustomType:  customfield.NewNestedObjectType[BetaTelemetryDestinationDeliveryHealthTracesDataSourceModel](ctx),
+						Attributes: map[string]schema.Attribute{
+							"last_error": schema.StringAttribute{
+								Description: "A message that describes the most recent failed delivery to the destination, or `null` if no delivery has failed yet.\n\nExamples are `temporary DNS failure`, `TLS failure`, `timeout`, `connection failure`, `invalid address`, `HTTP error (status 503)`, and `redirect (status 301)`. The message is `invalid address` both for a hostname that doesn't exist and for an address that isn't publicly routable. It never contains the endpoint's response body, a header value, a network address, or TLS details.\n\n`last_error` and `last_error_at` always change together. A later successful delivery doesn't clear them. If `last_success_at` is later than `last_error_at`, a delivery has succeeded since this failure.\n\nSee the [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#delivery-errors) to learn the likely cause of each error.",
+								Computed:    true,
+							},
+							"last_error_at": schema.StringAttribute{
+								Description: "Time of the failure that `last_error` describes. Changes together with `last_error`. Null until a delivery first fails.",
+								Computed:    true,
+								CustomType:  timetypes.RFC3339Type{},
+							},
+							"last_success_at": schema.StringAttribute{
+								Description: "Time of the most recent successful delivery to the destination, or `null` if no delivery has succeeded yet.",
+								Computed:    true,
+								CustomType:  timetypes.RFC3339Type{},
+							},
+						},
 					},
 				},
 			},
