@@ -158,8 +158,8 @@ func (r *FederationRuleResource) Update(ctx context.Context, req resource.Update
 }
 
 // moveWorkspace brings the rule to the planned workspace_id when the update
-// itself cannot. The planned workspace is enabled, and the one the configuration
-// named before is disabled, as the API does for a rule with a single workspace.
+// itself cannot. The planned workspace is enabled, and the one in state is
+// disabled, as the API does for a rule with a single workspace.
 // The rule's other workspaces are left alone. moved reports a finished move to a
 // workspace the rule was not already enabled in. One it was enabled in may belong
 // to an anthropic_federation_rule_workspace, so going back must not disable it.
@@ -230,7 +230,7 @@ func (r *FederationRuleResource) Read(ctx context.Context, req resource.ReadRequ
 	}
 	// State from before the attribute existed holds null: record the default.
 	data.DeletionProtection = types.BoolValue(deletionprotection.IsProtected(data.DeletionProtection))
-	data.WorkspaceID = refreshedWorkspaceID(data.WorkspaceID, customfield.Strings(data.WorkspaceIDs))
+	data.WorkspaceID = refreshedWorkspaceID(data.WorkspaceID, data.enabledWorkspaces(bytes))
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -299,6 +299,7 @@ func (r *FederationRuleResource) ImportState(ctx context.Context, req resource.I
 		return
 	}
 	apijson.ResolveUnknowns(ctx, &data)
+	data.WorkspaceID = importedWorkspaceID(data.AppliesToAllWorkspaces.ValueBool(), data.enabledWorkspaces(bytes))
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
