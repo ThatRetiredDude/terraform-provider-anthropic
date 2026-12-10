@@ -22,3 +22,4 @@ What else to expect:
 
 - `terraform state show` shows nothing for a resource from 0.1.0 until the first `apply` or `apply -refresh-only` with this version, and `terraform show` fails until then.
 - There is no way back to 0.1.0 after that apply. Keep a copy of the state file if you may need one.
+- Leave `-refresh=false` off the first `apply` after the upgrade. State from 0.1.0 doesn't hold the attributes that are new in this version, and with the flag that apply can end with "Provider produced inconsistent result after apply". The change still goes through, and the next plan is clean.
