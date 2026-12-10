@@ -7,6 +7,7 @@ import (
 	"context"
 
 	"github.com/anthropics/terraform-provider-anthropic/internal/customfield"
+	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/objectvalidator"
@@ -109,6 +110,50 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 						"amount": schema.StringAttribute{
 							Description: "Effective limit amount as a non-negative integer decimal string in the minor unit of `currency` (cents for USD). `null` means no limit applies for this row's `period` — each period resolves independently, so another period may still cap this member.",
 							Computed:    true,
+						},
+						"auto_raise": schema.SingleNestedAttribute{
+							Description: "The `auto_raise` of the limit that `spend_limit_id` identifies: `null` unless `source` is the member's own per-user limit (type `user`) and that limit has an automatic raise.",
+							Computed:    true,
+							CustomType:  customfield.NewNestedObjectType[BetaEffectiveSpendLimitsAutoRaiseDataSourceModel](ctx),
+							Attributes: map[string]schema.Attribute{
+								"expires_at": schema.StringAttribute{
+									Description: "RFC 3339 datetime at which the raise expires: the start of the limit's next period. The limit keeps the raised amount until Anthropic reverts it some time later, so this can be in the past.",
+									Computed:    true,
+									CustomType:  timetypes.RFC3339Type{},
+								},
+								"reverts_to": schema.SingleNestedAttribute{
+									Description: "What the revert does: restore the member's earlier per-user amount, or remove this limit so an inherited one applies again.",
+									Computed:    true,
+									CustomType:  customfield.NewNestedObjectType[BetaEffectiveSpendLimitsAutoRaiseRevertsToDataSourceModel](ctx),
+									Attributes: map[string]schema.Attribute{
+										"amount": schema.SingleNestedAttribute{
+											Description: "Always `amount` for this variant.",
+											Computed:    true,
+											Validators: []validator.Object{
+												objectvalidator.AlsoRequires(path.MatchRelative().AtName("amount")),
+												objectvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("inherited")),
+											},
+											CustomType: customfield.NewNestedObjectType[BetaEffectiveSpendLimitsAutoRaiseRevertsToDataSourceModelAmount](ctx),
+											Attributes: map[string]schema.Attribute{
+												"amount": schema.StringAttribute{
+													Description: "The per-user limit the member had before the raise, as a non-negative integer decimal string in the minor unit of the limit's `currency`.",
+													Computed:    true,
+												},
+											},
+										},
+										"inherited": schema.SingleNestedAttribute{
+											Description: "Always `inherited` for this variant.",
+											Computed:    true,
+											CustomType:  customfield.NewNestedObjectType[BetaEffectiveSpendLimitsAutoRaiseRevertsToDataSourceModelInherited](ctx),
+											Attributes:  map[string]schema.Attribute{},
+										},
+									},
+								},
+								"spend_limit_increase_request_id": schema.StringAttribute{
+									Description: "Tagged ID (`slir_...`) of the spend-limit increase request whose automatic approval set this limit.",
+									Computed:    true,
+								},
+							},
 						},
 						"currency": schema.StringAttribute{
 							Description: "ISO 4217 code of the organization's billing currency; the unit for `amount` and `period_to_date_spend`.",

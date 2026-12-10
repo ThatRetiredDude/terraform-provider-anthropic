@@ -251,11 +251,12 @@ func (r *BetaSpendLimitResource) ImportState(ctx context.Context, req resource.I
 }
 
 func (r *BetaSpendLimitResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	type_helpers.UseStateForUnknownNested(ctx, req, resp, type_helpers.NestedPlan{Identity: []string{"scope.user.user_id", "scope.workspace.workspace_id"}})
 	if type_helpers.EqualIgnoringVolatile(resp.Plan.Raw, req.State.Raw, "betas") {
 		return
 	}
 	checkValues(ctx, resp)
-	type_helpers.ReplanVolatile(ctx, req, resp, "is_enabled", "updated_at")
+	type_helpers.ReplanVolatile(ctx, req, resp, "is_enabled", "updated_at", "auto_raise")
 }
 
 var wholeNumber = regexp.MustCompile(`^[0-9]{1,19}$`)

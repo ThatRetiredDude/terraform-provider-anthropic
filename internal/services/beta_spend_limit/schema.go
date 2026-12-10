@@ -111,6 +111,51 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				CustomType:    timetypes.RFC3339Type{},
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
+			"auto_raise": schema.SingleNestedAttribute{
+				Description: "Read-only. The automatic raise on this limit, or `null` if it has none. Only a Claude Enterprise member's per-user limit can have one. The raise is set when the member's spend-limit increase request is approved automatically, and Anthropic reverts the limit some time after the raise's `expires_at`. Setting the limit to a different amount before the revert, through this API or in claude.ai, ends the raise for good: this field becomes `null` and the limit is not reverted, even if a later write sets the raised amount again. Setting the same amount leaves the raise in place, and the limit still reverts. A later period's automatic approval can start a new raise on the same limit.",
+				Computed:    true,
+				CustomType:  customfield.NewNestedObjectType[BetaSpendLimitAutoRaiseModel](ctx),
+				Attributes: map[string]schema.Attribute{
+					"expires_at": schema.StringAttribute{
+						Description: "RFC 3339 datetime at which the raise expires: the start of the limit's next period. The limit keeps the raised amount until Anthropic reverts it some time later, so this can be in the past.",
+						Computed:    true,
+						CustomType:  timetypes.RFC3339Type{},
+					},
+					"reverts_to": schema.SingleNestedAttribute{
+						Description: "What the revert does: restore the member's earlier per-user amount, or remove this limit so an inherited one applies again.",
+						Computed:    true,
+						CustomType:  customfield.NewNestedObjectType[BetaSpendLimitAutoRaiseRevertsToModel](ctx),
+						Attributes: map[string]schema.Attribute{
+							"amount": schema.SingleNestedAttribute{
+								Description: "Always `amount` for this variant.",
+								Computed:    true,
+								Validators: []validator.Object{
+									objectvalidator.AlsoRequires(path.MatchRelative().AtName("amount")),
+									objectvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("inherited")),
+								},
+								CustomType: customfield.NewNestedObjectType[BetaSpendLimitAutoRaiseRevertsToModelAmount](ctx),
+								Attributes: map[string]schema.Attribute{
+									"amount": schema.StringAttribute{
+										Description: "The per-user limit the member had before the raise, as a non-negative integer decimal string in the minor unit of the limit's `currency`.",
+										Computed:    true,
+									},
+								},
+							},
+							"inherited": schema.SingleNestedAttribute{
+								Description: "Always `inherited` for this variant.",
+								Computed:    true,
+								CustomType:  customfield.NewNestedObjectType[BetaSpendLimitAutoRaiseRevertsToModelInherited](ctx),
+								Attributes:  map[string]schema.Attribute{},
+							},
+						},
+					},
+					"spend_limit_increase_request_id": schema.StringAttribute{
+						Description: "Tagged ID (`slir_...`) of the spend-limit increase request whose automatic approval set this limit.",
+						Computed:    true,
+					},
+				},
+				PlanModifiers: []planmodifier.Object{objectplanmodifier.UseStateForUnknown()},
+			},
 		},
 	}
 }
