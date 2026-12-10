@@ -159,18 +159,18 @@ func TestAKeyNotScopedToAWorkspaceActsInTheBlocksWorkspace(t *testing.T) {
 func TestConfigureTellsTheGuardsTheBlocksWorkspace(t *testing.T) {
 	isolateEnv(t)
 	api := newSelectingAPI(t)
-	resp := configure(t, map[string]string{"organization_id": testOrg, "api_key": "key-any", "base_url": api.URL, "workspace_id": workspaceB})
+	resp, logged := configureLogged(t, map[string]string{"organization_id": testOrg, "api_key": "key-any", "base_url": api.URL, "workspace_id": workspaceB})
 	if errs := errorSummaries(resp); len(errs) != 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
 	got := *resp.ResourceData.(*platform.ProviderData)
 	got.Client = nil
-	if want := (platform.ProviderData{Platform: platform.FirstParty, OrganizationID: testOrg, WorkspaceID: workspaceB, Credential: anyKeyNamed + workspaceB, OrganizationScoped: true, WorkspaceFromBlock: true}); got != want {
+	if want := (platform.ProviderData{Platform: platform.FirstParty, OrganizationID: testOrg, WorkspaceID: workspaceB, Credential: anyKeyNamed + workspaceB, OrganizationScoped: true, NoWorkspaceKey: true, WorkspaceFromBlock: true}); got != want {
 		t.Errorf("ProviderData = %+v, want %+v", got, want)
 	}
 	want := "This run reads and changes resources in workspace " + workspaceB + " of organization " + testOrg + ", and organization-level resources."
-	if w := resp.Diagnostics.Warnings(); len(w) != 1 || w[0].Detail() != want {
-		t.Errorf("warnings = %v, want %q", w, want)
+	if !slices.Equal(logged, []string{want}) {
+		t.Errorf("logged = %q, want %q", logged, want)
 	}
 }
 
@@ -254,11 +254,13 @@ func TestNoWorkspaceIsNamedWithoutWorkspaceID(t *testing.T) {
 	srv = api.block(t, "key-any", "")
 	createResource(t, srv, "anthropic_workspace", "name", "one")
 	state := with(t, resourceType(t, srv, vaultType), nil, map[string]tftypes.Value{"id": tftypes.NewValue(tftypes.String, "vlt_1")})
-	refusal(t, readVault(t, srv, state, nil).Diagnostics, "400 Bad Request", "not scoped to a workspace")
+	if detail := refusal(t, readVault(t, srv, state, nil).Diagnostics, "400 Bad Request", "not scoped to a workspace"); !strings.HasSuffix(detail, " To manage workspace-level resources with it, set workspace_id in the provider block.") {
+		t.Errorf("the error must say how the key reaches workspace-level resources: %s", detail)
+	}
 	wantRequests(t, api, "a key not scoped to a workspace", "GET /v1/models", "GET /v1/organizations/me", "POST /v1/organizations/workspaces", "GET /v1/vaults/vlt_1")
 
-	resp := configure(t, map[string]string{"organization_id": testOrg, "api_key": "key-any", "base_url": api.URL})
-	if w := resp.Diagnostics.Warnings(); len(w) != 1 || !strings.Contains(w[0].Detail(), "To manage workspace-level resources, set workspace_id.") {
-		t.Errorf("the run must say how the key reaches workspace-level resources, got %v", w)
+	_, logged := configureLogged(t, map[string]string{"organization_id": testOrg, "api_key": "key-any", "base_url": api.URL})
+	if len(logged) != 1 || !strings.Contains(logged[0], "To manage workspace-level resources, set workspace_id.") {
+		t.Errorf("the run must say how the key reaches workspace-level resources, got %q", logged)
 	}
 }

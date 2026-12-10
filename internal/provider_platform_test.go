@@ -21,6 +21,8 @@ import (
 
 	awssdk "github.com/aws/aws-sdk-go-v2/aws"
 	v4 "github.com/aws/aws-sdk-go-v2/aws/signer/v4"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/provider"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
@@ -568,6 +570,9 @@ func TestAGatewayAnsweringForAnotherWorkspaceIsRefused(t *testing.T) {
 	if errs := errorSummaries(resp); len(errs) != 1 || !strings.HasPrefix(errs[0], "Workspace check failed: ") {
 		t.Fatalf("errors = %v", errs)
 	}
+	if w := resp.Diagnostics.Warnings(); len(w) != 0 {
+		t.Errorf("warnings = %v, want none next to the error", w)
+	}
 }
 
 // A block like this worked before `platform` existed, so it still configures.
@@ -657,6 +662,36 @@ func TestAWSAccountIsVerified(t *testing.T) {
 		resp := configure(t, attrs)
 		if errs := errorSummaries(resp); len(errs) != 1 || !strings.Contains(errs[0], "belong to account 111122223333") || resp.ResourceData != nil {
 			t.Fatalf("%s: errors = %v", attrs["platform"], errs)
+		}
+	}
+}
+
+// Where a run acts goes to the debug log. A plan shows a warning only for a check
+// that the block turned off.
+func TestOnlyAnUncheckedAWSAccountIsWarnedAbout(t *testing.T) {
+	isolateEnv(t)
+	awsCredentials(t)
+	fakeSTS(t, "111122223333")
+	newGateway(t)
+	unchecked := diag.Diagnostics{diag.NewAttributeWarningDiagnostic(path.Root("aws_account_id"), "AWS account check disabled", `aws_account_id = "unchecked" turns off the AWS account check, so this run reads and changes whatever the credentials can reach. Set aws_account_id to the AWS account's ID to turn the check on. The check needs AWS credentials, not an API key.`)}
+	for _, tc := range []struct {
+		attrs  map[string]string
+		diags  diag.Diagnostics
+		logged string
+	}{
+		{map[string]string{"platform": "aws", "aws_region": "us-east-1", "workspace_id": testWorkspace, "aws_account_id": "unchecked"}, unchecked, "workspace " + testWorkspace + " in us-east-1, on an AWS account nothing has checked"},
+		{map[string]string{"platform": "aws", "aws_region": "us-east-1", "workspace_id": testWorkspace, "aws_account_id": "unchecked", "api_key": "k"}, unchecked, "workspace " + testWorkspace + " in us-east-1, on an AWS account nothing has checked"},
+		{map[string]string{"platform": "aws", "aws_region": "us-east-1", "workspace_id": testWorkspace, "aws_account_id": "111122223333"}, nil, "workspace " + testWorkspace + " of AWS account 111122223333 in us-east-1"},
+		{bedrockBlock(nil), unchecked, "Amazon Bedrock in us-east-1, on an AWS account nothing has checked"},
+		{bedrockBlock(map[string]string{"aws_account_id": "111122223333", "workspace_id": "proj_example"}), nil, "project proj_example of Amazon Bedrock in us-east-1, on AWS account 111122223333"},
+		{map[string]string{"platform": "google_cloud", "google_cloud_project": "proj", "workspace_id": testWorkspace, "auth_token": "google-token"}, nil, "workspace " + testWorkspace + " of Google Cloud project proj"},
+	} {
+		resp, logged := configureLogged(t, tc.attrs)
+		if !resp.Diagnostics.Equal(tc.diags) {
+			t.Errorf("%v: diagnostics = %v, want %v", tc.attrs, resp.Diagnostics, tc.diags)
+		}
+		if want := "This run reads and changes resources in " + tc.logged + "."; !slices.Equal(logged, []string{want}) {
+			t.Errorf("%v: logged = %q, want %q", tc.attrs, logged, want)
 		}
 	}
 }

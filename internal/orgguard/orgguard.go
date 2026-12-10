@@ -4,8 +4,8 @@
 // Package orgguard pins the provider to one Anthropic organization: the user
 // names the organization they intend to manage, the provider asks the API
 // which organization the credentials actually belong to, and refuses to plan
-// or apply anything on a mismatch, and reports the organization id so every
-// plan says where it is about to act. A configuration can also pin the
+// or apply anything on a mismatch, and reports the organization id so the log
+// says where the run acts. A configuration can also pin the
 // workspace: the same response names the workspace the credentials act in, and
 // CheckWorkspace refuses any other. A key that isn't scoped to a workspace acts
 // in the one the configuration names, once SelectWorkspace has shown that it can.

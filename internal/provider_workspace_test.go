@@ -109,6 +109,9 @@ func TestConfigureTellsTheGuardsTheCredentialsWorkspace(t *testing.T) {
 			if got.Credential != tc.credential || got.OrganizationScoped != tc.organizationScoped {
 				t.Errorf("Credential = %q, OrganizationScoped = %t, want %q, %t", got.Credential, got.OrganizationScoped, tc.credential, tc.organizationScoped)
 			}
+			if got.AdminAPIKey != (tc.credential == "an Admin API key") || got.NoWorkspaceKey != strings.HasSuffix(tc.credential, "key that isn't scoped to a workspace") {
+				t.Errorf("AdminAPIKey = %t, NoWorkspaceKey = %t for %s", got.AdminAPIKey, got.NoWorkspaceKey, tc.credential)
+			}
 		})
 	}
 }

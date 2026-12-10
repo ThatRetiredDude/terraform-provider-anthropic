@@ -19,6 +19,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/provider"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/hashicorp/terraform-plugin-log/tflog"
 )
 
 // gatewayURLWarning explains why a first-party block should not name a gateway:
@@ -254,7 +255,10 @@ func (p *AnthropicProvider) configurePlatform(ctx context.Context, data Anthropi
 		}
 		providerData.WorkspaceID = workspaceID
 	}
-	resp.Diagnostics.AddWarning("Anthropic organization", "This run reads and changes resources in "+where+".")
+	if settings.AWSAccountID == orgguard.Unchecked {
+		resp.Diagnostics.AddAttributeWarning(path.Root("aws_account_id"), "AWS account check disabled", fmt.Sprintf("aws_account_id = %q turns off the AWS account check, so this run reads and changes whatever the credentials can reach. Set aws_account_id to the AWS account's ID to turn the check on. The check needs AWS credentials, not an API key.", orgguard.Unchecked))
+	}
+	tflog.Debug(ctx, "This run reads and changes resources in "+where+".")
 	resp.DataSourceData = providerData
 	resp.ResourceData = providerData
 }

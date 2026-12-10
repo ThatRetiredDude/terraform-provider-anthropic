@@ -4,6 +4,7 @@
 package internal_test
 
 import (
+	"bytes"
 	"context"
 	"net/http"
 	"net/http/httptest"
@@ -22,6 +23,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
+	"github.com/hashicorp/terraform-plugin-log/tflogtest"
 
 	"github.com/anthropics/terraform-provider-anthropic/internal"
 )
@@ -133,7 +135,10 @@ func blockConfig(ctx context.Context, attrs map[string]string) tfsdk.Config {
 // diagnostics-bearing response.
 func configure(t *testing.T, attrs map[string]string) provider.ConfigureResponse {
 	t.Helper()
-	ctx := context.Background()
+	return configureIn(context.Background(), attrs)
+}
+
+func configureIn(ctx context.Context, attrs map[string]string) provider.ConfigureResponse {
 	req := provider.ConfigureRequest{Config: blockConfig(ctx, attrs)}
 	var resp provider.ConfigureResponse
 	p := internal.NewProvider("test")()
@@ -142,6 +147,31 @@ func configure(t *testing.T, attrs map[string]string) provider.ConfigureResponse
 	}
 	p.Configure(ctx, req, &resp)
 	return resp
+}
+
+// configureLogged is configure, and also returns whereItActs of the run's log.
+func configureLogged(t *testing.T, attrs map[string]string) (provider.ConfigureResponse, []string) {
+	t.Helper()
+	var log bytes.Buffer
+	resp := configureIn(tflogtest.RootLogger(context.Background(), &log), attrs)
+	return resp, whereItActs(t, &log)
+}
+
+// whereItActs returns the debug messages in a tflogtest log that say where the
+// run acts.
+func whereItActs(t *testing.T, log *bytes.Buffer) []string {
+	t.Helper()
+	entries, err := tflogtest.MultilineJSONDecode(log)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out []string
+	for _, entry := range entries {
+		if message, _ := entry["@message"].(string); entry["@level"] == "debug" && strings.HasPrefix(message, "This run reads and changes ") {
+			out = append(out, message)
+		}
+	}
+	return out
 }
 
 // validate runs the rules `terraform validate` applies to the whole of such a
@@ -437,9 +467,7 @@ func TestBlockSendsOneCredentialInOrder(t *testing.T) {
 			}
 			var warnings []string
 			for _, w := range resp.Diagnostics.Warnings() {
-				if w.Summary() != "Anthropic organization" {
-					warnings = append(warnings, w.Summary())
-				}
+				warnings = append(warnings, w.Summary())
 			}
 			if want := tc.wantWarning; (want == "" && len(warnings) != 0) || (want != "" && (len(warnings) != 1 || warnings[0] != want)) {
 				t.Errorf("warnings = %q, want %q", warnings, want)
@@ -686,20 +714,26 @@ func TestWorkspacePin(t *testing.T) {
 	api := newFakeAPI(t) // answers as credentials acting in testWorkspace of testOrg
 	t.Setenv("ANTHROPIC_API_KEY", "sk-ant-env")
 
-	resp := configure(t, map[string]string{"organization_id": testOrg, "base_url": api.URL})
+	resp, logged := configureLogged(t, map[string]string{"organization_id": testOrg, "base_url": api.URL})
 	if errs := errorSummaries(resp); len(errs) != 0 || resp.ResourceData == nil {
 		t.Fatalf("without workspace_id the organization pin alone applies, got %v", errs)
 	}
-	if w := resp.Diagnostics.Warnings(); len(w) != 1 || strings.Contains(w[0].Detail(), "workspace") {
-		t.Fatalf("without workspace_id the run reports its organization only, got %v", w)
+	if len(logged) != 1 || !strings.Contains(logged[0], testOrg) || strings.Contains(logged[0], "workspace") {
+		t.Fatalf("without workspace_id the run logs its organization only, got %q", logged)
+	}
+	if len(resp.Diagnostics) != 0 {
+		t.Fatalf("a run that passed its checks has nothing to warn about, got %v", resp.Diagnostics)
 	}
 
-	resp = configure(t, map[string]string{"organization_id": testOrg, "workspace_id": testWorkspace, "base_url": api.URL})
+	resp, logged = configureLogged(t, map[string]string{"organization_id": testOrg, "workspace_id": testWorkspace, "base_url": api.URL})
 	if errs := errorSummaries(resp); len(errs) != 0 || resp.ResourceData == nil {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
-	if w := resp.Diagnostics.Warnings(); len(w) != 1 || !strings.Contains(w[0].Detail(), testWorkspace) || !strings.Contains(w[0].Detail(), testOrg) {
-		t.Fatalf("a pinned run reports its workspace and organization, got %v", w)
+	if len(logged) != 1 || !strings.Contains(logged[0], testWorkspace) || !strings.Contains(logged[0], testOrg) {
+		t.Fatalf("a pinned run logs its workspace and organization, got %q", logged)
+	}
+	if len(resp.Diagnostics) != 0 {
+		t.Fatalf("a run that passed its checks has nothing to warn about, got %v", resp.Diagnostics)
 	}
 
 	// Credentials that act in another workspace of the same organization
@@ -836,7 +870,7 @@ func TestWorkspacePinNeedsTheOrganizationCheck(t *testing.T) {
 
 // An Admin API key is an organization-level credential: the models probe
 // rejects it, the Admin API's organization endpoint names its organization,
-// and the run warns that it reaches only organization-level resources. It acts
+// and the run logs that it reaches only organization-level resources. It acts
 // in no workspace, so a workspace pin alongside it is refused.
 func TestAdminAPIKeyIsVerifiedThroughTheAdminAPI(t *testing.T) {
 	isolateEnv(t)
@@ -855,20 +889,23 @@ func TestAdminAPIKeyIsVerifiedThroughTheAdminAPI(t *testing.T) {
 	t.Cleanup(admin.Close)
 	t.Setenv("ANTHROPIC_API_KEY", "an-admin-api-key")
 
-	resp := configure(t, map[string]string{"organization_id": testOrg, "base_url": admin.URL})
+	resp, logged := configureLogged(t, map[string]string{"organization_id": testOrg, "base_url": admin.URL})
 	if errs := errorSummaries(resp); len(errs) != 0 || resp.ResourceData == nil {
 		t.Fatalf("an Admin API key for the pinned organization must configure, got %v", errs)
 	}
-	if w := resp.Diagnostics.Warnings(); len(w) != 1 || !strings.Contains(w[0].Detail(), testOrg) || !strings.Contains(w[0].Detail(), "organization-level credential") || !strings.Contains(w[0].Detail(), "an Admin API key") {
-		t.Fatalf("the run must report the organization and the credential's reach, got %v", w)
+	if len(logged) != 1 || !strings.Contains(logged[0], testOrg) || !strings.Contains(logged[0], "organization-level credential") || !strings.Contains(logged[0], "an Admin API key") {
+		t.Fatalf("the run must log the organization and the credential's reach, got %q", logged)
 	}
 	// A list of what the key can manage goes out of date as resources are added.
-	if w := resp.Diagnostics.Warnings(); !strings.Contains(w[0].Detail(), "workspace-level resources") || !strings.Contains(w[0].Detail(), "telemetry destinations") || strings.Contains(w[0].Detail(), "It can manage") {
-		t.Fatalf("the run must say what an Admin API key can't manage and not list what it can, got %v", w)
+	if !strings.Contains(logged[0], "workspace-level resources") || !strings.Contains(logged[0], "telemetry destinations") || strings.Contains(logged[0], "It can manage") {
+		t.Fatalf("the run must say what an Admin API key can't manage and not list what it can, got %q", logged)
 	}
 	// A pipeline can't log in interactively.
-	if w := resp.Diagnostics.Warnings(); !strings.Contains(w[0].Detail(), "federation profile") {
-		t.Fatalf("the run must name a credential that works in CI, got %v", w)
+	if !strings.Contains(logged[0], "federation profile") {
+		t.Fatalf("the run must name a credential that works in CI, got %q", logged)
+	}
+	if len(resp.Diagnostics) != 0 {
+		t.Fatalf("a run that passed its checks has nothing to warn about, got %v", resp.Diagnostics)
 	}
 	if strings.Join(paths, " ") != "/v1/models /v1/organizations/me" {
 		t.Fatalf("expected the models probe then the organization probe, got %v", paths)
@@ -891,16 +928,16 @@ func TestAdminAPIKeyIsVerifiedThroughTheAdminAPI(t *testing.T) {
 	// telemetry destinations.
 	t.Setenv("ANTHROPIC_API_KEY", "")
 	t.Setenv("ANTHROPIC_AUTH_TOKEN", "tok-org-admin")
-	resp = configure(t, map[string]string{"organization_id": testOrg, "base_url": admin.URL})
+	resp, logged = configureLogged(t, map[string]string{"organization_id": testOrg, "base_url": admin.URL})
 	if errs := errorSummaries(resp); len(errs) != 0 || resp.ResourceData == nil {
 		t.Fatalf("an org:admin token for the pinned organization must configure, got %v", errs)
 	}
-	if w := resp.Diagnostics.Warnings(); len(w) != 1 || strings.Contains(w[0].Detail(), "Admin API key") || strings.Contains(w[0].Detail(), "telemetry destinations") || !strings.Contains(w[0].Detail(), "an `org:admin` login or federation token") {
-		t.Fatalf("the run must describe an org:admin token, not an Admin API key or its limits, got %v", w)
+	if len(logged) != 1 || strings.Contains(logged[0], "Admin API key") || strings.Contains(logged[0], "telemetry destinations") || !strings.Contains(logged[0], "an `org:admin` login or federation token") {
+		t.Fatalf("the run must describe an org:admin token, not an Admin API key or its limits, got %q", logged)
 	}
 	// An org:admin federation token can manage tunnels, which are workspace-level.
-	if w := resp.Diagnostics.Warnings(); strings.Contains(w[0].Detail(), "no workspace-level resources") {
-		t.Fatalf("the run must not say an org:admin token manages no workspace-level resources, got %v", w)
+	if strings.Contains(logged[0], "no workspace-level resources") {
+		t.Fatalf("the run must not say an org:admin token manages no workspace-level resources, got %q", logged)
 	}
 }
 
@@ -925,16 +962,17 @@ func TestAnAdminAPIKeyByItsPrefixSkipsTheModelsProbe(t *testing.T) {
 		_, _ = w.Write([]byte(`{"id":"` + testOrg + `","name":"Acme","type":"organization"}`))
 	}))
 	t.Cleanup(admin.Close)
-	// start configures one block and returns the requests that took.
-	start := func(reject bool, attrs map[string]string) (provider.ConfigureResponse, string) {
+	// start configures one block and returns the requests that took, and where
+	// the run logged that it acts.
+	start := func(reject bool, attrs map[string]string) (provider.ConfigureResponse, string, []string) {
 		mu.Lock()
 		paths, rejected = nil, reject
 		mu.Unlock()
 		attrs["organization_id"], attrs["base_url"] = testOrg, admin.URL
-		resp := configure(t, attrs)
+		resp, logged := configureLogged(t, attrs)
 		mu.Lock()
 		defer mu.Unlock()
-		return resp, strings.Join(paths, " ")
+		return resp, strings.Join(paths, " "), logged
 	}
 
 	for _, from := range []string{"the environment", "the block"} {
@@ -944,13 +982,13 @@ func TestAnAdminAPIKeyByItsPrefixSkipsTheModelsProbe(t *testing.T) {
 		} else {
 			t.Setenv("ANTHROPIC_API_KEY", "sk-ant-admin01-test")
 		}
-		resp, requests := start(false, attrs)
+		resp, requests, logged := start(false, attrs)
 		t.Setenv("ANTHROPIC_API_KEY", "")
 		if errs := errorSummaries(resp); len(errs) != 0 || resp.ResourceData == nil {
 			t.Fatalf("from %s: an Admin API key for the pinned organization must configure, got %v", from, errs)
 		}
-		if w := resp.Diagnostics.Warnings(); len(w) != 1 || !strings.Contains(w[0].Detail(), testOrg) || !strings.Contains(w[0].Detail(), "organization-level credential, an Admin API key") {
-			t.Fatalf("from %s: the run must report the organization and the credential's reach, got %v", from, w)
+		if len(logged) != 1 || !strings.Contains(logged[0], testOrg) || !strings.Contains(logged[0], "organization-level credential, an Admin API key") {
+			t.Fatalf("from %s: the run must log the organization and the credential's reach, got %q", from, logged)
 		}
 		if requests != "/v1/organizations/me" {
 			t.Fatalf("from %s: expected the organization probe alone, got %q", from, requests)
@@ -958,7 +996,7 @@ func TestAnAdminAPIKeyByItsPrefixSkipsTheModelsProbe(t *testing.T) {
 	}
 
 	// A rejected key reports what the organization endpoint said.
-	resp, requests := start(true, map[string]string{"api_key": "sk-ant-admin01-test"})
+	resp, requests, _ := start(true, map[string]string{"api_key": "sk-ant-admin01-test"})
 	if errs := resp.Diagnostics.Errors(); len(errs) != 1 || errs[0].Summary() != "Authentication failed" || !strings.Contains(errs[0].Detail(), "/v1/organizations/me") || resp.ResourceData != nil {
 		t.Fatalf("want the organization endpoint's error, got %v", errorSummaries(resp))
 	}
@@ -967,7 +1005,7 @@ func TestAnAdminAPIKeyByItsPrefixSkipsTheModelsProbe(t *testing.T) {
 	}
 
 	// The same text sent as a token is not a key, so it keeps the usual order.
-	resp, requests = start(false, map[string]string{"auth_token": "sk-ant-admin01-test"})
+	resp, requests, _ = start(false, map[string]string{"auth_token": "sk-ant-admin01-test"})
 	if errs := errorSummaries(resp); len(errs) != 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
@@ -992,20 +1030,22 @@ func TestKeyNotScopedToAWorkspaceIsVerifiedThroughTheAdminAPI(t *testing.T) {
 	t.Cleanup(api.Close)
 	t.Setenv("ANTHROPIC_API_KEY", "a-key-with-no-workspace")
 
-	resp := configure(t, map[string]string{"organization_id": testOrg, "base_url": api.URL})
+	resp, logged := configureLogged(t, map[string]string{"organization_id": testOrg, "base_url": api.URL})
 	if errs := errorSummaries(resp); len(errs) != 0 || resp.ResourceData == nil {
 		t.Fatalf("a key of the pinned organization must configure, got %v", errs)
 	}
-	w := resp.Diagnostics.Warnings()
-	if len(w) != 1 || !strings.Contains(w[0].Detail(), testOrg) || !strings.Contains(w[0].Detail(), "isn't scoped to a workspace") || !strings.Contains(w[0].Detail(), "role") || !strings.Contains(w[0].Detail(), "telemetry destinations") {
-		t.Fatalf("the run must report the organization, describe the key and say what it can't manage, got %v", w)
+	if len(logged) != 1 || !strings.Contains(logged[0], testOrg) || !strings.Contains(logged[0], "isn't scoped to a workspace") || !strings.Contains(logged[0], "role") || !strings.Contains(logged[0], "telemetry destinations") {
+		t.Fatalf("the run must log the organization, describe the key and say what it can't manage, got %q", logged)
 	}
-	if strings.Contains(w[0].Detail(), "Admin API key") || strings.Contains(w[0].Detail(), "It can manage") {
-		t.Fatalf("the run must not call the key an Admin API key or promise what it can manage, got %v", w)
+	if strings.Contains(logged[0], "Admin API key") || strings.Contains(logged[0], "It can manage") {
+		t.Fatalf("the run must not call the key an Admin API key or promise what it can manage, got %q", logged)
 	}
 	// A pipeline can't log in interactively.
-	if !strings.Contains(w[0].Detail(), "federation profile") {
-		t.Fatalf("the run must name a credential that works in CI, got %v", w)
+	if !strings.Contains(logged[0], "federation profile") {
+		t.Fatalf("the run must name a credential that works in CI, got %q", logged)
+	}
+	if len(resp.Diagnostics) != 0 {
+		t.Fatalf("a run that passed its checks has nothing to warn about, got %v", resp.Diagnostics)
 	}
 
 	resp = configure(t, map[string]string{"organization_id": "22222222-2222-2222-2222-222222222222", "base_url": api.URL})

@@ -71,6 +71,10 @@ type ProviderData struct {
 	Credential string
 	// OrganizationScoped says the credential acts on the whole organization.
 	OrganizationScoped bool
+	// AdminAPIKey and NoWorkspaceKey say such a credential is an Admin API key, or
+	// a key that isn't scoped to a workspace. An `org:admin` token is neither.
+	AdminAPIKey    bool
+	NoWorkspaceKey bool
 	// WorkspaceFromBlock says such a credential is a key that isn't scoped to a
 	// workspace, and WorkspaceID is the block's workspace_id. The key reaches
 	// that workspace's resources as well as the organization's.

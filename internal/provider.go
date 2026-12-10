@@ -95,6 +95,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/hashicorp/terraform-plugin-log/tflog"
 )
 
 var _ provider.ProviderWithConfigValidators = (*AnthropicProvider)(nil)
@@ -373,7 +374,7 @@ func (p *AnthropicProvider) Configure(ctx context.Context, req provider.Configur
 
 	// Pin to one organization: resolve the configured id, ask the API which
 	// organization the credentials belong to, refuse to continue on a
-	// mismatch, and say where this run will act. The pin must be a known
+	// mismatch, and log where this run will act. The pin must be a known
 	// value: an unknown one (fed from something computed) cannot guard the
 	// plan-time reads that happen before it resolves.
 	if data.OrganizationID.IsUnknown() {
@@ -419,18 +420,18 @@ func (p *AnthropicProvider) Configure(ctx context.Context, req provider.Configur
 	if identity.ID == orgguard.Unchecked {
 		resp.Diagnostics.AddAttributeWarning(path.Root("organization_id"), "Organization check disabled", fmt.Sprintf("organization_id = %q turns off the organization check, so this run reads and changes whatever the credentials can reach. Set organization_id to the organization's UUID to turn the check on.", orgguard.Unchecked))
 	} else if identity.OrganizationScoped && workspaceID == "" {
-		// Say up front what the credential cannot reach; otherwise each
-		// resource it cannot manage fails on its own.
+		// For a reader who turns the log on after a resource that the credential
+		// cannot manage has failed.
 		reach := "Most workspace-level resources need a credential for their workspace."
 		switch {
 		case identity.AdminAPIKey:
-			reach = "It can't manage workspace-level resources. Service accounts, federation, and changes to telemetry destinations need a profile with the `org:admin` scope: `ant auth login --scope org:admin`, or a federation profile in CI."
+			reach = "It can't manage workspace-level resources. " + platform.NeedAnOrgAdminProfile
 		case identity.NoWorkspaceKey:
-			reach = "The role of its user or service account limits what it can change. To manage workspace-level resources, set workspace_id. Service accounts, federation, and changes to telemetry destinations need a profile with the `org:admin` scope: `ant auth login --scope org:admin`, or a federation profile in CI."
+			reach = "The role of its user or service account limits what it can change. To manage workspace-level resources, set workspace_id. " + platform.NeedAnOrgAdminProfile
 		}
-		resp.Diagnostics.AddWarning("Anthropic organization", fmt.Sprintf("This run reads and changes organization %s with an organization-level credential, %s. %s", identity.ID, identity.Credential(), reach))
+		tflog.Debug(ctx, fmt.Sprintf("This run reads and changes organization %s with an organization-level credential, %s. %s", identity.ID, identity.Credential(), reach))
 	} else if workspaceID == "" {
-		resp.Diagnostics.AddWarning("Anthropic organization", fmt.Sprintf("This run reads and changes resources in organization %s.", identity.ID))
+		tflog.Debug(ctx, fmt.Sprintf("This run reads and changes resources in organization %s.", identity.ID))
 	} else {
 		also := ""
 		if identity.NoWorkspaceKey {
@@ -446,11 +447,11 @@ func (p *AnthropicProvider) Configure(ctx context.Context, req provider.Configur
 			resp.Diagnostics.AddAttributeError(path.Root("workspace_id"), "Workspace check failed", err.Error())
 			return
 		}
-		resp.Diagnostics.AddWarning("Anthropic organization", fmt.Sprintf("This run reads and changes resources in workspace %s of organization %s%s.", identity.WorkspaceID, identity.ID, also))
+		tflog.Debug(ctx, fmt.Sprintf("This run reads and changes resources in workspace %s of organization %s%s.", identity.WorkspaceID, identity.ID, also))
 	}
 
 	// The workspace is empty when the check above named none.
-	providerData := &platform.ProviderData{Client: &client, Platform: platform.FirstParty, WorkspaceID: identity.WorkspaceID, Credential: credentialPhrase(identity, credential), OrganizationScoped: identity.OrganizationScoped, WorkspaceFromBlock: identity.NoWorkspaceKey && workspaceID != ""}
+	providerData := &platform.ProviderData{Client: &client, Platform: platform.FirstParty, WorkspaceID: identity.WorkspaceID, Credential: credentialPhrase(identity, credential), OrganizationScoped: identity.OrganizationScoped, AdminAPIKey: identity.AdminAPIKey, NoWorkspaceKey: identity.NoWorkspaceKey, WorkspaceFromBlock: identity.NoWorkspaceKey && workspaceID != ""}
 	if identity.ID != orgguard.Unchecked {
 		providerData.OrganizationID = identity.ID
 	}
