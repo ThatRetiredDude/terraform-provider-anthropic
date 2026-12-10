@@ -26,7 +26,7 @@ var _ resource.ResourceWithConfigValidators = (*BetaWorkspaceResource)(nil)
 
 func ResourceSchema(ctx context.Context) schema.Schema {
 	return schema.Schema{
-		MarkdownDescription: "A workspace, with the arguments that are still in beta. It's the same workspace that `anthropic_workspace` manages. This type adds `inference_data_privacy`, which attaches External Storage. Manage a workspace with one of the two types, not both.\n\nTo move a workspace here from `anthropic_workspace`, add a `removed` block with `lifecycle { destroy = false }` for the old address and an `import` block for the new one. Before Terraform 1.7, run `terraform state rm` on the old address and `terraform import` on the new one. Changing only the type in the `resource` block plans to archive the workspace and create another.",
+		MarkdownDescription: "A workspace, with the arguments that are still in beta. It's the same workspace that `anthropic_workspace` manages. This type adds `inference_data_privacy`, which attaches External Storage. Manage a workspace with one of the two types, not both.\n\nTo move a workspace here from `anthropic_workspace`, add a `removed` block with `lifecycle { destroy = false }` for the old address and an `import` block for the new one. Before Terraform 1.7, run `terraform state rm` on the old address and `terraform import` on the new one. Changing only the type in the `resource` block doesn't move it. That plan fails while `deletion_protection` is on, and otherwise archives the workspace and creates another.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Description:   "ID of the Workspace.",
