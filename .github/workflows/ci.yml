@@ -18,10 +18,12 @@ concurrency:
 env:
   NODE_OPTIONS: --tls-cipher-list=TLS_AES_256_GCM_SHA384:TLS_CHACHA20_POLY1305_SHA256:TLS_AES_128_GCM_SHA256:HIGH:!kDHE:!aNULL:!PSK:!SRP:!CAMELLIA
   GOPRIVATE: github.com/anthropics/anthropic-sdk-go/v2,github.com/anthropics/*
+  # CI ships no Go binary, so it skips optimization and debug info to compile faster.
+  GOFLAGS: "'-gcflags=all=-N -l -dwarf=false' '-ldflags=-s -w'"
 
 jobs:
   lint:
-    runs-on: 'ubuntu-latest'
+    runs-on: ${{ github.repository == 'anthropics/terraform-provider-anthropic' && 'ubuntu-latest' || 'ubuntu-latest-16-core' }}
     if: github.event_name == 'push' || github.event.pull_request.head.repo.fork
     permissions:
       contents: read
@@ -95,7 +97,7 @@ jobs:
         run: ./scripts/lint
 
   test:
-    runs-on: 'ubuntu-latest'
+    runs-on: ${{ github.repository == 'anthropics/terraform-provider-anthropic' && 'ubuntu-latest' || 'ubuntu-latest-16-core' }}
     if: github.event_name == 'push' || github.event.pull_request.head.repo.fork
     permissions:
       contents: read
@@ -142,7 +144,7 @@ jobs:
         run: ./scripts/test
 
   examples:
-    runs-on: 'ubuntu-latest'
+    runs-on: ${{ github.repository == 'anthropics/terraform-provider-anthropic' && 'ubuntu-latest' || 'ubuntu-latest-16-core' }}
     if: github.event_name == 'push' || github.event.pull_request.head.repo.fork
     permissions:
       contents: read
