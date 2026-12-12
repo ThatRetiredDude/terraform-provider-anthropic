@@ -33,7 +33,14 @@ ADD --checksum=sha256:d3df9109d1e8e4ca05630f3a6fb7d2231f71d97fc4205d0681e1c421cc
     ${UBUNTU_SNAPSHOT}/pool/main/p/pinentry/pinentry-curses_1.2.1-3ubuntu5_amd64.deb /tmp/debs/
 ADD --checksum=sha256:879bfd7f8a9bc4c0f7cdc777cdd8bc6de5f8c4a2ac80c060322a1b22f13504bb \
     ${UBUNTU_SNAPSHOT}/pool/main/r/readline/readline-common_8.2-4build1_all.deb /tmp/debs/
-RUN dpkg -i /tmp/debs/*.deb && rm -rf /tmp/debs
+# Only this installation needs openssl.
+RUN dpkg -i /tmp/debs/*.deb && rm -rf /tmp/debs /usr/bin/openssl
+
+# TLS settings for apt, which looks up new pins.
+RUN mkdir -p /etc/gnutls \
+    && printf '%s\n' '[overrides]' 'tls-disabled-kx = dhe-rsa' >> /etc/gnutls/config \
+    && printf 'tls-disabled-group = group-%s\n' ffdhe2048 ffdhe3072 ffdhe4096 ffdhe6144 ffdhe8192 >> /etc/gnutls/config \
+    && printf 'insecure-sig = dsa-sha%s\n' 1 224 256 384 512 3-224 3-256 3-384 3-512 >> /etc/gnutls/config
 
 ADD --checksum=sha256:${LIBKMSP11_SHA256} \
     https://github.com/GoogleCloudPlatform/kms-integrations/releases/download/pkcs11-v${LIBKMSP11_VERSION}/libkmsp11-${LIBKMSP11_VERSION}-linux-amd64.tar.gz \
