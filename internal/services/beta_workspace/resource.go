@@ -15,6 +15,7 @@ import (
 	"github.com/anthropics/terraform-provider-anthropic/internal/deletionprotection"
 	"github.com/anthropics/terraform-provider-anthropic/internal/importpath"
 	"github.com/anthropics/terraform-provider-anthropic/internal/logging"
+	"github.com/anthropics/terraform-provider-anthropic/internal/plancheck"
 	"github.com/anthropics/terraform-provider-anthropic/internal/platform"
 	"github.com/anthropics/terraform-provider-anthropic/internal/providerdata"
 	type_helpers "github.com/anthropics/terraform-provider-anthropic/internal/types"
@@ -310,5 +311,9 @@ func (r *BetaWorkspaceResource) ImportState(ctx context.Context, req resource.Im
 func (r *BetaWorkspaceResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
 	protection.CheckPlan(ctx, req, resp)
 	type_helpers.UseStateForUnknownNested(ctx, req, resp, type_helpers.NestedPlan{Identity: []string{"inference_data_privacy.safeguards_storage.external.external_storage_id", "inference_data_privacy.transcripts_storage.external.external_storage_id"}})
+	// Before planPrivacy, which can make a plan that writes nothing look like one that does.
+	if !deletionprotection.NothingElseChanged(resp.Plan.Raw, req.State.Raw, "betas") {
+		plancheck.NullValues(ctx, req, resp, "tags")
+	}
 	planPrivacy(ctx, req, resp)
 }

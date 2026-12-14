@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strings"
 
 	"github.com/anthropics/terraform-provider-anthropic/internal/providerdata"
 	"github.com/anthropics/terraform-provider-anthropic/internal/ratelimit"
@@ -56,6 +57,16 @@ func readStamp(ctx context.Context, private privateData) (stamp, diag.Diagnostic
 		diags.AddError("Unreadable record in state", fmt.Sprintf("The record of where this resource lives could not be read (%q).", raw))
 	}
 	return s, diags
+}
+
+// location is the recorded location as a block now gives it. A record from
+// before blanks around an Amazon Bedrock project were dropped can hold them.
+func (s stamp) location() string {
+	region, project, found := strings.Cut(s.Location, "/")
+	if s.Platform != Bedrock || !found {
+		return s.Location
+	}
+	return Settings{Platform: Bedrock, AWSRegion: region, WorkspaceID: strings.TrimSpace(project)}.Location()
 }
 
 // GuardResource wraps a resource constructor so that the wrapped resource only
@@ -132,8 +143,8 @@ func (g *guardedResource) checkOwner(ctx context.Context, private privateData) d
 	if differs(owner.AWSAccountID, g.data.AWSAccountID) {
 		diags.Append(movedDiagnostic(typeName, "AWS account", owner.AWSAccountID, g.data.AWSAccountID))
 	}
-	if differs(owner.Location, g.data.Location) {
-		diags.Append(movedDiagnostic(typeName, "location", owner.Location, g.data.Location))
+	if differs(owner.location(), g.data.Location) {
+		diags.Append(movedDiagnostic(typeName, "location", owner.location(), g.data.Location))
 	}
 	if workspaceLevel[typeName] && differs(owner.WorkspaceID, g.data.workspaceFor(typeName)) {
 		if g.data.Platform == FirstParty && !g.data.WorkspaceFromBlock {

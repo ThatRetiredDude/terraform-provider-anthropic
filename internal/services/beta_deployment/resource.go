@@ -14,6 +14,7 @@ import (
 	"github.com/anthropics/terraform-provider-anthropic/internal/customfield"
 	"github.com/anthropics/terraform-provider-anthropic/internal/importpath"
 	"github.com/anthropics/terraform-provider-anthropic/internal/logging"
+	"github.com/anthropics/terraform-provider-anthropic/internal/plancheck"
 	"github.com/anthropics/terraform-provider-anthropic/internal/providerdata"
 	type_helpers "github.com/anthropics/terraform-provider-anthropic/internal/types"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -286,4 +287,5 @@ func (r *BetaDeploymentResource) ModifyPlan(ctx context.Context, req resource.Mo
 	}
 	type_helpers.UseStateForUnknownNested(ctx, req, resp, type_helpers.NestedPlan{Volatile: []string{"schedule.cron.last_run_at", "schedule.cron.upcoming_runs_at"}, Identity: []string{"agent.agent.id", "initial_events.user_message.content.text.text", "initial_events.user_message.content.image.source.base64.data", "initial_events.user_message.content.image.source.base64.media_type", "initial_events.user_message.content.image.source.url.url", "initial_events.user_message.content.image.source.file.file_id", "initial_events.user_message.content.document.source.base64.data", "initial_events.user_message.content.document.source.base64.media_type", "initial_events.user_message.content.document.source.text.data", "initial_events.user_message.content.document.source.url.url", "initial_events.user_message.content.document.source.file.file_id", "initial_events.user_define_outcome.description", "initial_events.user_define_outcome.rubric.file.file_id", "initial_events.user_define_outcome.rubric.text.content", "initial_events.system_message.content.text.text", "budget.limit.max_list_cost.amount", "budget.limit.max_list_cost.currency", "resources.github_repository.url", "resources.github_repository.checkout.branch.name", "resources.github_repository.checkout.commit.sha", "resources.file.file_id", "resources.memory_store.memory_store_id", "schedule.cron.expression", "schedule.cron.timezone"}})
 	type_helpers.ReplanVolatile(ctx, req, resp, "status", "updated_at", "paused_reason")
+	plancheck.NullValues(ctx, req, resp, "metadata")
 }

@@ -243,6 +243,96 @@ func TestABedrockProjectGoesWithTheRequest(t *testing.T) {
 	}
 }
 
+// Blanks around a project are dropped, as they are around a workspace ID, so state
+// records one location however the block writes it. Nothing else is changed.
+func TestBlanksAroundABedrockProjectAreDropped(t *testing.T) {
+	for name, tc := range map[string]struct{ written, project string }{
+		"a trailing blank":      {"proj_a ", "proj_a"},
+		"a leading blank":       {" proj_a", "proj_a"},
+		"a trailing line break": {"proj_a\n", "proj_a"},
+		"a leading tab":         {"\tproj_a", "proj_a"},
+		"a no-break space":      {"proj_a\u00a0", "proj_a"},
+		"only blanks":           {"   ", ""},
+		"a project":             {"proj_a", "proj_a"},
+		"the default project":   {"default", "default"},
+		"empty":                 {"", ""},
+		"another prefix":        {"wrkspc_01abc", "wrkspc_01abc"},
+		"upper case":            {"DEFAULT", "DEFAULT"},
+		"a blank inside":        {"proj a", "proj a"},
+		"punctuation":           {"proj/../x", "proj/../x"},
+		"beyond ASCII":          {"proj_é", "proj_é"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			isolateEnv(t)
+			awsCredentials(t)
+			g := newGateway(t)
+			block := bedrockBlock(map[string]string{"workspace_id": tc.written})
+
+			atValidate, resp := validate(block), configure(t, block)
+
+			if errs := errorSummaries(resp); atValidate.HasError() || len(errs) != 0 {
+				t.Fatalf("validate: %v, configure: %v", atValidate, errs)
+			}
+			header, location := []string{tc.project}, "us-east-1/"+tc.project
+			if tc.project == "" {
+				header, location = nil, "us-east-1/default"
+			}
+			if got := g.callBedrock(t, resp).Header.Values("Anthropic-Workspace-Id"); !slices.Equal(got, header) {
+				t.Errorf("Anthropic-Workspace-Id = %q, want %q", got, header)
+			}
+			if got := resp.ResourceData.(*platform.ProviderData).Location; got != location {
+				t.Errorf("location = %q, want %q", got, location)
+			}
+		})
+	}
+}
+
+// Such a project can add no header of its own: the request is never sent.
+func TestAControlCharacterInsideABedrockProjectFailsTheRequest(t *testing.T) {
+	for _, project := range []string{"proj_a\r\nX-Injected: 1", "proj\n_a", "proj_a\x00b", "proj_\x7fa"} {
+		isolateEnv(t)
+		awsCredentials(t)
+		g := newGateway(t)
+
+		resp := configure(t, bedrockBlock(map[string]string{"workspace_id": project}))
+
+		data, ok := resp.ResourceData.(*platform.ProviderData)
+		if !ok {
+			t.Fatalf("%q: %v", project, errorSummaries(resp))
+		}
+		_, err := data.Client.Beta.Bedrock.Agents.List(context.Background(), anthropic.BetaBedrockAgentListParams{})
+		if err == nil || !strings.Contains(err.Error(), "invalid header field value") || len(g.requests) != 0 {
+			t.Errorf("%q: error = %v, requests = %d", project, err, len(g.requests))
+		}
+	}
+}
+
+// What a block without a written, known project does is unchanged, and so is a workspace ID.
+func TestOtherBlocksReadWorkspaceIDAsBefore(t *testing.T) {
+	isolateEnv(t)
+	awsCredentials(t)
+	newGateway(t)
+	padded := " " + testWorkspace + "\n"
+	onAWS := map[string]string{"platform": "aws", "aws_region": "us-east-1", "aws_account_id": "unchecked", "workspace_id": padded, "api_key": "k"}
+	for name, block := range map[string]map[string]string{
+		"no project":                bedrockBlock(nil),
+		"a project not known yet":   bedrockBlock(map[string]string{"workspace_id": unknown}),
+		"blanks around a workspace": onAWS,
+		"blanks, on the Claude API": {"organization_id": "unchecked", "workspace_id": padded, "api_key": "k"},
+	} {
+		if diags := validate(block); diags.HasError() {
+			t.Errorf("validate, %s: %v", name, diags)
+		}
+	}
+	if data, ok := configure(t, bedrockBlock(nil)).ResourceData.(*platform.ProviderData); !ok || data.Location != "us-east-1/default" {
+		t.Errorf("no project: ProviderData = %+v", data)
+	}
+	aws := configure(t, onAWS)
+	if data, ok := aws.ResourceData.(*platform.ProviderData); !ok || data.WorkspaceID != testWorkspace {
+		t.Errorf("blanks around a workspace: %v", errorSummaries(aws))
+	}
+}
+
 // The client adds the token after it builds the request that its error carries.
 func TestABedrockSessionTokenIsHiddenInAnAPIError(t *testing.T) {
 	isolateEnv(t)

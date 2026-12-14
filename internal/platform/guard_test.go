@@ -463,6 +463,14 @@ func TestABedrockBlockWithNoProjectActsInTheDefaultOne(t *testing.T) {
 		"no project to default": {from: "", to: "default"},
 		"default to no project": {from: "default", to: ""},
 		"no project to another": {from: "", to: "proj_example", moved: true},
+		// A record from before blanks around a project were dropped.
+		"a trailing blank":       {from: "proj_example ", to: "proj_example"},
+		"a leading blank":        {from: " proj_example", to: "proj_example"},
+		"a leading tab":          {from: "\tproj_example", to: "proj_example"},
+		"a no-break space":       {from: "proj_example\u00a0", to: "proj_example"},
+		"only blanks":            {from: "   ", to: ""},
+		"only blanks to default": {from: "   ", to: "default"},
+		"blanks, then another":   {from: " proj_other ", to: "proj_example", moved: true},
 	} {
 		t.Run(name, func(t *testing.T) {
 			in := func(project string) *server {
@@ -481,6 +489,32 @@ func TestABedrockBlockWithNoProjectActsInTheDefaultOne(t *testing.T) {
 			}
 			failOn(t, read)
 			failOn(t, planned)
+		})
+	}
+}
+
+// The error leaves out the blanks that a record can hold around a project.
+func TestARefusalNamesTheRecordedBedrockProjectWithoutBlanks(t *testing.T) {
+	stamped := newServerAt(t, platform.Bedrock, "us-east-1/ proj_other ", "").create(bedrockType).Private
+	read := newServerAt(t, platform.Bedrock, "us-east-1/proj_example", "").readType(bedrockType, stamped).Diagnostics
+	refused(t, read, "Resource belongs to another location")
+	if want := "belongs to location us-east-1/proj_other, but"; !strings.Contains(read[0].Detail, want) {
+		t.Errorf("want %q in %q", want, read[0].Detail)
+	}
+}
+
+// Only a project was ever recorded with blanks around it.
+func TestOtherPlatformsCompareTheRecordedLocationAsWritten(t *testing.T) {
+	for name, tc := range map[string]struct {
+		platform platform.Platform
+		from, to string
+	}{
+		"aws":          {platform.AWS, "us-east-1 ", "us-east-1"},
+		"google_cloud": {platform.GoogleCloud, "my-project/ global", "my-project/global"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			stamped := newServerAt(t, tc.platform, tc.from, "wrkspc_01a").create(servedType).Private
+			refused(t, newServerAt(t, tc.platform, tc.to, "wrkspc_01a").read(stamped).Diagnostics, "Resource belongs to another location")
 		})
 	}
 }

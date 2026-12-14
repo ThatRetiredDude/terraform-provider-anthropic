@@ -175,6 +175,9 @@ func (p *AnthropicProvider) configurePlatform(ctx context.Context, data Anthropi
 			return
 		}
 		workspaceID = resolved
+	} else {
+		// As for a workspace, so that state records one location however the block writes it.
+		workspaceID = strings.TrimSpace(workspaceID)
 	}
 	settings := platform.Settings{
 		Platform:            data.configuredPlatform(),

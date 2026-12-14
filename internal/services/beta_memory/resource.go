@@ -14,6 +14,7 @@ import (
 	"github.com/anthropics/terraform-provider-anthropic/internal/customfield"
 	"github.com/anthropics/terraform-provider-anthropic/internal/importpath"
 	"github.com/anthropics/terraform-provider-anthropic/internal/logging"
+	"github.com/anthropics/terraform-provider-anthropic/internal/plancheck"
 	"github.com/anthropics/terraform-provider-anthropic/internal/providerdata"
 	type_helpers "github.com/anthropics/terraform-provider-anthropic/internal/types"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -269,4 +270,5 @@ func (r *BetaMemoryResource) ModifyPlan(ctx context.Context, req resource.Modify
 		return
 	}
 	type_helpers.ReplanVolatile(ctx, req, resp, "content_sha256", "content_size_bytes", "memory_version_id", "updated_at")
+	plancheck.MemoryPrecondition(ctx, req, resp)
 }
