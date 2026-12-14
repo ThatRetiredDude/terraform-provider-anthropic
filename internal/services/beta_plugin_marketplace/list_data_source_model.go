@@ -39,10 +39,10 @@ func (m *BetaPluginMarketplacesDataSourceModel) toListParams(_ context.Context) 
 		params.OrganizationID = param.NewOpt(m.OrganizationID.ValueString())
 	}
 	if !m.OwnerType.IsNull() {
-		params.OwnerType = anthropic.BetaOrganizationPluginMarketplaceListParamsOwnerType(m.OwnerType.ValueString())
+		params.OwnerType = anthropic.BetaPluginOwnerType(m.OwnerType.ValueString())
 	}
 	if !m.Source.IsNull() {
-		params.Source = anthropic.BetaOrganizationPluginMarketplaceListParamsSource(m.Source.ValueString())
+		params.Source = anthropic.BetaPluginMarketplaceSource(m.Source.ValueString())
 	}
 
 	return
@@ -53,7 +53,7 @@ type BetaPluginMarketplacesItemsDataSourceModel struct {
 	CreatedAt                     timetypes.RFC3339                                                    `tfsdk:"created_at" json:"created_at,computed" format:"date-time"`
 	DefaultInstallationPreference types.String                                                         `tfsdk:"default_installation_preference" json:"default_installation_preference,computed"`
 	LastSyncEndedAt               timetypes.RFC3339                                                    `tfsdk:"last_sync_ended_at" json:"last_sync_ended_at,computed" format:"date-time"`
-	LastSyncReadSha               types.String                                                         `tfsdk:"last_sync_read_sha" json:"last_sync_read_sha,computed"`
+	LastSyncReadSHA               types.String                                                         `tfsdk:"last_sync_read_sha" json:"last_sync_read_sha,computed"`
 	Name                          types.String                                                         `tfsdk:"name" json:"name,computed"`
 	Owner                         customfield.NestedObject[BetaPluginMarketplacesOwnerDataSourceModel] `tfsdk:"owner" json:"owner,computed"`
 	Source                        types.String                                                         `tfsdk:"source" json:"source,computed"`

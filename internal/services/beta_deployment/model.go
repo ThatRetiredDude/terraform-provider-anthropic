@@ -190,7 +190,7 @@ type BetaDeploymentResourcesGitHubRepositoryCheckoutModelBranch struct {
 }
 
 type BetaDeploymentResourcesGitHubRepositoryCheckoutModelCommit struct {
-	Sha types.String `tfsdk:"sha" json:"sha,optional"`
+	SHA types.String `tfsdk:"sha" json:"sha,optional"`
 }
 
 type BetaDeploymentResourcesModelFile struct {
