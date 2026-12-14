@@ -33,7 +33,7 @@ resource "anthropic_beta_bedrock_agent" "example_beta_bedrock_agent" {
 
 ### Required
 
-- `execution_identity` (Attributes) The IAM role, in your account, that a session of this agent can take when its create-session request names no role (see the text of `execution_identity` on create session), as an object: `{"type": "aws_role", "role_arn": "<role ARN>"}`. This field is required: if a create-agent request names no role, or an empty one, Amazon Bedrock refuses it with a 400 error. The role cannot be set, changed or removed after the agent is created: a different role needs a new agent. This field does not limit the roles of the agent's sessions: a create-session request can name another role. It is not the execution role of the session's sandbox. Only a caller that signs in as an IAM role can send a role, so only such a caller can create an agent.
+- `execution_identity` (Attributes) The IAM role, in your account, that a session of this agent can take when its create-session request names no role (see the text of `execution_identity` on create session), as an object: `{"type": "aws_role", "role_arn": "<role ARN>"}`. This field is required: if a create-agent request names no role, or an empty one, Amazon Bedrock refuses it with a 400 error. This field does not limit the roles of the agent's sessions: a create-session request can name another role. It is not the execution role of the session's sandbox. Only a caller that signs in as an IAM role can send a role, so only such a caller can create an agent.
 Cannot be updated in place: changing it replaces (destroys and re-creates) the resource. (see [below for nested schema](#nestedatt--execution_identity))
 - `model` (Attributes) Model identifier. Amazon Bedrock takes an inference profile ID, such as `us.anthropic.claude-sonnet-5-5`. The prefix of the ID, such as `us.`, `eu.` or `global.`, decides where the model runs. Amazon Bedrock refuses these with a 400 error: a Claude model name (`claude-sonnet-5-5`), an ID with no geography prefix (`anthropic.claude-sonnet-5-5`) and an inference profile ARN. Send the inference profile ID as a string, or as `id` in an object. (see [below for nested schema](#nestedatt--model))
 - `name` (String) Human-readable name for the agent.
@@ -48,7 +48,7 @@ Cannot be updated in place: changing it replaces (destroys and re-creates) the r
 - `multiagent` (Attributes) Multiagent orchestration configuration. Amazon Bedrock supports only the `coordinator` type: a request with any other type fails with a 400 error. (see [below for nested schema](#nestedatt--multiagent))
 - `skills` (Attributes List) Folders of skills available to the agent. Maximum 20. Null is treated as an empty array. (see [below for nested schema](#nestedatt--skills))
 - `system` (String) System prompt for the agent.
-- `tools` (Attributes List) Tool configurations available to the agent. Maximum 128. Null is treated as an empty array. `web_fetch` and `web_search` are not supported on Amazon Bedrock: a `configs` entry that names either fails with a 400 error. (see [below for nested schema](#nestedatt--tools))
+- `tools` (Attributes List) Tool configurations available to the agent. Maximum 256. Null is treated as an empty array. `web_fetch` and `web_search` are not supported on Amazon Bedrock: a `configs` entry that names either fails with a 400 error. (see [below for nested schema](#nestedatt--tools))
 
 ### Read-Only
 

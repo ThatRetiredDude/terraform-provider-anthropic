@@ -35,7 +35,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseNonNullStateForUnknown()},
 			},
 			"execution_identity": schema.SingleNestedAttribute{
-				Description: "The IAM role, in your account, that a session of this agent can take when its create-session request names no role (see the text of `execution_identity` on create session), as an object: `{\"type\": \"aws_role\", \"role_arn\": \"<role ARN>\"}`. This field is required: if a create-agent request names no role, or an empty one, Amazon Bedrock refuses it with a 400 error. The role cannot be set, changed or removed after the agent is created: a different role needs a new agent. This field does not limit the roles of the agent's sessions: a create-session request can name another role. It is not the execution role of the session's sandbox. Only a caller that signs in as an IAM role can send a role, so only such a caller can create an agent.\nCannot be updated in place: changing it replaces (destroys and re-creates) the resource.",
+				Description: "The IAM role, in your account, that a session of this agent can take when its create-session request names no role (see the text of `execution_identity` on create session), as an object: `{\"type\": \"aws_role\", \"role_arn\": \"<role ARN>\"}`. This field is required: if a create-agent request names no role, or an empty one, Amazon Bedrock refuses it with a 400 error. This field does not limit the roles of the agent's sessions: a create-session request can name another role. It is not the execution role of the session's sandbox. Only a caller that signs in as an IAM role can send a role, so only such a caller can create an agent.\nCannot be updated in place: changing it replaces (destroys and re-creates) the resource.",
 				Required:    true,
 				Attributes: map[string]schema.Attribute{
 					"aws_role": schema.SingleNestedAttribute{
@@ -251,7 +251,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				},
 			},
 			"tools": schema.ListNestedAttribute{
-				Description: "Tool configurations available to the agent. Maximum 128. Null is treated as an empty array. `web_fetch` and `web_search` are not supported on Amazon Bedrock: a `configs` entry that names either fails with a 400 error.",
+				Description: "Tool configurations available to the agent. Maximum 256. Null is treated as an empty array. `web_fetch` and `web_search` are not supported on Amazon Bedrock: a `configs` entry that names either fails with a 400 error.",
 				Optional:    true,
 				CustomType:  customfield.NewNestedObjectListType[BetaBedrockAgentToolsModel](ctx),
 				NestedObject: schema.NestedAttributeObject{
