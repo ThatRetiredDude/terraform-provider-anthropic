@@ -13,6 +13,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
+  NODE_OPTIONS: --tls-cipher-list=TLS_AES_256_GCM_SHA384:TLS_CHACHA20_POLY1305_SHA256:TLS_AES_128_GCM_SHA256:HIGH:!kDHE:!aNULL:!PSK:!SRP:!CAMELLIA
   GOPRIVATE: github.com/anthropics/anthropic-sdk-go/v2,github.com/anthropics/*
 
 jobs:
@@ -22,6 +23,8 @@ jobs:
     permissions:
       contents: read
     steps:
+      - uses: $/.github/actions/setup-tls
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 2
