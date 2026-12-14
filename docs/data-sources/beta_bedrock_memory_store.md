@@ -53,8 +53,19 @@ Read-Only:
 
 Read-Only:
 
+- `iam_user_actor` (Attributes) (see [below for nested schema](#nestedatt--created_by--iam_user_actor))
 - `person_actor` (Attributes) (see [below for nested schema](#nestedatt--created_by--person_actor))
 - `role_actor` (Attributes) (see [below for nested schema](#nestedatt--created_by--role_actor))
+- `root_user_actor` (Attributes) (see [below for nested schema](#nestedatt--created_by--root_user_actor))
+
+<a id="nestedatt--created_by--iam_user_actor"></a>
+### Nested Schema for `created_by.iam_user_actor`
+
+Read-Only:
+
+- `arn` (String) The IAM user's ARN at the time of the request. Renaming the user changes its ARN and not its ID.
+- `iam_user_id` (String) The IAM user's unique ID.
+
 
 <a id="nestedatt--created_by--person_actor"></a>
 ### Nested Schema for `created_by.person_actor`
@@ -72,3 +83,11 @@ Read-Only:
 
 - `arn` (String) The IAM role's ARN.
 - `role_id` (String) The IAM role's unique ID.
+
+
+<a id="nestedatt--created_by--root_user_actor"></a>
+### Nested Schema for `created_by.root_user_actor`
+
+Read-Only:
+
+- `arn` (String) The root user's ARN.

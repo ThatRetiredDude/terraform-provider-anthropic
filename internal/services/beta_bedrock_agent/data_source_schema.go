@@ -89,7 +89,11 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 						Computed: true,
 						Validators: []validator.Object{
 							objectvalidator.AlsoRequires(path.MatchRelative().AtName("issuer"), path.MatchRelative().AtName("subject")),
-							objectvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("role_actor")),
+							objectvalidator.ExactlyOneOf(
+								path.MatchRelative().AtParent().AtName("role_actor"),
+								path.MatchRelative().AtParent().AtName("iam_user_actor"),
+								path.MatchRelative().AtParent().AtName("root_user_actor"),
+							),
 						},
 						CustomType: customfield.NewNestedObjectType[BetaBedrockAgentCreatedByDataSourceModelPersonActor](ctx),
 						Attributes: map[string]schema.Attribute{
@@ -116,6 +120,36 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 							},
 							"role_id": schema.StringAttribute{
 								Description: "The IAM role's unique ID.",
+								Computed:    true,
+							},
+						},
+					},
+					"iam_user_actor": schema.SingleNestedAttribute{
+						Computed: true,
+						Validators: []validator.Object{
+							objectvalidator.AlsoRequires(path.MatchRelative().AtName("arn"), path.MatchRelative().AtName("iam_user_id")),
+						},
+						CustomType: customfield.NewNestedObjectType[BetaBedrockAgentCreatedByDataSourceModelIAMUserActor](ctx),
+						Attributes: map[string]schema.Attribute{
+							"arn": schema.StringAttribute{
+								Description: "The IAM user's ARN at the time of the request. Renaming the user changes its ARN and not its ID.",
+								Computed:    true,
+							},
+							"iam_user_id": schema.StringAttribute{
+								Description: "The IAM user's unique ID.",
+								Computed:    true,
+							},
+						},
+					},
+					"root_user_actor": schema.SingleNestedAttribute{
+						Computed: true,
+						Validators: []validator.Object{
+							objectvalidator.AlsoRequires(path.MatchRelative().AtName("arn")),
+						},
+						CustomType: customfield.NewNestedObjectType[BetaBedrockAgentCreatedByDataSourceModelRootUserActor](ctx),
+						Attributes: map[string]schema.Attribute{
+							"arn": schema.StringAttribute{
+								Description: "The root user's ARN.",
 								Computed:    true,
 							},
 						},
