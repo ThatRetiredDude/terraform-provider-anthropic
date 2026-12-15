@@ -10,6 +10,7 @@ import (
 	"log"
 
 	"github.com/anthropics/terraform-provider-anthropic/internal"
+	"github.com/anthropics/terraform-provider-anthropic/internal/logging"
 	"github.com/hashicorp/terraform-plugin-framework/providerserver"
 )
 
@@ -22,6 +23,10 @@ func main() {
 
 	flag.BoolVar(&debug, "debug", false, "set to true to run the provider with support for debuggers like delve")
 	flag.Parse()
+
+	if err := logging.CapFrameworkLevel(); err != nil {
+		log.Fatal(err.Error())
+	}
 
 	opts := providerserver.ServeOpts{
 		Address: "registry.terraform.io/anthropics/anthropic",
