@@ -1,3 +1,0 @@
-fix: fail the plan on spend limit and bundle target values that go wrong at apply
-
-`anthropic_beta_spend_limit` now fails the plan on an `amount` that isn't a whole number of at most 19 digits, and on a `period` that isn't in lower case. `anthropic_beta_claude_tag_bundle_target` fails it on a `type` that isn't in lower case. The API refuses all of these values. A change of `period` or `type` replaces the resource, so the apply used to delete the old object and then fail to create the new one. An `amount` with leading zeros still works, and now gets a warning. While the configuration holds a refused value, `terraform destroy` stops too, even for a resource that was never created: correct the value or add `-refresh=false`.

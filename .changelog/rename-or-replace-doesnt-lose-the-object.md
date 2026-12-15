@@ -1,3 +1,0 @@
-fix: don't lose the object when a resource is renamed or replaced
-
-Renaming one of these resources without a `moved` block, or replacing it under `create_before_destroy`, could delete the object while the apply reported success: `anthropic_beta_spend_limit`, `anthropic_workspace_service_account`, `anthropic_federation_rule_workspace`, `anthropic_beta_claude_tag_bundle_target` and `anthropic_beta_claude_tag_slack_channel`. The object now exists when the apply ends. Under `create_before_destroy` it is the same object. After a rename it can be a new object with a new ID, so use a `moved` block to keep the old one.
