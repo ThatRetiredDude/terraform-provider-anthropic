@@ -15,6 +15,7 @@ import (
 	"github.com/anthropics/terraform-provider-anthropic/internal/importpath"
 	"github.com/anthropics/terraform-provider-anthropic/internal/logging"
 	"github.com/anthropics/terraform-provider-anthropic/internal/providerdata"
+	"github.com/anthropics/terraform-provider-anthropic/internal/takeover"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/tidwall/gjson"
@@ -59,6 +60,8 @@ func (r *FederationRuleWorkspaceResource) Create(ctx context.Context, req resour
 		resp.Diagnostics.AddError("failed to serialize http request", logging.ErrorDetail(err, nil))
 		return
 	}
+	place := r.lockLink(data)
+	defer place.Unlock()
 	var bytes []byte
 	_, err = r.client.Organization.Federation.Rules.Workspaces.Add(
 		ctx,
@@ -78,6 +81,7 @@ func (r *FederationRuleWorkspaceResource) Create(ctx context.Context, req resour
 	}
 	apijson.ResolveUnknowns(ctx, &data)
 	data.ID = data.WorkspaceID
+	resp.Diagnostics.Append(place.Created(ctx, data.ID.ValueString(), resp.Private)...)
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -143,6 +147,7 @@ func (r *FederationRuleWorkspaceResource) Read(ctx context.Context, req resource
 	}
 	apijson.ResolveUnknowns(ctx, &data)
 	data.ID = data.WorkspaceID
+	r.lockLink(data).Refreshed(data.ID.ValueString())
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -153,6 +158,12 @@ func (r *FederationRuleWorkspaceResource) Delete(ctx context.Context, req resour
 	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
 
 	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	place := r.lockLink(data)
+	defer place.Unlock()
+	if place.Taken(ctx, data.WorkspaceID.ValueString(), req.Private) {
 		return
 	}
 
@@ -197,4 +208,8 @@ func (r *FederationRuleWorkspaceResource) ImportState(ctx context.Context, req r
 
 func (r *FederationRuleWorkspaceResource) ModifyPlan(_ context.Context, _ resource.ModifyPlanRequest, _ *resource.ModifyPlanResponse) {
 
+}
+
+func (r *FederationRuleWorkspaceResource) lockLink(data *FederationRuleWorkspaceModel) *takeover.Place {
+	return takeover.Lock(r.client, "federation_rule_workspace", data.FederationRuleID.ValueString(), data.WorkspaceID.ValueString())
 }

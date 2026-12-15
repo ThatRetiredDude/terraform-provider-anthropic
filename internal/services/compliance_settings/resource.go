@@ -161,13 +161,13 @@ func (r *ComplianceSettingsResource) ModifyPlan(ctx context.Context, req resourc
 	if req.State.Raw.IsNull() {
 		resp.Diagnostics.AddWarning(
 			"Resource Destruction Considerations",
-			"Destroying this resource removes it from the Terraform state but does not change it in the API. To turn the Compliance API off, apply `state = \"disabled\"` before you remove the resource.",
+			"Destroying this resource removes it from the Terraform state but does not change it in the API. To turn the Compliance API off, apply `state = { disabled = {} }` before you remove the resource.",
 		)
 	}
 	if req.Plan.Raw.IsNull() {
 		resp.Diagnostics.AddWarning(
 			"Resource Destruction Considerations",
-			"Destroying this resource removes it from the Terraform state but does not change it in the API. To turn the Compliance API off, apply `state = \"disabled\"` before you remove the resource.",
+			"Destroying this resource removes it from the Terraform state but does not change it in the API. To turn the Compliance API off, apply `state = { disabled = {} }` before you remove the resource.",
 		)
 	}
 }

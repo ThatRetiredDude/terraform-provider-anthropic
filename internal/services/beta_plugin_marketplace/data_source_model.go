@@ -24,7 +24,7 @@ type BetaPluginMarketplaceDataSourceModel struct {
 	CreatedAt                     timetypes.RFC3339                                                   `tfsdk:"created_at" json:"created_at,computed" format:"date-time"`
 	DefaultInstallationPreference types.String                                                        `tfsdk:"default_installation_preference" json:"default_installation_preference,computed"`
 	LastSyncEndedAt               timetypes.RFC3339                                                   `tfsdk:"last_sync_ended_at" json:"last_sync_ended_at,computed" format:"date-time"`
-	LastSyncReadSha               types.String                                                        `tfsdk:"last_sync_read_sha" json:"last_sync_read_sha,computed"`
+	LastSyncReadSHA               types.String                                                        `tfsdk:"last_sync_read_sha" json:"last_sync_read_sha,computed"`
 	Name                          types.String                                                        `tfsdk:"name" json:"name,computed"`
 	Source                        types.String                                                        `tfsdk:"source" json:"source,computed"`
 	SyncStatus                    types.String                                                        `tfsdk:"sync_status" json:"sync_status,computed"`

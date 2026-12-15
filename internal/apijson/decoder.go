@@ -1253,11 +1253,6 @@ func (d *decoderBuilder) newStructTypeDecoder(t reflect.Type) decoderFunc {
 
 				if dest.IsValid() {
 					decodeNode := itemNode
-					// A discriminator-only union arrives as {"<key>": <value>};
-					// decode the value from that key.
-					if explicit && dfs[i].tag.discriminatorOnly != "" {
-						decodeNode = itemNode.Get(EscapeSJSONKey(dfs[i].tag.discriminatorOnly))
-					}
 					if explicit && dfs[i].tag.bareConstant != "" && itemNode.Type == gjson.String {
 						decodeNode = gjson.Parse("[" + itemNode.Raw + "]")
 					}

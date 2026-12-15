@@ -16,6 +16,7 @@ import (
 	"github.com/anthropics/terraform-provider-anthropic/internal/importpath"
 	"github.com/anthropics/terraform-provider-anthropic/internal/logging"
 	"github.com/anthropics/terraform-provider-anthropic/internal/providerdata"
+	"github.com/anthropics/terraform-provider-anthropic/internal/takeover"
 	type_helpers "github.com/anthropics/terraform-provider-anthropic/internal/types"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -67,6 +68,8 @@ func (r *BetaClaudeTagSlackChannelResource) Create(ctx context.Context, req reso
 		resp.Diagnostics.AddError("failed to serialize http request", logging.ErrorDetail(err, nil))
 		return
 	}
+	place := r.lockChannel(data.Slack)
+	defer place.Unlock()
 	var bytes []byte
 	_, err = r.client.Beta.Organization.ClaudeTag.SlackChannels.New(
 		ctx,
@@ -91,6 +94,7 @@ func (r *BetaClaudeTagSlackChannelResource) Create(ctx context.Context, req reso
 		resp.Diagnostics.Append(apierror.Explain(apierror.ErrNoID, nil)...)
 		return
 	}
+	resp.Diagnostics.Append(place.Created(ctx, data.ID.ValueString(), resp.Private)...)
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -198,6 +202,7 @@ func (r *BetaClaudeTagSlackChannelResource) Read(ctx context.Context, req resour
 	apijson.ResolveUnknowns(ctx, &data)
 	// State from before the attribute existed holds null: record the default.
 	data.DeletionProtection = types.BoolValue(deletionprotection.IsProtected(data.DeletionProtection))
+	r.lockChannel(data.Slack).Refreshed(data.ID.ValueString())
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -213,6 +218,12 @@ func (r *BetaClaudeTagSlackChannelResource) Delete(ctx context.Context, req reso
 
 	if deletionprotection.IsProtected(data.DeletionProtection) {
 		resp.Diagnostics.AddError(protection.Summary(), protection.DeleteRefused())
+		return
+	}
+
+	place := r.lockChannel(data.Slack)
+	defer place.Unlock()
+	if place.Taken(ctx, data.ID.ValueString(), req.Private) {
 		return
 	}
 
@@ -287,4 +298,12 @@ func (r *BetaClaudeTagSlackChannelResource) ModifyPlan(ctx context.Context, req 
 		return
 	}
 	type_helpers.ReplanVolatile(ctx, req, resp, "updated_at", "sources")
+}
+
+func (r *BetaClaudeTagSlackChannelResource) lockChannel(slack *BetaClaudeTagSlackChannelSlackModel) *takeover.Place {
+	var id types.String
+	if slack != nil {
+		id = slack.ChannelID
+	}
+	return takeover.Lock(r.client, "claude_tag_slack_channel", id.ValueString())
 }

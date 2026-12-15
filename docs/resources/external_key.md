@@ -54,8 +54,7 @@ Cannot be updated in place: changing it replaces (destroys and re-creates) the r
 
 ### Read-Only
 
-- `attachment` (String) Whether any workspace uses this config to encrypt its data — counting live and archived workspaces (an archived workspace's data remains encrypted under the config), excluding deleted ones. Only an attached config is used by the encryption path; an `unattached` config is inert and can be deleted.
-Available values: "attached", "unattached".
+- `attachment` (Attributes) Whether any workspace uses this config to encrypt its data — counting live and archived workspaces (an archived workspace's data remains encrypted under the config), excluding deleted ones. Only an attached config is used by the encryption path; an `unattached` config is inert and can be deleted. (see [below for nested schema](#nestedatt--attachment))
 - `created_at` (String)
 - `id` (String) Identifier of the external key config: a tagged ID prefixed `ekey_`, or, on Claude Platform on AWS, an AWS KMS key's ARN.
 - `updated_at` (String)
@@ -95,6 +94,23 @@ Optional:
 Optional:
 
 - `key_name` (String) Full resource name of the Cloud KMS key.
+
+
+
+<a id="nestedatt--attachment"></a>
+### Nested Schema for `attachment`
+
+Read-Only:
+
+- `attached` (Attributes) (see [below for nested schema](#nestedatt--attachment--attached))
+- `unattached` (Attributes) (see [below for nested schema](#nestedatt--attachment--unattached))
+
+<a id="nestedatt--attachment--attached"></a>
+### Nested Schema for `attachment.attached`
+
+
+<a id="nestedatt--attachment--unattached"></a>
+### Nested Schema for `attachment.unattached`
 
 ## Import
 

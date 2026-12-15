@@ -64,11 +64,26 @@ type BetaVaultCredentialsAuthDataSourceModelMCPOAuth struct {
 }
 
 type BetaVaultCredentialsAuthMCPOAuthRefreshDataSourceModel struct {
-	ClientID          types.String          `tfsdk:"client_id" json:"client_id,computed"`
-	TokenEndpoint     customfield.URLString `tfsdk:"token_endpoint" json:"token_endpoint,computed,sensitive"`
-	TokenEndpointAuth types.String          `tfsdk:"token_endpoint_auth" json:"token_endpoint_auth,computed,discriminator_only"`
-	Resource          types.String          `tfsdk:"resource" json:"resource,computed"`
-	Scope             types.String          `tfsdk:"scope" json:"scope,computed"`
+	ClientID          types.String                                                                                      `tfsdk:"client_id" json:"client_id,computed"`
+	TokenEndpoint     customfield.URLString                                                                             `tfsdk:"token_endpoint" json:"token_endpoint,computed,sensitive"`
+	TokenEndpointAuth customfield.NestedObject[BetaVaultCredentialsAuthMCPOAuthRefreshTokenEndpointAuthDataSourceModel] `tfsdk:"token_endpoint_auth" json:"token_endpoint_auth,computed"`
+	Resource          types.String                                                                                      `tfsdk:"resource" json:"resource,computed"`
+	Scope             types.String                                                                                      `tfsdk:"scope" json:"scope,computed"`
+}
+
+type BetaVaultCredentialsAuthMCPOAuthRefreshTokenEndpointAuthDataSourceModel struct {
+	None              *BetaVaultCredentialsAuthMCPOAuthRefreshTokenEndpointAuthDataSourceModelNone              `tfsdk:"none" json:"none,computed"`
+	ClientSecretBasic *BetaVaultCredentialsAuthMCPOAuthRefreshTokenEndpointAuthDataSourceModelClientSecretBasic `tfsdk:"client_secret_basic" json:"client_secret_basic,computed"`
+	ClientSecretPost  *BetaVaultCredentialsAuthMCPOAuthRefreshTokenEndpointAuthDataSourceModelClientSecretPost  `tfsdk:"client_secret_post" json:"client_secret_post,computed"`
+}
+
+type BetaVaultCredentialsAuthMCPOAuthRefreshTokenEndpointAuthDataSourceModelNone struct {
+}
+
+type BetaVaultCredentialsAuthMCPOAuthRefreshTokenEndpointAuthDataSourceModelClientSecretBasic struct {
+}
+
+type BetaVaultCredentialsAuthMCPOAuthRefreshTokenEndpointAuthDataSourceModelClientSecretPost struct {
 }
 
 type BetaVaultCredentialsAuthDataSourceModelStaticBearer struct {
@@ -160,6 +175,74 @@ func (u BetaVaultCredentialsAuthDataSourceModel) MarshalJSONWithState(_ any, sta
 		return apijson.MarshalVariant(u.StaticBearer, prior, "StaticBearer", update, "type", "static_bearer")
 	case u.EnvironmentVariable != nil:
 		return apijson.MarshalVariant(u.EnvironmentVariable, prior, "EnvironmentVariable", update, "type", "environment_variable")
+	}
+	// No arm set: emit nothing so the parent omits the field rather
+	// than sending an explicit null.
+	return nil, nil
+}
+
+func (u *BetaVaultCredentialsAuthMCPOAuthRefreshTokenEndpointAuthDataSourceModel) UnmarshalJSON(raw []byte) error {
+	if u == nil {
+		return nil
+	}
+
+	// Route the flat wire object into the one variant named by its
+	// discriminator. The matched arm is kept (decoded over) so fields
+	// the response omits survive; every other arm is cleared.
+	switch gjson.GetBytes(raw, "type").String() {
+	case "none":
+		u.ClientSecretBasic = nil
+		u.ClientSecretPost = nil
+		if u.None == nil {
+			u.None = new(BetaVaultCredentialsAuthMCPOAuthRefreshTokenEndpointAuthDataSourceModelNone)
+		}
+		return apijson.Unmarshal(raw, u.None)
+	case "client_secret_basic":
+		u.None = nil
+		u.ClientSecretPost = nil
+		if u.ClientSecretBasic == nil {
+			u.ClientSecretBasic = new(BetaVaultCredentialsAuthMCPOAuthRefreshTokenEndpointAuthDataSourceModelClientSecretBasic)
+		}
+		return apijson.Unmarshal(raw, u.ClientSecretBasic)
+	case "client_secret_post":
+		u.None = nil
+		u.ClientSecretBasic = nil
+		if u.ClientSecretPost == nil {
+			u.ClientSecretPost = new(BetaVaultCredentialsAuthMCPOAuthRefreshTokenEndpointAuthDataSourceModelClientSecretPost)
+		}
+		return apijson.Unmarshal(raw, u.ClientSecretPost)
+	default:
+		u.None = nil
+		u.ClientSecretBasic = nil
+		u.ClientSecretPost = nil
+	}
+	return nil
+}
+
+func (u *BetaVaultCredentialsAuthMCPOAuthRefreshTokenEndpointAuthDataSourceModel) UnmarshalComputedJSON(raw []byte) error {
+	if u == nil {
+		return nil
+	}
+	switch {
+	case u.None != nil:
+		return apijson.UnmarshalComputed(raw, u.None)
+	case u.ClientSecretBasic != nil:
+		return apijson.UnmarshalComputed(raw, u.ClientSecretBasic)
+	case u.ClientSecretPost != nil:
+		return apijson.UnmarshalComputed(raw, u.ClientSecretPost)
+	}
+	return u.UnmarshalJSON(raw)
+}
+
+func (u BetaVaultCredentialsAuthMCPOAuthRefreshTokenEndpointAuthDataSourceModel) MarshalJSONWithState(_ any, state any) ([]byte, error) {
+	prior, update := apijson.UnionPrior[BetaVaultCredentialsAuthMCPOAuthRefreshTokenEndpointAuthDataSourceModel](state)
+	switch {
+	case u.None != nil:
+		return apijson.MarshalVariant(u.None, prior, "None", update, "type", "none")
+	case u.ClientSecretBasic != nil:
+		return apijson.MarshalVariant(u.ClientSecretBasic, prior, "ClientSecretBasic", update, "type", "client_secret_basic")
+	case u.ClientSecretPost != nil:
+		return apijson.MarshalVariant(u.ClientSecretPost, prior, "ClientSecretPost", update, "type", "client_secret_post")
 	}
 	// No arm set: emit nothing so the parent omits the field rather
 	// than sending an explicit null.

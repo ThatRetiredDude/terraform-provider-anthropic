@@ -19,7 +19,7 @@ import (
 // resource got past is not why it failed.
 type lastAnswer struct {
 	mu sync.Mutex
-	// status is 0 when the latest request got no response.
+	// status is 0 when the latest request got no response, or none was sent.
 	status            int
 	organizationLevel bool
 	// unnamed says that status is a 404 without the anthropic-organization-id header.
@@ -30,6 +30,7 @@ type lastAnswer struct {
 // an organization that may not use them. A real "not found" has the
 // anthropic-organization-id header, so a 404 without it is such a refusal.
 var refusesWith404 = map[string]bool{
+	"anthropic_beta_external_storage":     true,
 	"anthropic_beta_organization_webhook": true,
 	"anthropic_service_account":           true,
 	"anthropic_workspace_service_account": true,
@@ -37,6 +38,9 @@ var refusesWith404 = map[string]bool{
 	federationRule:                        true,
 	ruleWorkspace:                         true,
 }
+
+// NeedAnOrgAdminProfile names the organization-level types that refuse an API key.
+const NeedAnOrgAdminProfile = "Service accounts, federation, and changes to telemetry destinations need a profile with the `org:admin` scope: `ant auth login --scope org:admin`, or a federation profile in CI."
 
 type lastAnswerKey struct{}
 
@@ -58,6 +62,14 @@ func (l *lastAnswer) get(typeName string) (status int, organizationLevel bool) {
 		return http.StatusForbidden, l.organizationLevel
 	}
 	return l.status, l.organizationLevel
+}
+
+// forget makes way for a new try, which may send nothing and must not be judged
+// by the answer to the try before it.
+func (l *lastAnswer) forget() {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.status, l.organizationLevel, l.unnamed = 0, false, false
 }
 
 // NoteAnswers wraps the client's transport to tell a waiting guard how the API
@@ -107,7 +119,10 @@ func (d *ProviderData) watchRefusals(ctx context.Context, typeName string, diags
 	before := len(*diags)
 	return ctx, func() {
 		status, organizationLevel := last.get(typeName)
-		if status != http.StatusUnauthorized && status != http.StatusForbidden {
+		// A key that isn't scoped to a workspace gets a 400 for naming none, before
+		// the API reads the rest of the request.
+		namedNoWorkspace := status == http.StatusBadRequest && d.NoWorkspaceKey && !d.WorkspaceFromBlock && !organizationLevel
+		if status != http.StatusUnauthorized && status != http.StatusForbidden && !namedNoWorkspace {
 			return
 		}
 		for i := before; i < len(*diags); i++ {
@@ -125,14 +140,25 @@ func (d *ProviderData) watchRefusals(ctx context.Context, typeName string, diags
 	}
 }
 
-// refusalHint names the credential, and says what most types need instead when
-// it acts at the wrong level for the request. It stops there: which credential
-// the API accepts for which type changes over time.
+// refusalHint names the credential, and says what to use instead when it acts at
+// the wrong level for the request, or is a key that some organization-level types
+// refuse. It says little about single types: which credential the API accepts for
+// which type changes over time.
 func (d *ProviderData) refusalHint(typeName string, organizationLevel bool) string {
 	hint := fmt.Sprintf("This run authenticates with %s.", d.Credential)
 	switch {
+	case d.WorkspaceFromBlock:
+		// It acts at both levels.
+	case d.NoWorkspaceKey && !organizationLevel && !takesOrganizationToken[strings.TrimSuffix(typeName, "s")]:
+		// A type that takes an organization token refuses every API key, and so does
+		// the data source that lists it, so workspace_id does not help there.
+		hint += " To manage workspace-level resources with it, set workspace_id in the provider block."
 	case d.OrganizationScoped && !organizationLevel:
 		hint += fmt.Sprintf(" It is an organization-level credential, and %s is workspace-level. Most workspace-level resources need an API key or `ant auth login` profile for their workspace. The resource's documentation lists any exceptions.", typeName)
+	case d.NoWorkspaceKey && organizationLevel:
+		hint += " The role of its user or service account limits what it can change. " + NeedAnOrgAdminProfile
+	case d.AdminAPIKey && organizationLevel:
+		hint += " " + NeedAnOrgAdminProfile
 	case !d.OrganizationScoped && organizationLevel:
 		hint += fmt.Sprintf(" %s is organization-level, and most such resources need an organization-level credential, such as an `ant auth login --scope org:admin` profile.", typeName)
 	}

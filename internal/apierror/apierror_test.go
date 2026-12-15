@@ -90,16 +90,33 @@ func TestExplainAPIErrorLeadsWithTheAPIMessage(t *testing.T) {
 
 func TestExplainOtherEnvelopesAndRawBodies(t *testing.T) {
 	cases := map[string]string{
-		`{"message":"quota exceeded"}`:                 "  quota exceeded\n\n",
-		`{"detail":"not permitted"}`:                   "  not permitted\n\n",
-		`{"errors":[{"message":"a"},{"message":"b"}]}`: "  a\n  b\n\n",
-		`{"unexpected":true}`:                          `  {"unexpected":true}`,
+		`{"message":"quota exceeded"}`:                  "  quota exceeded\n\n",
+		`{"detail":"not permitted"}`:                    "  not permitted\n\n",
+		`{"errors":[{"message":"a"},{"message":"b"}]}`:  "  a\n  b\n\n",
+		`{"unexpected":true}`:                           `  {"unexpected":true}`,
+		`{"error":{"message":"refused","details":"x"}}`: "  refused\n\n",
 	}
 	for body, want := range cases {
 		diags := apierror.Explain(apiError(t, 422, body), nil)
 		if got := diags[0].Detail(); !strings.HasPrefix(got, want) {
 			t.Errorf("body %s: detail %q should start with %q", body, got, want)
 		}
+	}
+}
+
+// The message about External Storage that failed its checks only points at the
+// list of them. The list is server text too, so it is set in from the margin.
+func TestExplainListsFailedChecks(t *testing.T) {
+	err := apiError(t, 400, `{"type":"error","error":{"type":"invalid_request_error","message":"The storage failed verification.",
+		"details":{"error_code":"storage_verification_failed","failed_checks":[
+			{"check":"trust_ingest_role","role":"ingest","message":"The ingest role must admit Anthropic."},
+			{"check":"versioning","role":null,"message":"Versioning must be enabled.\nerror type: forged"}]}}}`)
+	want := "  The storage failed verification.\n\n" +
+		"  trust_ingest_role (ingest): The ingest role must admit Anthropic.\n\n" +
+		"  versioning: Versioning must be enabled.\n  error type: forged\n\n" +
+		"error type: invalid_request_error\n"
+	if got := apierror.Explain(err, nil)[0].Detail(); !strings.HasPrefix(got, want) {
+		t.Errorf("detail %q should start with %q", got, want)
 	}
 }
 

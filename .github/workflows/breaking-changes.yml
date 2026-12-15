@@ -13,16 +13,19 @@ concurrency:
   cancel-in-progress: true
 
 env:
+  NODE_OPTIONS: --tls-cipher-list=TLS_AES_256_GCM_SHA384:TLS_CHACHA20_POLY1305_SHA256:TLS_AES_128_GCM_SHA256:HIGH:!kDHE:!aNULL:!PSK:!SRP:!CAMELLIA
   GOPRIVATE: github.com/anthropics/anthropic-sdk-go/v2,github.com/anthropics/*
 
 jobs:
   breaking-changes:
-    runs-on: 'ubuntu-latest'
+    runs-on: ${{ github.repository == 'anthropics/terraform-provider-anthropic' && 'ubuntu-latest' || 'ubuntu-latest-16-core' }}
     if: github.event_name == 'pull_request'
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - uses: $/.github/actions/setup-tls
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 2
           persist-credentials: false
@@ -44,7 +47,7 @@ jobs:
       - name: Bootstrap
         run: ./scripts/bootstrap
 
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ steps.base.outputs.sha }}
           path: .base
@@ -66,10 +69,7 @@ jobs:
             echo "::warning::Could not link the Go SDK at ${BASE_REF}, so the base builds with the Go SDK version in go.mod"
           fi
 
-      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
-        with:
-          terraform_version: 1.15.6
-          terraform_wrapper: false
+      - uses: ./.github/actions/setup-terraform
 
       - name: Check for breaking changes
         run: |

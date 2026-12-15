@@ -231,7 +231,8 @@ func urlToken(u string, maxColumns int) string {
 // parseBody extracts the human-readable message and machine-readable type from
 // an error body, trying the common envelopes ({"error":{"type","message"}},
 // {"message"}, {"errors":[{"message"}]}, {"detail"}); an unrecognised body is
-// quoted as-is (bounded).
+// quoted as-is (bounded). The checks that External Storage failed follow the
+// message, which only points at them.
 func parseBody(raw string) (message, errType string) {
 	raw = strings.TrimSpace(raw)
 	if raw == "" {
@@ -241,6 +242,8 @@ func parseBody(raw string) (message, errType string) {
 		Error *struct {
 			Type    string `json:"type"`
 			Message string `json:"message"`
+			// Decoded apart, so that details of another shape cost nothing else.
+			Details json.RawMessage `json:"details"`
 		} `json:"error"`
 		Message string `json:"message"`
 		Detail  string `json:"detail"`
@@ -251,7 +254,23 @@ func parseBody(raw string) (message, errType string) {
 	if json.Unmarshal([]byte(raw), &body) == nil {
 		switch {
 		case body.Error != nil && body.Error.Message != "":
-			return body.Error.Message, body.Error.Type
+			message = body.Error.Message
+			var details struct {
+				FailedChecks []struct {
+					Check   string `json:"check"`
+					Role    string `json:"role"`
+					Message string `json:"message"`
+				} `json:"failed_checks"`
+			}
+			_ = json.Unmarshal(body.Error.Details, &details)
+			for _, failed := range details.FailedChecks {
+				name := failed.Check
+				if failed.Role != "" {
+					name += " (" + failed.Role + ")"
+				}
+				message += "\n\n" + name + ": " + failed.Message
+			}
+			return message, body.Error.Type
 		case body.Message != "":
 			return body.Message, ""
 		case body.Detail != "":

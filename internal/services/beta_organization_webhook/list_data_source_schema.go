@@ -89,6 +89,7 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 						"url": schema.StringAttribute{
 							Description: "The HTTPS URL that deliveries are sent to.",
 							Computed:    true,
+							Sensitive:   true,
 						},
 					},
 				},

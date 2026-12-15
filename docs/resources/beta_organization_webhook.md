@@ -35,7 +35,7 @@ resource "anthropic_beta_organization_webhook" "example_beta_organization_webhoo
 ### Required
 
 - `enabled_events` (Set of String) The event types to deliver to the endpoint. Must list at least one.
-- `url` (String) The HTTPS URL that deliveries are sent to.
+- `url` (String, Sensitive) The HTTPS URL that deliveries are sent to.
 
 ### Optional
 

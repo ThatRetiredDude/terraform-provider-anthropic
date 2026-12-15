@@ -29,6 +29,12 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 				CustomType:  customfield.NewListType[types.String](ctx),
 				ElementType: types.StringType,
 			},
+			"user_profile_ids": schema.ListAttribute{
+				Description: "Only the Workspaces with one of these user profiles (`uprof_...`) attached. At most 10 IDs. `before_id` isn't accepted with this filter; page forward with `after_id`.\nAn empty list matches nothing.",
+				Optional:    true,
+				CustomType:  customfield.NewListType[types.String](ctx),
+				ElementType: types.StringType,
+			},
 			"include_archived": schema.BoolAttribute{
 				Description: "Whether to include Workspaces that have been archived in the response",
 				Computed:    true,

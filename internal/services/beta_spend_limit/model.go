@@ -12,15 +12,16 @@ import (
 )
 
 type BetaSpendLimitModel struct {
-	ID        types.String                   `tfsdk:"id" json:"id,computed"`
-	Amount    types.String                   `tfsdk:"amount" json:"amount,required"`
-	Scope     *BetaSpendLimitScopeModel      `tfsdk:"scope" json:"scope,required"`
-	Period    types.String                   `tfsdk:"period" json:"period,computed_optional"`
-	Betas     customfield.List[types.String] `tfsdk:"betas" header:"anthropic-beta,optional"`
-	CreatedAt timetypes.RFC3339              `tfsdk:"created_at" json:"created_at,computed" format:"date-time"`
-	Currency  types.String                   `tfsdk:"currency" json:"currency,computed"`
-	IsEnabled types.Bool                     `tfsdk:"is_enabled" json:"is_enabled,computed"`
-	UpdatedAt timetypes.RFC3339              `tfsdk:"updated_at" json:"updated_at,computed" format:"date-time"`
+	ID        types.String                                           `tfsdk:"id" json:"id,computed"`
+	Amount    types.String                                           `tfsdk:"amount" json:"amount,required"`
+	Scope     *BetaSpendLimitScopeModel                              `tfsdk:"scope" json:"scope,required"`
+	Period    types.String                                           `tfsdk:"period" json:"period,computed_optional"`
+	Betas     customfield.List[types.String]                         `tfsdk:"betas" header:"anthropic-beta,optional"`
+	CreatedAt timetypes.RFC3339                                      `tfsdk:"created_at" json:"created_at,computed" format:"date-time"`
+	Currency  types.String                                           `tfsdk:"currency" json:"currency,computed"`
+	IsEnabled types.Bool                                             `tfsdk:"is_enabled" json:"is_enabled,computed"`
+	UpdatedAt timetypes.RFC3339                                      `tfsdk:"updated_at" json:"updated_at,computed" format:"date-time"`
+	AutoRaise customfield.NestedObject[BetaSpendLimitAutoRaiseModel] `tfsdk:"auto_raise" json:"auto_raise,computed"`
 }
 
 func (m BetaSpendLimitModel) MarshalJSON() (data []byte, err error) {
@@ -46,6 +47,24 @@ type BetaSpendLimitScopeModelOrganization struct {
 
 type BetaSpendLimitScopeModelWorkspace struct {
 	WorkspaceID types.String `tfsdk:"workspace_id" json:"workspace_id,optional"`
+}
+
+type BetaSpendLimitAutoRaiseModel struct {
+	ExpiresAt                   timetypes.RFC3339                                               `tfsdk:"expires_at" json:"expires_at,computed" format:"date-time"`
+	RevertsTo                   customfield.NestedObject[BetaSpendLimitAutoRaiseRevertsToModel] `tfsdk:"reverts_to" json:"reverts_to,computed"`
+	SpendLimitIncreaseRequestID types.String                                                    `tfsdk:"spend_limit_increase_request_id" json:"spend_limit_increase_request_id,computed"`
+}
+
+type BetaSpendLimitAutoRaiseRevertsToModel struct {
+	Amount    *BetaSpendLimitAutoRaiseRevertsToModelAmount    `tfsdk:"amount" json:"amount,computed"`
+	Inherited *BetaSpendLimitAutoRaiseRevertsToModelInherited `tfsdk:"inherited" json:"inherited,computed"`
+}
+
+type BetaSpendLimitAutoRaiseRevertsToModelAmount struct {
+	Amount types.String `tfsdk:"amount" json:"amount,computed"`
+}
+
+type BetaSpendLimitAutoRaiseRevertsToModelInherited struct {
 }
 
 func (u *BetaSpendLimitScopeModel) UnmarshalJSON(raw []byte) error {
@@ -110,6 +129,60 @@ func (u BetaSpendLimitScopeModel) MarshalJSONWithState(_ any, state any) ([]byte
 		return apijson.MarshalVariant(u.Organization, prior, "Organization", update, "type", "organization")
 	case u.Workspace != nil:
 		return apijson.MarshalVariant(u.Workspace, prior, "Workspace", update, "type", "workspace")
+	}
+	// No arm set: emit nothing so the parent omits the field rather
+	// than sending an explicit null.
+	return nil, nil
+}
+
+func (u *BetaSpendLimitAutoRaiseRevertsToModel) UnmarshalJSON(raw []byte) error {
+	if u == nil {
+		return nil
+	}
+
+	// Route the flat wire object into the one variant named by its
+	// discriminator. The matched arm is kept (decoded over) so fields
+	// the response omits survive; every other arm is cleared.
+	switch gjson.GetBytes(raw, "type").String() {
+	case "amount":
+		u.Inherited = nil
+		if u.Amount == nil {
+			u.Amount = new(BetaSpendLimitAutoRaiseRevertsToModelAmount)
+		}
+		return apijson.Unmarshal(raw, u.Amount)
+	case "inherited":
+		u.Amount = nil
+		if u.Inherited == nil {
+			u.Inherited = new(BetaSpendLimitAutoRaiseRevertsToModelInherited)
+		}
+		return apijson.Unmarshal(raw, u.Inherited)
+	default:
+		u.Amount = nil
+		u.Inherited = nil
+	}
+	return nil
+}
+
+func (u *BetaSpendLimitAutoRaiseRevertsToModel) UnmarshalComputedJSON(raw []byte) error {
+	if u == nil {
+		return nil
+	}
+	switch {
+	case u.Amount != nil:
+		return apijson.UnmarshalComputed(raw, u.Amount)
+	case u.Inherited != nil:
+		return apijson.UnmarshalComputed(raw, u.Inherited)
+	}
+	return u.UnmarshalJSON(raw)
+}
+
+func (u BetaSpendLimitAutoRaiseRevertsToModel) MarshalJSONWithState(_ any, state any) ([]byte, error) {
+	prior, update := apijson.UnionPrior[BetaSpendLimitAutoRaiseRevertsToModel](state)
+	switch {
+	case u.Amount != nil:
+		return apijson.MarshalVariant(u.Amount, prior, "Amount", update, "type", "amount")
+	case u.Inherited != nil:
+		return apijson.MarshalVariant(u.Inherited, prior, "Inherited", update, "type", "inherited")
 	}
 	// No arm set: emit nothing so the parent omits the field rather
 	// than sending an explicit null.

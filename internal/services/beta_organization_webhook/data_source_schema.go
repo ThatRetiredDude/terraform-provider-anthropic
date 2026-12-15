@@ -67,6 +67,7 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 			"url": schema.StringAttribute{
 				Description: "The HTTPS URL that deliveries are sent to.",
 				Computed:    true,
+				Sensitive:   true,
 			},
 			"enabled_events": schema.SetAttribute{
 				Description: "The event types delivered to the endpoint.",

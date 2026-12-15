@@ -52,8 +52,9 @@ var sleep = func(ctx context.Context, d time.Duration) error {
 
 // retryLag runs operation and, on a lagging type, repeats it after each pause
 // while stale is true of the latest HTTP status. It keeps the last try's
-// diagnostics and returns its status. Repeating is safe: the refused request
-// changed nothing, and the requests before it are idempotent.
+// diagnostics and returns its status, which is 0 if that try sent nothing.
+// Repeating is safe: the refused request changed nothing, and the requests
+// before it are idempotent.
 func retryLag(ctx context.Context, typeName string, diags *diag.Diagnostics, operation func(context.Context), stale func(status int) bool) int {
 	ctx, last := watchAnswers(ctx)
 	before := len(*diags)
@@ -68,6 +69,7 @@ func retryLag(ctx context.Context, typeName string, diags *diag.Diagnostics, ope
 			return status
 		}
 		*diags = (*diags)[:before]
+		last.forget()
 	}
 }
 

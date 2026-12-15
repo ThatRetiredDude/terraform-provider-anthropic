@@ -51,8 +51,8 @@ func (m FederationRuleModel) MarshalJSONForUpdate(state FederationRuleModel) (da
 // sendsWorkspaceID reports whether an update can carry the planned workspace_id.
 // The API takes it as the rule's only workspace: the update fails on a rule
 // enabled for several, and disables the workspace of a rule enabled for one. That
-// one has to be the planned workspace or the one the configuration named before,
-// because any other is not this attribute's to disable.
+// one has to be the planned workspace or the one in state, because any other is
+// not this attribute's to disable.
 func (m FederationRuleModel) sendsWorkspaceID(state FederationRuleModel) bool {
 	switch enabled := customfield.Strings(state.WorkspaceIDs); len(enabled) {
 	case 0:
@@ -64,13 +64,35 @@ func (m FederationRuleModel) sendsWorkspaceID(state FederationRuleModel) bool {
 	}
 }
 
+// enabledWorkspaces are the workspaces the rule is enabled for, by the API's
+// answer that filled m. An older rule lists none, and names its only workspace in
+// its own workspace_id.
+func (m FederationRuleModel) enabledWorkspaces(answer []byte) []string {
+	enabled := customfield.Strings(m.WorkspaceIDs)
+	if own := gjson.GetBytes(answer, "workspace_id").String(); len(enabled) == 0 && own != "" {
+		return []string{own}
+	}
+	return enabled
+}
+
 // refreshedWorkspaceID is the workspace_id a refresh records: the one in state
 // for as long as the rule is enabled for it. After that it is null, so that the
-// plan shows the workspace someone took off the rule outside Terraform. An older
-// rule can list no workspaces at all, which says nothing either way.
+// plan shows the workspace someone took off the rule outside Terraform, and an
+// update of something else does not enable it again.
 func refreshedWorkspaceID(current types.String, enabled []string) types.String {
-	if len(enabled) == 0 || slices.Contains(enabled, current.ValueString()) {
+	if slices.Contains(enabled, current.ValueString()) {
 		return current
+	}
+	return types.StringNull()
+}
+
+// importedWorkspaceID is the workspace_id an import records: the rule's only
+// workspace. The configuration has to name that one, so the first plan after the
+// import has nothing to add. With several, nothing says which one it names, and a
+// rule that applies to all workspaces needs none.
+func importedWorkspaceID(appliesToAll bool, enabled []string) types.String {
+	if len(enabled) == 1 && !appliesToAll {
+		return types.StringValue(enabled[0])
 	}
 	return types.StringNull()
 }

@@ -48,7 +48,7 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 				},
 			},
 			"betas": schema.ListAttribute{
-				Description: "Values to send in the `anthropic-beta` header, in addition to `ce-plugins-2026-09-01` (always sent) and the provider's `betas`.",
+				Description: "Values to send in the `anthropic-beta` header, in addition to the provider's `betas`.",
 				Optional:    true,
 				CustomType:  customfield.NewListType[types.String](ctx),
 				ElementType: types.StringType,

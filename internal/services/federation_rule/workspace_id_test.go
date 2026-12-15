@@ -39,7 +39,7 @@ func TestRefreshedWorkspaceID(t *testing.T) {
 		{"the only one enabled", types.StringValue("a"), []string{"a"}, types.StringValue("a")},
 		{"first of several", types.StringValue("a"), []string{"a", "b"}, types.StringValue("a")},
 		{"last of several", types.StringValue("a"), []string{"b", "c", "a"}, types.StringValue("a")},
-		{"none listed", types.StringValue("a"), nil, types.StringValue("a")},
+		{"taken off, none left", types.StringValue("a"), nil, null},
 		{"taken off, one left", types.StringValue("a"), []string{"b"}, null},
 		{"taken off, several left", types.StringValue("a"), []string{"b", "c"}, null},
 	} {
@@ -55,7 +55,10 @@ const rulePath = "/v1/organizations/federation_rules/fdrl_1"
 
 // fakeRule stands in for one rule and the workspaces it is enabled for.
 type fakeRule struct {
-	enabled []string
+	enabled      []string
+	appliesToAll bool
+	// legacy is the only workspace of an older rule, which lists none.
+	legacy string
 	// writes are the requests that change the rule. An update is followed by the
 	// workspace_id of its body, as JSON, when it has one.
 	writes []string
@@ -110,18 +113,21 @@ func (f *fakeRule) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 // body is the rule as the API returns it. Its own workspace_id follows the
-// first workspace in the list, whichever one the configuration names.
+// first workspace in the list, whichever one the configuration names. It is all
+// an older rule has.
 func (f *fakeRule) body() []byte {
 	rule := map[string]any{
 		"type": "federation_rule", "id": "fdrl_1", "name": "deploys", "issuer_id": "fdis_1", "issuer_name": "issuer",
 		"match":       map[string]any{"subject_prefix": "repo:acme/deploys"},
 		"target":      map[string]any{"type": "service_account", "service_account_id": "svac_1"},
 		"oauth_scope": "workspace:developer", "token_lifetime_seconds": 3600,
-		"applies_to_all_workspaces": false, "workspace_id": nil, "workspace_ids": append([]string{}, f.enabled...),
+		"applies_to_all_workspaces": f.appliesToAll, "workspace_id": nil, "workspace_ids": append([]string{}, f.enabled...),
 		"created_at": "2026-11-06T00:00:00Z", "updated_at": "2026-11-06T00:00:00Z",
 	}
 	if len(f.enabled) > 0 {
 		rule["workspace_id"] = f.enabled[0]
+	} else if f.legacy != "" {
+		rule["workspace_id"] = f.legacy
 	}
 	raw, _ := json.Marshal(rule)
 	return raw
@@ -177,22 +183,54 @@ func check(t *testing.T, state tfsdk.State, workspaceID string, enabled []string
 	}
 }
 
+func TestImportRecordsARulesOnlyWorkspace(t *testing.T) {
+	for _, tc := range []struct {
+		name         string
+		enabled      []string
+		legacy       string
+		appliesToAll bool
+		want         string
+	}{
+		{"one", []string{"a"}, "", false, "a"},
+		{"several", []string{"a", "b"}, "", false, ""},
+		{"none", nil, "", false, ""},
+		{"older rule", nil, "a", false, "a"},
+		{"applies to all", nil, "", true, ""},
+		{"applies to all, one enabled", []string{"a"}, "", true, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			api := &fakeRule{enabled: tc.enabled, legacy: tc.legacy, appliesToAll: tc.appliesToAll}
+
+			resp := &resource.ImportStateResponse{State: stateOf(t, nil)}
+			api.resource(t).ImportState(context.Background(), resource.ImportStateRequest{ID: "fdrl_1"}, resp)
+			if resp.Diagnostics.HasError() {
+				t.Fatal(resp.Diagnostics)
+			}
+			check(t, resp.State, tc.want, tc.enabled)
+		})
+	}
+}
+
 func TestReadComparesWorkspaceIDWithTheEnabledWorkspaces(t *testing.T) {
 	for _, tc := range []struct {
 		name    string
 		state   string
 		enabled []string
+		legacy  string
 		want    string
 	}{
-		{"still enabled, listed second", "a", []string{"b", "a"}, "a"},
-		{"taken off, one left", "a", []string{"b"}, ""},
-		{"taken off, several left", "a", []string{"b", "c"}, ""},
-		{"not configured", "", []string{"a"}, ""},
+		{"still enabled, listed second", "a", []string{"b", "a"}, "", "a"},
+		{"taken off, one left", "a", []string{"b"}, "", ""},
+		{"taken off, several left", "a", []string{"b", "c"}, "", ""},
+		{"taken off, none left", "a", nil, "", ""},
+		{"older rule", "a", nil, "a", "a"},
+		{"older rule, for another workspace", "a", nil, "b", ""},
+		{"not configured", "", []string{"a"}, "", ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			api := &fakeRule{enabled: []string{"a"}}
 			prior := stateOf(t, api.model(t, tc.state))
-			api.enabled = tc.enabled
+			api.enabled, api.legacy = tc.enabled, tc.legacy
 
 			resp := &resource.ReadResponse{State: prior}
 			api.resource(t).Read(context.Background(), resource.ReadRequest{State: prior}, resp)
@@ -221,7 +259,9 @@ func TestUpdateChangesOnlyTheConfiguredWorkspace(t *testing.T) {
 		{"put back beside one", []string{"b"}, "", "a", []string{"enable a", "update"}, []string{"b", "a"}},
 		{"put back beside one, not refreshed", []string{"b"}, "a", "a", []string{"enable a", "update"}, []string{"b", "a"}},
 		{"put back beside several", []string{"b", "c"}, "", "a", []string{"enable a", "update"}, []string{"b", "c", "a"}},
-		{"named after an import", []string{"a"}, "", "a", []string{`update "a"`}, []string{"a"}},
+		{"put back, none left", nil, "", "a", []string{`update "a"`}, []string{"a"}},
+		{"not put back, none left", nil, "", "", []string{"update"}, nil},
+		{"first named, the only one enabled", []string{"a"}, "", "a", []string{`update "a"`}, []string{"a"}},
 		{"named after an import of several", []string{"a", "b"}, "", "b", []string{"enable b", "update"}, []string{"a", "b"}},
 		{"first named, enabled for another", []string{"a"}, "", "c", []string{"enable c", "update"}, []string{"a", "c"}},
 		{"no longer configured", []string{"a"}, "a", "", []string{"update null"}, []string{"a"}},
@@ -316,7 +356,7 @@ func TestGoingBackAfterARefusedUpdateDisablesTheNewWorkspace(t *testing.T) {
 		want    []string
 	}{
 		{"one of several", []string{"a", "b"}, "a", []string{"b", "a"}},
-		{"after an import", []string{"a"}, "", []string{"a"}},
+		{"not configured before", []string{"a"}, "", []string{"a"}},
 		{"the only one", []string{"a"}, "a", []string{"a"}},
 		{"already enabled before the move", []string{"a", "c"}, "a", []string{"c", "a"}},
 		{"already enabled, after an import", []string{"a", "c"}, "", []string{"a", "c"}},

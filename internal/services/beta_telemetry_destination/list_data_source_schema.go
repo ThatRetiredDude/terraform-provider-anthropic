@@ -63,18 +63,42 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 							CustomType:  customfield.NewNestedObjectType[BetaTelemetryDestinationsDeliveryHealthDataSourceModel](ctx),
 							Attributes: map[string]schema.Attribute{
 								"last_error": schema.StringAttribute{
-									Description: "A message that describes the most recent failed delivery to the destination, or `null` if no delivery has failed yet.\n\nExamples are `temporary DNS failure`, `TLS failure`, `timeout`, `connection failure`, `invalid address`, `HTTP error (status 503)`, and `redirect (status 301)`. The message is `invalid address` both for a hostname that doesn't exist and for an address that isn't publicly routable. It never contains the endpoint's response body, a header value, a network address, or TLS details.\n\n`last_error` and `last_error_at` always change together. A later successful delivery doesn't clear them. If `last_success_at` is later than `last_error_at`, a delivery has succeeded since this failure.\n\nSee the [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry#delivery-errors) to learn the likely cause of each error.",
-									Computed:    true,
+									Description:        "A message that describes the most recent failed delivery to the destination, or `null` if no delivery has failed yet.\n\nExamples are `temporary DNS failure`, `TLS failure`, `timeout`, `connection failure`, `invalid address`, `HTTP error (status 503)`, and `redirect (status 301)`. The message is `invalid address` both for a hostname that doesn't exist and for an address that isn't publicly routable. It never contains the endpoint's response body, a header value, a network address, or TLS details.\n\n`last_error` and `last_error_at` always change together. A later successful delivery doesn't clear them. If `last_success_at` is later than `last_error_at`, a delivery has succeeded since this failure.\n\nSee the [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#delivery-errors) to learn the likely cause of each error.",
+									Computed:           true,
+									DeprecationMessage: "Read `delivery_health.traces.last_error` instead.",
 								},
 								"last_error_at": schema.StringAttribute{
-									Description: "Time of the failure that `last_error` describes. Changes together with `last_error`. Null until a delivery first fails.",
-									Computed:    true,
-									CustomType:  timetypes.RFC3339Type{},
+									Description:        "Time of the failure that `last_error` describes. Changes together with `last_error`. Null until a delivery first fails.",
+									Computed:           true,
+									DeprecationMessage: "Read `delivery_health.traces.last_error_at` instead.",
+									CustomType:         timetypes.RFC3339Type{},
 								},
 								"last_success_at": schema.StringAttribute{
-									Description: "Time of the most recent successful delivery to the destination, or `null` if no delivery has succeeded yet.",
+									Description:        "Time of the most recent successful delivery to the destination, or `null` if no delivery has succeeded yet.",
+									Computed:           true,
+									DeprecationMessage: "Read `delivery_health.traces.last_success_at` instead.",
+									CustomType:         timetypes.RFC3339Type{},
+								},
+								"traces": schema.SingleNestedAttribute{
+									Description: "The most recent results of the deliveries of spans to this destination.",
 									Computed:    true,
-									CustomType:  timetypes.RFC3339Type{},
+									CustomType:  customfield.NewNestedObjectType[BetaTelemetryDestinationsDeliveryHealthTracesDataSourceModel](ctx),
+									Attributes: map[string]schema.Attribute{
+										"last_error": schema.StringAttribute{
+											Description: "A message that describes the most recent failed delivery to the destination, or `null` if no delivery has failed yet.\n\nExamples are `temporary DNS failure`, `TLS failure`, `timeout`, `connection failure`, `invalid address`, `HTTP error (status 503)`, and `redirect (status 301)`. The message is `invalid address` both for a hostname that doesn't exist and for an address that isn't publicly routable. It never contains the endpoint's response body, a header value, a network address, or TLS details.\n\n`last_error` and `last_error_at` always change together. A later successful delivery doesn't clear them. If `last_success_at` is later than `last_error_at`, a delivery has succeeded since this failure.\n\nSee the [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#delivery-errors) to learn the likely cause of each error.",
+											Computed:    true,
+										},
+										"last_error_at": schema.StringAttribute{
+											Description: "Time of the failure that `last_error` describes. Changes together with `last_error`. Null until a delivery first fails.",
+											Computed:    true,
+											CustomType:  timetypes.RFC3339Type{},
+										},
+										"last_success_at": schema.StringAttribute{
+											Description: "Time of the most recent successful delivery to the destination, or `null` if no delivery has succeeded yet.",
+											Computed:    true,
+											CustomType:  timetypes.RFC3339Type{},
+										},
+									},
 								},
 							},
 						},
@@ -112,16 +136,38 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 									},
 									CustomType: customfield.NewNestedObjectType[BetaTelemetryDestinationsStateDataSourceModelDisabled](ctx),
 									Attributes: map[string]schema.Attribute{
-										"reason": schema.StringAttribute{
-											Description: "Whether a caller or the API disabled the destination and, when the API did, why. Read-only.\nAvailable values: \"caller\", \"sustained_failure\", \"invalid_address\", \"redirect\".",
+										"reason": schema.SingleNestedAttribute{
+											Description: "Whether a caller or the API disabled the destination and, when the API did, why. Read-only.",
 											Computed:    true,
-											Validators: []validator.String{
-												stringvalidator.OneOfCaseInsensitive(
-													"caller",
-													"sustained_failure",
-													"invalid_address",
-													"redirect",
-												),
+											CustomType:  customfield.NewNestedObjectType[BetaTelemetryDestinationsStateDisabledReasonDataSourceModel](ctx),
+											Attributes: map[string]schema.Attribute{
+												"caller": schema.SingleNestedAttribute{
+													Computed: true,
+													Validators: []validator.Object{
+														objectvalidator.ExactlyOneOf(
+															path.MatchRelative().AtParent().AtName("sustained_failure"),
+															path.MatchRelative().AtParent().AtName("invalid_address"),
+															path.MatchRelative().AtParent().AtName("redirect"),
+														),
+													},
+													CustomType: customfield.NewNestedObjectType[BetaTelemetryDestinationsStateDisabledReasonDataSourceModelCaller](ctx),
+													Attributes: map[string]schema.Attribute{},
+												},
+												"sustained_failure": schema.SingleNestedAttribute{
+													Computed:   true,
+													CustomType: customfield.NewNestedObjectType[BetaTelemetryDestinationsStateDisabledReasonDataSourceModelSustainedFailure](ctx),
+													Attributes: map[string]schema.Attribute{},
+												},
+												"invalid_address": schema.SingleNestedAttribute{
+													Computed:   true,
+													CustomType: customfield.NewNestedObjectType[BetaTelemetryDestinationsStateDisabledReasonDataSourceModelInvalidAddress](ctx),
+													Attributes: map[string]schema.Attribute{},
+												},
+												"redirect": schema.SingleNestedAttribute{
+													Computed:   true,
+													CustomType: customfield.NewNestedObjectType[BetaTelemetryDestinationsStateDisabledReasonDataSourceModelRedirect](ctx),
+													Attributes: map[string]schema.Attribute{},
+												},
 											},
 										},
 									},
@@ -145,7 +191,7 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 									Computed:    true,
 								},
 								"endpoint_url": schema.StringAttribute{
-									Description: "The full URL that the API posts traces to, exactly as registered, or `null` if the destination doesn't have one.\n\nWhen it is `null`, the API posts traces to `endpoint_url` with `/v1/traces` appended.",
+									Description: "The full URL that the API posts traces to, exactly as registered, or `null` if the destination doesn't have one.\n\nWhen it is `null`, the API posts traces to the destination's `endpoint_url` with `/v1/traces` appended.",
 									Computed:    true,
 								},
 								"max_content_bytes": schema.Int64Attribute{
@@ -159,15 +205,29 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 							Computed:    true,
 							CustomType:  timetypes.RFC3339Type{},
 						},
-						"workspaces": schema.StringAttribute{
-							Description: "Which of the organization's workspaces the destination covers.\nAvailable values: \"all\", \"include\", \"exclude\".",
+						"workspaces": schema.SingleNestedAttribute{
+							Description: "Which of the organization's workspaces the destination covers.",
 							Computed:    true,
-							Validators: []validator.String{
-								stringvalidator.OneOfCaseInsensitive(
-									"all",
-									"include",
-									"exclude",
-								),
+							CustomType:  customfield.NewNestedObjectType[BetaTelemetryDestinationsWorkspacesDataSourceModel](ctx),
+							Attributes: map[string]schema.Attribute{
+								"all": schema.SingleNestedAttribute{
+									Computed: true,
+									Validators: []validator.Object{
+										objectvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("include"), path.MatchRelative().AtParent().AtName("exclude")),
+									},
+									CustomType: customfield.NewNestedObjectType[BetaTelemetryDestinationsWorkspacesDataSourceModelAll](ctx),
+									Attributes: map[string]schema.Attribute{},
+								},
+								"include": schema.SingleNestedAttribute{
+									Computed:   true,
+									CustomType: customfield.NewNestedObjectType[BetaTelemetryDestinationsWorkspacesDataSourceModelInclude](ctx),
+									Attributes: map[string]schema.Attribute{},
+								},
+								"exclude": schema.SingleNestedAttribute{
+									Computed:   true,
+									CustomType: customfield.NewNestedObjectType[BetaTelemetryDestinationsWorkspacesDataSourceModelExclude](ctx),
+									Attributes: map[string]schema.Attribute{},
+								},
 							},
 						},
 					},

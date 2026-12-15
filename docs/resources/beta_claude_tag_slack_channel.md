@@ -58,12 +58,59 @@ Optional:
 
 In Terraform, if you leave `enabled` out of the configuration or remove it, Terraform clears the stored value, so it is inherited. Claude is on when nothing sets `enabled`, so clearing a stored `false` can turn Claude on. To keep Claude off, set `enabled = false`.
 - `environment_id` (String) The environment Claude's sessions run in: the identifier of an active environment of the organization, starting with `env_`, or of a self-hosted runner pool of the organization that every member may use, starting with `ccpool_`. Null clears it.
-- `guest_policy` (String) What Claude does in a channel while a Slack guest is in it. Null clears it.
-Available values: "allow", "restrict", "channel_only".
+- `guest_policy` (Attributes) What Claude does in a channel while a Slack guest is in it. Null clears it. (see [below for nested schema](#nestedatt--settings--guest_policy))
 - `instructions` (String) Instructions for Claude, up to 8,192 characters after leading and trailing white space is trimmed. Null or blank text clears them.
 - `model` (String) The model Claude uses: the identifier of a model, or the name of a model line, that the organization is entitled to for Claude Tag. Null clears it.
-- `reply_mode` (String) How Claude takes part in the channel: `automatic`, `mention_only`, `always_awake` or `thread`. Only a channel takes one: an update of a workspace that sends a value is refused, and one that sends null changes nothing. Null never clears it: sent to a channel that stores none it changes nothing, and sent to a channel that stores one it is refused, because a stored reply mode can be changed but never cleared; a caller that wants Claude's default behavior sends `automatic`.
-Available values: "automatic", "mention_only", "always_awake", "thread".
+- `reply_mode` (Attributes) How Claude takes part in the channel: `automatic`, `mention_only`, `always_awake` or `thread`. Only a channel takes one: an update of a workspace that sends a value is refused, and one that sends null changes nothing. Null never clears it: sent to a channel that stores none it changes nothing, and sent to a channel that stores one it is refused, because a stored reply mode can be changed but never cleared; a caller that wants Claude's default behavior sends `automatic`. (see [below for nested schema](#nestedatt--settings--reply_mode))
+
+<a id="nestedatt--settings--guest_policy"></a>
+### Nested Schema for `settings.guest_policy`
+
+Optional:
+
+- `allow` (Attributes) (see [below for nested schema](#nestedatt--settings--guest_policy--allow))
+- `channel_only` (Attributes) (see [below for nested schema](#nestedatt--settings--guest_policy--channel_only))
+- `restrict` (Attributes) (see [below for nested schema](#nestedatt--settings--guest_policy--restrict))
+
+<a id="nestedatt--settings--guest_policy--allow"></a>
+### Nested Schema for `settings.guest_policy.allow`
+
+
+<a id="nestedatt--settings--guest_policy--channel_only"></a>
+### Nested Schema for `settings.guest_policy.channel_only`
+
+
+<a id="nestedatt--settings--guest_policy--restrict"></a>
+### Nested Schema for `settings.guest_policy.restrict`
+
+
+
+<a id="nestedatt--settings--reply_mode"></a>
+### Nested Schema for `settings.reply_mode`
+
+Optional:
+
+- `always_awake` (Attributes) (see [below for nested schema](#nestedatt--settings--reply_mode--always_awake))
+- `automatic` (Attributes) (see [below for nested schema](#nestedatt--settings--reply_mode--automatic))
+- `mention_only` (Attributes) (see [below for nested schema](#nestedatt--settings--reply_mode--mention_only))
+- `thread` (Attributes) (see [below for nested schema](#nestedatt--settings--reply_mode--thread))
+
+<a id="nestedatt--settings--reply_mode--always_awake"></a>
+### Nested Schema for `settings.reply_mode.always_awake`
+
+
+<a id="nestedatt--settings--reply_mode--automatic"></a>
+### Nested Schema for `settings.reply_mode.automatic`
+
+
+<a id="nestedatt--settings--reply_mode--mention_only"></a>
+### Nested Schema for `settings.reply_mode.mention_only`
+
+
+<a id="nestedatt--settings--reply_mode--thread"></a>
+### Nested Schema for `settings.reply_mode.thread`
+
+
 
 
 <a id="nestedatt--slack"></a>

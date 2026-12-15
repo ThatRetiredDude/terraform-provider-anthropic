@@ -6,7 +6,8 @@ package compliance_settings
 import (
 	"context"
 
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
+	"github.com/hashicorp/terraform-plugin-framework-validators/objectvalidator"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
@@ -16,13 +17,24 @@ var _ resource.ResourceWithConfigValidators = (*ComplianceSettingsResource)(nil)
 
 func ResourceSchema(ctx context.Context) schema.Schema {
 	return schema.Schema{
-		MarkdownDescription: "Whether the Compliance API is turned on for the organization.\n\nDestroying this resource removes it from the Terraform state but does not change it in the API. To turn the Compliance API off, apply `state = \"disabled\"` before you remove the resource.",
+		Version:             1,
+		MarkdownDescription: "Whether the Compliance API is turned on for the organization.\n\nDestroying this resource removes it from the Terraform state but does not change it in the API. To turn the Compliance API off, apply `state = { disabled = {} }` before you remove the resource.",
 		Attributes: map[string]schema.Attribute{
-			"state": schema.StringAttribute{
-				Description: "Desired state. Accepts the string shorthand \"enabled\" or \"disabled\" in place of the object form; the response always returns the canonical object form.\nAvailable values: \"enabled\", \"disabled\".",
+			"state": schema.SingleNestedAttribute{
+				Description: "Desired state.",
 				Required:    true,
-				Validators: []validator.String{
-					stringvalidator.OneOfCaseInsensitive("enabled", "disabled"),
+				Attributes: map[string]schema.Attribute{
+					"enabled": schema.SingleNestedAttribute{
+						Optional: true,
+						Validators: []validator.Object{
+							objectvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("disabled")),
+						},
+						Attributes: map[string]schema.Attribute{},
+					},
+					"disabled": schema.SingleNestedAttribute{
+						Optional:   true,
+						Attributes: map[string]schema.Attribute{},
+					},
 				},
 			},
 		},

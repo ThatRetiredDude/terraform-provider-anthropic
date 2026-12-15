@@ -1,0 +1,88 @@
+{
+  "version": 4,
+  "terraform_version": "1.14.8",
+  "serial": 1,
+  "lineage": "d6ca831f-f1d8-123d-ed80-d235a1b8ac16",
+  "outputs": {},
+  "resources": [
+    {
+      "mode": "managed",
+      "type": "anthropic_beta_claude_tag_slack_channel",
+      "name": "test",
+      "provider": "provider[\"registry.terraform.io/anthropics/anthropic\"]",
+      "instances": [
+        {
+          "schema_version": 0,
+          "attributes": {
+            "betas": null,
+            "created_at": "2026-12-03T18:04:05.123456Z",
+            "deletion_protection": false,
+            "id": "slch_01Stub0000000000000001",
+            "settings": {
+              "enabled": true,
+              "environment_id": null,
+              "guest_policy": "restrict",
+              "instructions": "Keep replies short.",
+              "model": null,
+              "reply_mode": "mention_only"
+            },
+            "slack": {
+              "channel_id": "C0456EFGH",
+              "workspace_id": "T0123ABCD"
+            },
+            "sources": {
+              "enabled": {
+                "default": null,
+                "slack_channel": {
+                  "slack_channel_id": "slch_01Stub0000000000000001"
+                },
+                "slack_default": null,
+                "slack_grid_channel": null,
+                "slack_parent_channel": null,
+                "slack_workspace": null
+              },
+              "environment_id": null,
+              "guest_policy": {
+                "default": null,
+                "slack_channel": {
+                  "slack_channel_id": "slch_01Stub0000000000000001"
+                },
+                "slack_default": null,
+                "slack_grid_channel": null,
+                "slack_parent_channel": null,
+                "slack_workspace": null
+              },
+              "instructions": [
+                {
+                  "default": null,
+                  "slack_channel": {
+                    "slack_channel_id": "slch_01Stub0000000000000001"
+                  },
+                  "slack_default": null,
+                  "slack_grid_channel": null,
+                  "slack_parent_channel": null,
+                  "slack_workspace": null
+                }
+              ],
+              "model": null,
+              "reply_mode": {
+                "default": null,
+                "slack_channel": {
+                  "slack_channel_id": "slch_01Stub0000000000000001"
+                },
+                "slack_default": null,
+                "slack_grid_channel": null,
+                "slack_parent_channel": null,
+                "slack_workspace": null
+              }
+            },
+            "updated_at": "2026-12-03T18:04:05.123456Z"
+          },
+          "sensitive_attributes": [],
+          "identity_schema_version": 0
+        }
+      ]
+    }
+  ],
+  "check_results": null
+}

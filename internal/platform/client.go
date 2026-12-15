@@ -24,7 +24,7 @@ const (
 )
 
 // endpointEnvironment are each platform's endpoint override in the SDKs and the
-// CLI. The provider block says where a run acts, and the plan reports that, so a
+// CLI. The provider block says where a run acts, and the log reports that, so a
 // run stops rather than follow one or quietly ignore it.
 var endpointEnvironment = map[Platform][]string{
 	AWS:         {"ANTHROPIC_AWS_BASE_URL"},

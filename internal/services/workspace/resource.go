@@ -14,6 +14,7 @@ import (
 	"github.com/anthropics/terraform-provider-anthropic/internal/deletionprotection"
 	"github.com/anthropics/terraform-provider-anthropic/internal/importpath"
 	"github.com/anthropics/terraform-provider-anthropic/internal/logging"
+	"github.com/anthropics/terraform-provider-anthropic/internal/plancheck"
 	"github.com/anthropics/terraform-provider-anthropic/internal/platform"
 	"github.com/anthropics/terraform-provider-anthropic/internal/providerdata"
 	type_helpers "github.com/anthropics/terraform-provider-anthropic/internal/types"
@@ -267,4 +268,8 @@ func (r *WorkspaceResource) ImportState(ctx context.Context, req resource.Import
 func (r *WorkspaceResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
 	protection.CheckPlan(ctx, req, resp)
 	type_helpers.UseStateForUnknownNested(ctx, req, resp, type_helpers.NestedPlan{})
+	if deletionprotection.NothingElseChanged(resp.Plan.Raw, req.State.Raw) {
+		return
+	}
+	plancheck.NullValues(ctx, req, resp, "tags")
 }

@@ -60,7 +60,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 								PlanModifiers: []planmodifier.String{customfield.KeepNormalizedString[customfield.URLNormalizer](), stringplanmodifier.RequiresReplace()},
 							},
 							"expires_at": schema.StringAttribute{
-								Description: "When `access_token_wo` expires, in RFC 3339.\n\nMust be in the future.",
+								Description: "When `access_token_wo` expires, in RFC 3339.\n\nMust be in the future.\n\nWhen you change `access_token_wo`, set `expires_at` to the new token's expiry too, or the new token keeps the old expiry.",
 								Computed:    true,
 								Optional:    true,
 								CustomType:  timetypes.RFC3339Type{},

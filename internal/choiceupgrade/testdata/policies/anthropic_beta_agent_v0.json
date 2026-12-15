@@ -1,0 +1,234 @@
+{
+  "version": 4,
+  "terraform_version": "1.14.8",
+  "serial": 1,
+  "lineage": "4a09bf63-b026-82bc-a6bf-85246019f97b",
+  "outputs": {},
+  "resources": [
+    {
+      "mode": "managed",
+      "type": "anthropic_beta_agent",
+      "name": "test",
+      "provider": "provider[\"registry.terraform.io/anthropics/anthropic\"]",
+      "instances": [
+        {
+          "schema_version": 0,
+          "attributes": {
+            "archived_at": null,
+            "betas": null,
+            "created_at": "2026-01-01T00:00:00.123456Z",
+            "deletion_protection": false,
+            "description": null,
+            "execution_identity": {
+              "aws_role": null,
+              "service_account": {}
+            },
+            "id": "agent_stub0001",
+            "mcp_servers": [
+              {
+                "url": {
+                  "name": "docs",
+                  "url": "https://example-server.modelcontextprotocol.io/sse"
+                }
+              }
+            ],
+            "metadata": {
+              "permission_policy": "always_ask"
+            },
+            "model": {
+              "effort": null,
+              "id": "claude-sonnet-5",
+              "inference_geo": null,
+              "speed": "standard"
+            },
+            "multiagent": null,
+            "name": "upgrade-fixture",
+            "skills": null,
+            "system": null,
+            "tools": [
+              {
+                "agent_toolset_20260401": {
+                  "configs": [
+                    {
+                      "bash": {
+                        "enabled": true,
+                        "permission_policy": "always_ask"
+                      },
+                      "edit": null,
+                      "glob": null,
+                      "grep": null,
+                      "read": null,
+                      "web_fetch": null,
+                      "web_search": null,
+                      "write": null
+                    },
+                    {
+                      "bash": null,
+                      "edit": {
+                        "enabled": true,
+                        "permission_policy": "auto"
+                      },
+                      "glob": null,
+                      "grep": null,
+                      "read": null,
+                      "web_fetch": null,
+                      "web_search": null,
+                      "write": null
+                    },
+                    {
+                      "bash": null,
+                      "edit": null,
+                      "glob": null,
+                      "grep": null,
+                      "read": {
+                        "enabled": true,
+                        "permission_policy": "always_allow"
+                      },
+                      "web_fetch": null,
+                      "web_search": null,
+                      "write": null
+                    },
+                    {
+                      "bash": null,
+                      "edit": null,
+                      "glob": null,
+                      "grep": null,
+                      "read": null,
+                      "web_fetch": null,
+                      "web_search": null,
+                      "write": {
+                        "enabled": true,
+                        "permission_policy": "always_ask"
+                      }
+                    },
+                    {
+                      "bash": null,
+                      "edit": null,
+                      "glob": {
+                        "enabled": true,
+                        "permission_policy": "auto"
+                      },
+                      "grep": null,
+                      "read": null,
+                      "web_fetch": null,
+                      "web_search": null,
+                      "write": null
+                    },
+                    {
+                      "bash": null,
+                      "edit": null,
+                      "glob": null,
+                      "grep": {
+                        "enabled": true,
+                        "permission_policy": "always_allow"
+                      },
+                      "read": null,
+                      "web_fetch": null,
+                      "web_search": null,
+                      "write": null
+                    },
+                    {
+                      "bash": null,
+                      "edit": null,
+                      "glob": null,
+                      "grep": null,
+                      "read": null,
+                      "web_fetch": {
+                        "allowed_domains": [
+                          "docs.anthropic.com"
+                        ],
+                        "blocked_domains": null,
+                        "enabled": true,
+                        "max_content_tokens": null,
+                        "permission_policy": "always_ask",
+                        "url_sources": null
+                      },
+                      "web_search": null,
+                      "write": null
+                    },
+                    {
+                      "bash": null,
+                      "edit": null,
+                      "glob": null,
+                      "grep": null,
+                      "read": null,
+                      "web_fetch": null,
+                      "web_search": {
+                        "allowed_domains": null,
+                        "blocked_domains": null,
+                        "enabled": false,
+                        "permission_policy": "auto",
+                        "user_location": null
+                      },
+                      "write": null
+                    }
+                  ],
+                  "default_config": {
+                    "enabled": true,
+                    "permission_policy": "always_allow"
+                  }
+                },
+                "custom": null,
+                "mcp_toolset": null
+              },
+              {
+                "agent_toolset_20260401": null,
+                "custom": null,
+                "mcp_toolset": {
+                  "configs": [
+                    {
+                      "enabled": true,
+                      "name": "search",
+                      "permission_policy": "always_allow"
+                    }
+                  ],
+                  "default_config": {
+                    "enabled": true,
+                    "permission_policy": "always_ask"
+                  },
+                  "mcp_server_name": "docs"
+                }
+              },
+              {
+                "agent_toolset_20260401": null,
+                "custom": {
+                  "description": "Look up the weather for a city.",
+                  "input_schema": "{\"properties\":{\"city\":{\"type\":\"string\"},\"permission_policy\":{\"type\":\"string\"}},\"type\":\"object\"}",
+                  "name": "get_weather"
+                },
+                "mcp_toolset": null
+              }
+            ],
+            "updated_at": "2026-01-01T00:00:00.123456Z",
+            "version": 1
+          },
+          "sensitive_attributes": [
+            [
+              {
+                "type": "get_attr",
+                "value": "mcp_servers"
+              },
+              {
+                "type": "index",
+                "value": {
+                  "value": 0,
+                  "type": "number"
+                }
+              },
+              {
+                "type": "get_attr",
+                "value": "url"
+              },
+              {
+                "type": "get_attr",
+                "value": "url"
+              }
+            ]
+          ],
+          "identity_schema_version": 0
+        }
+      ]
+    }
+  ],
+  "check_results": null
+}

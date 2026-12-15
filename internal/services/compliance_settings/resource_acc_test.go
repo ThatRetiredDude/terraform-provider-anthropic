@@ -11,18 +11,19 @@
 package compliance_settings_test
 
 import (
+	"fmt"
 	"os"
-	"regexp"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
+	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	tacc "github.com/anthropics/terraform-provider-anthropic/internal/acctest"
 )
 
 // The singleton reads with no identifier, and the response's object form
-// (`{"type": "enabled"}`) decodes into the plain string the configuration uses.
+// (`{"type": "enabled"}`) decodes into the object the configuration uses.
 func TestAccComplianceSettings_dataSource(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { tacc.AdminPreCheck(t) },
@@ -32,7 +33,19 @@ func TestAccComplianceSettings_dataSource(t *testing.T) {
 				Config: tacc.ProviderConfig(t) + `
 data "anthropic_compliance_settings" "current" {}
 `,
-				Check: resource.TestMatchResourceAttr("data.anthropic_compliance_settings.current", "state", regexp.MustCompile(`^(enabled|disabled)$`)),
+				Check: func(s *terraform.State) error {
+					current, ok := s.RootModule().Resources["data.anthropic_compliance_settings.current"]
+					if !ok {
+						return fmt.Errorf("the data source is not in the state")
+					}
+					attributes := current.Primary.Attributes
+					_, enabled := attributes["state.enabled.%"]
+					_, disabled := attributes["state.disabled.%"]
+					if enabled == disabled {
+						return fmt.Errorf("state is not one of enabled and disabled: %v", attributes)
+					}
+					return nil
+				},
 			},
 		},
 	})
@@ -52,7 +65,7 @@ func TestAccComplianceSettings_roundTrip(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: tacc.ProviderConfig(t) + complianceSettingsConfig("enabled"),
-				Check:  resource.TestCheckResourceAttr("anthropic_compliance_settings.test", "state", "enabled"),
+				Check:  resource.TestCheckResourceAttr("anthropic_compliance_settings.test", "state.enabled.%", "0"),
 			},
 			{
 				Config: tacc.ProviderConfig(t) + complianceSettingsConfig("enabled"),
@@ -67,7 +80,7 @@ func TestAccComplianceSettings_roundTrip(t *testing.T) {
 						plancheck.ExpectResourceAction("anthropic_compliance_settings.test", plancheck.ResourceActionUpdate),
 					},
 				},
-				Check: resource.TestCheckResourceAttr("anthropic_compliance_settings.test", "state", "disabled"),
+				Check: resource.TestCheckResourceAttr("anthropic_compliance_settings.test", "state.disabled.%", "0"),
 			},
 		},
 	})
@@ -76,7 +89,7 @@ func TestAccComplianceSettings_roundTrip(t *testing.T) {
 func complianceSettingsConfig(state string) string {
 	return `
 resource "anthropic_compliance_settings" "test" {
-  state = "` + state + `"
+  state = { ` + state + ` = {} }
 }
 `
 }

@@ -56,11 +56,11 @@ resource "anthropic_beta_bedrock_agent" "assistant" {
   tools = [
     {
       agent_toolset_20260401 = {
-        default_config = { permission_policy = "always_allow" }
-        configs        = [{ bash = { permission_policy = "always_ask" } }]
+        default_config = { permission_policy = { always_allow = {} } }
+        configs        = [{ bash = { permission_policy = { always_ask = {} } } }]
       }
     },
-    { memory_toolset_20261030 = { default_config = { permission_policy = "always_allow" } } },
+    { memory_toolset_20261030 = { default_config = { permission_policy = { always_allow = {} } } } },
   ]
 }
 

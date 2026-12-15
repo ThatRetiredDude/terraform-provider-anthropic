@@ -24,6 +24,7 @@ var _ resource.ResourceWithConfigValidators = (*BetaDeploymentResource)(nil)
 
 func ResourceSchema(ctx context.Context) schema.Schema {
 	return schema.Schema{
+		Version:             1,
 		MarkdownDescription: "A deployment is a configured instance of an agent — it binds the agent to everything needed to run it autonomously: an environment, credentials, initial events, and an optional schedule.\n\nWrite-only arguments are never stored in Terraform state or shown in plan output, and setting one needs Terraform 1.11 or later. Terraform cannot see when a write-only value changes, so to send a new value, also change the argument's `_wo_version` companion.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
@@ -501,6 +502,26 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 					},
 				},
 			},
+			"async_tools": schema.SingleNestedAttribute{
+				Description: "Whether the agent can keep working and respond to messages while its tool calls run. Applies to each session created from this deployment. With `enabled`, the request gets a 400 if a model that the agent can use does not support async tools. A new deployment defaults to `disabled`. Removing this attribute keeps the current value, so set it to `disabled` to turn async tools off.",
+				Computed:    true,
+				Optional:    true,
+				CustomType:  customfield.NewNestedObjectType[BetaDeploymentAsyncToolsModel](ctx),
+				Attributes: map[string]schema.Attribute{
+					"enabled": schema.SingleNestedAttribute{
+						Optional: true,
+						Validators: []validator.Object{
+							objectvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("disabled")),
+						},
+						Attributes: map[string]schema.Attribute{},
+					},
+					"disabled": schema.SingleNestedAttribute{
+						Optional:   true,
+						Attributes: map[string]schema.Attribute{},
+					},
+				},
+				PlanModifiers: []planmodifier.Object{objectplanmodifier.UseStateForUnknown()},
+			},
 			"betas": schema.ListAttribute{
 				Description: "Values to send in the `anthropic-beta` header, in addition to `managed-agents-2026-04-01` (always sent) and the provider's `betas`. Changing only this list updates the resource in place. If the API stops accepting a value, correct the list and run `terraform apply -refresh=false`.",
 				Optional:    true,
@@ -553,26 +574,98 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						},
 						CustomType: customfield.NewNestedObjectType[BetaDeploymentPausedReasonModelError](ctx),
 						Attributes: map[string]schema.Attribute{
-							"error": schema.StringAttribute{
-								Description: "The failed run's error.\nAvailable values: \"environment_archived_error\", \"agent_archived_error\", \"environment_not_found_error\", \"vault_not_found_error\", \"file_not_found_error\", \"session_resource_not_found_error\", \"workspace_archived_error\", \"organization_disabled_error\", \"memory_store_archived_error\", \"skill_not_found_error\", \"vault_archived_error\", \"unknown_error\", \"self_hosted_resources_unsupported_error\", \"mcp_egress_blocked_error\".",
+							"error": schema.SingleNestedAttribute{
+								Description: "The failed run's error.",
 								Computed:    true,
-								Validators: []validator.String{
-									stringvalidator.OneOfCaseInsensitive(
-										"environment_archived_error",
-										"agent_archived_error",
-										"environment_not_found_error",
-										"vault_not_found_error",
-										"file_not_found_error",
-										"session_resource_not_found_error",
-										"workspace_archived_error",
-										"organization_disabled_error",
-										"memory_store_archived_error",
-										"skill_not_found_error",
-										"vault_archived_error",
-										"unknown_error",
-										"self_hosted_resources_unsupported_error",
-										"mcp_egress_blocked_error",
-									),
+								CustomType:  customfield.NewNestedObjectType[BetaDeploymentPausedReasonErrorErrorModel](ctx),
+								Attributes: map[string]schema.Attribute{
+									"environment_archived_error": schema.SingleNestedAttribute{
+										Computed: true,
+										Validators: []validator.Object{
+											objectvalidator.ExactlyOneOf(
+												path.MatchRelative().AtParent().AtName("agent_archived_error"),
+												path.MatchRelative().AtParent().AtName("environment_not_found_error"),
+												path.MatchRelative().AtParent().AtName("vault_not_found_error"),
+												path.MatchRelative().AtParent().AtName("file_not_found_error"),
+												path.MatchRelative().AtParent().AtName("session_resource_not_found_error"),
+												path.MatchRelative().AtParent().AtName("workspace_archived_error"),
+												path.MatchRelative().AtParent().AtName("organization_disabled_error"),
+												path.MatchRelative().AtParent().AtName("memory_store_archived_error"),
+												path.MatchRelative().AtParent().AtName("skill_not_found_error"),
+												path.MatchRelative().AtParent().AtName("vault_archived_error"),
+												path.MatchRelative().AtParent().AtName("unknown_error"),
+												path.MatchRelative().AtParent().AtName("self_hosted_resources_unsupported_error"),
+												path.MatchRelative().AtParent().AtName("mcp_egress_blocked_error"),
+											),
+										},
+										CustomType: customfield.NewNestedObjectType[BetaDeploymentPausedReasonErrorErrorModelEnvironmentArchivedError](ctx),
+										Attributes: map[string]schema.Attribute{},
+									},
+									"agent_archived_error": schema.SingleNestedAttribute{
+										Computed:   true,
+										CustomType: customfield.NewNestedObjectType[BetaDeploymentPausedReasonErrorErrorModelAgentArchivedError](ctx),
+										Attributes: map[string]schema.Attribute{},
+									},
+									"environment_not_found_error": schema.SingleNestedAttribute{
+										Computed:   true,
+										CustomType: customfield.NewNestedObjectType[BetaDeploymentPausedReasonErrorErrorModelEnvironmentNotFoundError](ctx),
+										Attributes: map[string]schema.Attribute{},
+									},
+									"vault_not_found_error": schema.SingleNestedAttribute{
+										Computed:   true,
+										CustomType: customfield.NewNestedObjectType[BetaDeploymentPausedReasonErrorErrorModelVaultNotFoundError](ctx),
+										Attributes: map[string]schema.Attribute{},
+									},
+									"file_not_found_error": schema.SingleNestedAttribute{
+										Computed:   true,
+										CustomType: customfield.NewNestedObjectType[BetaDeploymentPausedReasonErrorErrorModelFileNotFoundError](ctx),
+										Attributes: map[string]schema.Attribute{},
+									},
+									"session_resource_not_found_error": schema.SingleNestedAttribute{
+										Computed:   true,
+										CustomType: customfield.NewNestedObjectType[BetaDeploymentPausedReasonErrorErrorModelSessionResourceNotFoundError](ctx),
+										Attributes: map[string]schema.Attribute{},
+									},
+									"workspace_archived_error": schema.SingleNestedAttribute{
+										Computed:   true,
+										CustomType: customfield.NewNestedObjectType[BetaDeploymentPausedReasonErrorErrorModelWorkspaceArchivedError](ctx),
+										Attributes: map[string]schema.Attribute{},
+									},
+									"organization_disabled_error": schema.SingleNestedAttribute{
+										Computed:   true,
+										CustomType: customfield.NewNestedObjectType[BetaDeploymentPausedReasonErrorErrorModelOrganizationDisabledError](ctx),
+										Attributes: map[string]schema.Attribute{},
+									},
+									"memory_store_archived_error": schema.SingleNestedAttribute{
+										Computed:   true,
+										CustomType: customfield.NewNestedObjectType[BetaDeploymentPausedReasonErrorErrorModelMemoryStoreArchivedError](ctx),
+										Attributes: map[string]schema.Attribute{},
+									},
+									"skill_not_found_error": schema.SingleNestedAttribute{
+										Computed:   true,
+										CustomType: customfield.NewNestedObjectType[BetaDeploymentPausedReasonErrorErrorModelSkillNotFoundError](ctx),
+										Attributes: map[string]schema.Attribute{},
+									},
+									"vault_archived_error": schema.SingleNestedAttribute{
+										Computed:   true,
+										CustomType: customfield.NewNestedObjectType[BetaDeploymentPausedReasonErrorErrorModelVaultArchivedError](ctx),
+										Attributes: map[string]schema.Attribute{},
+									},
+									"unknown_error": schema.SingleNestedAttribute{
+										Computed:   true,
+										CustomType: customfield.NewNestedObjectType[BetaDeploymentPausedReasonErrorErrorModelUnknownError](ctx),
+										Attributes: map[string]schema.Attribute{},
+									},
+									"self_hosted_resources_unsupported_error": schema.SingleNestedAttribute{
+										Computed:   true,
+										CustomType: customfield.NewNestedObjectType[BetaDeploymentPausedReasonErrorErrorModelSelfHostedResourcesUnsupportedError](ctx),
+										Attributes: map[string]schema.Attribute{},
+									},
+									"mcp_egress_blocked_error": schema.SingleNestedAttribute{
+										Computed:   true,
+										CustomType: customfield.NewNestedObjectType[BetaDeploymentPausedReasonErrorErrorModelMCPEgressBlockedError](ctx),
+										Attributes: map[string]schema.Attribute{},
+									},
 								},
 							},
 						},

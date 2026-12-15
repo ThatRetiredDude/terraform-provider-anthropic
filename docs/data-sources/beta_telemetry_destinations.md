@@ -48,11 +48,26 @@ Terraform does not change `state`. To enable a destination again after the API d
 - `updated_at` (String) Time of the last change to the destination's configuration or state. Changes to `delivery_health` don't change it.
 
 An update that sets a header value always changes it, even when the value is the same as before. Adding or removing a single workspace on the destination's list doesn't change it. An update that changes the list does.
-- `workspaces` (String) Which of the organization's workspaces the destination covers.
-Available values: "all", "include", "exclude".
+- `workspaces` (Attributes) Which of the organization's workspaces the destination covers. (see [below for nested schema](#nestedatt--items--workspaces))
 
 <a id="nestedatt--items--delivery_health"></a>
 ### Nested Schema for `items.delivery_health`
+
+Read-Only:
+
+- `last_error` (String, Deprecated) A message that describes the most recent failed delivery to the destination, or `null` if no delivery has failed yet.
+
+Examples are `temporary DNS failure`, `TLS failure`, `timeout`, `connection failure`, `invalid address`, `HTTP error (status 503)`, and `redirect (status 301)`. The message is `invalid address` both for a hostname that doesn't exist and for an address that isn't publicly routable. It never contains the endpoint's response body, a header value, a network address, or TLS details.
+
+`last_error` and `last_error_at` always change together. A later successful delivery doesn't clear them. If `last_success_at` is later than `last_error_at`, a delivery has succeeded since this failure.
+
+See the [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#delivery-errors) to learn the likely cause of each error.
+- `last_error_at` (String, Deprecated) Time of the failure that `last_error` describes. Changes together with `last_error`. Null until a delivery first fails.
+- `last_success_at` (String, Deprecated) Time of the most recent successful delivery to the destination, or `null` if no delivery has succeeded yet.
+- `traces` (Attributes) The most recent results of the deliveries of spans to this destination. (see [below for nested schema](#nestedatt--items--delivery_health--traces))
+
+<a id="nestedatt--items--delivery_health--traces"></a>
+### Nested Schema for `items.delivery_health.traces`
 
 Read-Only:
 
@@ -62,9 +77,10 @@ Examples are `temporary DNS failure`, `TLS failure`, `timeout`, `connection fail
 
 `last_error` and `last_error_at` always change together. A later successful delivery doesn't clear them. If `last_success_at` is later than `last_error_at`, a delivery has succeeded since this failure.
 
-See the [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry#delivery-errors) to learn the likely cause of each error.
+See the [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#delivery-errors) to learn the likely cause of each error.
 - `last_error_at` (String) Time of the failure that `last_error` describes. Changes together with `last_error`. Null until a delivery first fails.
 - `last_success_at` (String) Time of the most recent successful delivery to the destination, or `null` if no delivery has succeeded yet.
+
 
 
 <a id="nestedatt--items--state"></a>
@@ -80,8 +96,34 @@ Read-Only:
 
 Read-Only:
 
-- `reason` (String) Whether a caller or the API disabled the destination and, when the API did, why. Read-only.
-Available values: "caller", "sustained_failure", "invalid_address", "redirect".
+- `reason` (Attributes) Whether a caller or the API disabled the destination and, when the API did, why. Read-only. (see [below for nested schema](#nestedatt--items--state--disabled--reason))
+
+<a id="nestedatt--items--state--disabled--reason"></a>
+### Nested Schema for `items.state.disabled.reason`
+
+Read-Only:
+
+- `caller` (Attributes) (see [below for nested schema](#nestedatt--items--state--disabled--reason--caller))
+- `invalid_address` (Attributes) (see [below for nested schema](#nestedatt--items--state--disabled--reason--invalid_address))
+- `redirect` (Attributes) (see [below for nested schema](#nestedatt--items--state--disabled--reason--redirect))
+- `sustained_failure` (Attributes) (see [below for nested schema](#nestedatt--items--state--disabled--reason--sustained_failure))
+
+<a id="nestedatt--items--state--disabled--reason--caller"></a>
+### Nested Schema for `items.state.disabled.reason.caller`
+
+
+<a id="nestedatt--items--state--disabled--reason--invalid_address"></a>
+### Nested Schema for `items.state.disabled.reason.invalid_address`
+
+
+<a id="nestedatt--items--state--disabled--reason--redirect"></a>
+### Nested Schema for `items.state.disabled.reason.redirect`
+
+
+<a id="nestedatt--items--state--disabled--reason--sustained_failure"></a>
+### Nested Schema for `items.state.disabled.reason.sustained_failure`
+
+
 
 
 <a id="nestedatt--items--state--enabled"></a>
@@ -99,7 +141,28 @@ Available values: "metadata_only", "content".
 - `enabled` (Boolean) Whether the destination receives traces. A destination whose `enabled` is false keeps its other settings.
 - `endpoint_url` (String) The full URL that the API posts traces to, exactly as registered, or `null` if the destination doesn't have one.
 
-When it is `null`, the API posts traces to `endpoint_url` with `/v1/traces` appended.
+When it is `null`, the API posts traces to the destination's `endpoint_url` with `/v1/traces` appended.
 - `max_content_bytes` (Number) The most bytes of content that one exported span can contain, or `null` if only the API's maximum applies.
 
 Content means model prompts and responses, and tool inputs and outputs. The API shortens longer content to this size before it delivers the span. A destination whose `content_mode` is `metadata_only` keeps this value. It applies once `content_mode` is `content`.
+
+
+<a id="nestedatt--items--workspaces"></a>
+### Nested Schema for `items.workspaces`
+
+Read-Only:
+
+- `all` (Attributes) (see [below for nested schema](#nestedatt--items--workspaces--all))
+- `exclude` (Attributes) (see [below for nested schema](#nestedatt--items--workspaces--exclude))
+- `include` (Attributes) (see [below for nested schema](#nestedatt--items--workspaces--include))
+
+<a id="nestedatt--items--workspaces--all"></a>
+### Nested Schema for `items.workspaces.all`
+
+
+<a id="nestedatt--items--workspaces--exclude"></a>
+### Nested Schema for `items.workspaces.exclude`
+
+
+<a id="nestedatt--items--workspaces--include"></a>
+### Nested Schema for `items.workspaces.include`

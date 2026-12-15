@@ -16,6 +16,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -474,6 +475,32 @@ func TestARuleOnlyThePlanApplies(t *testing.T) {
 		if len(r.PlanOnly) != 1 || !strings.HasPrefix(r.PlanOnly[0], "toy_volume.page — OLD: No pages") || len(r.Required) > 0 {
 			t.Errorf("paths OLD refuses to have absent only at plan: %v, at validate too: %v; want toy_volume.page in the first list only", r.PlanOnly, r.Required)
 		}
+	})
+}
+
+// newMetered is the toy with an amount that validate takes as any text and a plan
+// only as a whole number. Its description gives one example, so an edit needs a
+// second amount that OLD plans.
+func newMetered() provider.Provider {
+	return Resource("toy_gauge", func(s *S) {
+		s.Attributes["amount"] = rschema.StringAttribute{Required: true, Description: `Cap in cents, as an integer decimal string: "50000" is $500.00.`}
+	}).And(ResourcePlan("toy_gauge", func(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+		var amount types.String
+		if req.Plan.Raw.IsNull() {
+			return
+		}
+		req.Plan.GetAttribute(ctx, path.Root("amount"), &amount)
+		if _, err := strconv.ParseUint(amount.ValueString(), 10, 64); err != nil {
+			resp.Diagnostics.AddAttributeError(path.Root("amount"), "Invalid amount", "write a whole number")
+		}
+	})).apply(toy.New())
+}
+
+func TestAnAmountOnlyThePlanChecks(t *testing.T) {
+	Run(t, newMetered, []Case{
+		{"identity", nil, false, nil},
+		{"amount_requires_replace", Resource("toy_gauge", func(s *S) { Edit(s.Attributes, "amount", replacing) }), false,
+			[]Want{{"worse", "toy_gauge", "live", `replace_paths [["amount"]]`}}}, // amount is required, so only an edit from one amount to another shows it
 	})
 }
 

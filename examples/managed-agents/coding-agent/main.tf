@@ -186,7 +186,7 @@ resource "anthropic_beta_agent" "coder" {
 
   model = {
     id     = "claude-opus-5"
-    effort = "high"
+    effort = { high = {} }
   }
 
   system = <<-EOT
@@ -207,10 +207,10 @@ resource "anthropic_beta_agent" "coder" {
       # Of the built-in tools, only bash waits for approval. Web search is off.
       agent_toolset_20260401 = {
         default_config = {
-          permission_policy = "always_allow"
+          permission_policy = { always_allow = {} }
         }
         configs = [
-          { bash = { permission_policy = "always_ask" } },
+          { bash = { permission_policy = { always_ask = {} } } },
           { web_search = { enabled = false } },
         ]
       }
@@ -220,14 +220,14 @@ resource "anthropic_beta_agent" "coder" {
       mcp_toolset = {
         mcp_server_name = "github"
         default_config = {
-          permission_policy = "always_ask"
+          permission_policy = { always_ask = {} }
         }
         configs = [
-          { name = "get_file_contents", permission_policy = "always_allow" },
-          { name = "search_code", permission_policy = "always_allow" },
-          { name = "list_commits", permission_policy = "always_allow" },
-          { name = "pull_request_read", permission_policy = "always_allow" },
-          { name = "issue_read", permission_policy = "always_allow" },
+          { name = "get_file_contents", permission_policy = { always_allow = {} } },
+          { name = "search_code", permission_policy = { always_allow = {} } },
+          { name = "list_commits", permission_policy = { always_allow = {} } },
+          { name = "pull_request_read", permission_policy = { always_allow = {} } },
+          { name = "issue_read", permission_policy = { always_allow = {} } },
         ]
       }
     },
@@ -238,6 +238,7 @@ resource "anthropic_beta_agent" "coder" {
     },
     {
       # Your application runs this tool and sends the result to the session.
+      # Each call waits for approval first.
       custom = {
         name        = "trigger_ci"
         description = "Run the CI pipeline for a branch and return the run URL and final status."
@@ -249,6 +250,7 @@ resource "anthropic_beta_agent" "coder" {
           }
           required = ["branch"]
         })
+        permission_policy = { always_ask = {} }
       }
     },
   ]

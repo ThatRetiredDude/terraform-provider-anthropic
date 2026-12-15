@@ -18,9 +18,14 @@ import (
 	"testing"
 
 	"github.com/anthropics/anthropic-sdk-go/v2"
+	"github.com/anthropics/anthropic-sdk-go/v2/option"
 	"github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/knownvalue"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
+	"github.com/hashicorp/terraform-plugin-testing/statecheck"
+	"github.com/hashicorp/terraform-plugin-testing/terraform"
+	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
 
 	tacc "github.com/anthropics/terraform-provider-anthropic/internal/acctest"
 )
@@ -69,10 +74,12 @@ func TestAccAgent_switchToolArm(t *testing.T) {
 				Config: tacc.ProviderConfig(t) + configWithAgentToolset(name),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttr("anthropic_beta_agent.test", "tools.0.agent_toolset_20260401.default_config.enabled", "true"),
-					resource.TestCheckResourceAttr("anthropic_beta_agent.test", "tools.0.agent_toolset_20260401.configs.0.bash.permission_policy", "always_ask"),
 					resource.TestCheckResourceAttr("anthropic_beta_agent.test", "tools.0.agent_toolset_20260401.configs.1.web_fetch.allowed_domains.0", "docs.anthropic.com"),
 					resource.TestCheckNoResourceAttr("anthropic_beta_agent.test", "tools.0.agent_toolset_20260401.configs.0.web_fetch"),
 				),
+				ConfigStateChecks: []statecheck.StateCheck{
+					expectPolicy(firstTool.AtMapKey("agent_toolset_20260401").AtMapKey("configs").AtSliceIndex(0).AtMapKey("bash"), "always_ask"),
+				},
 			},
 			{
 				Config: tacc.ProviderConfig(t) + configWithCustomTool(name),
@@ -89,6 +96,296 @@ func TestAccAgent_switchToolArm(t *testing.T) {
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
 				},
+			},
+		},
+	})
+}
+
+// A custom tool's permission policy must reach the API, read back as written,
+// and change in place. State straight after an apply holds the planned values,
+// so each apply is followed by a step that plans the same config again: its
+// refresh reads the agent back from the API, and the same check then runs on
+// what was read.
+func TestAccAgent_customToolPolicy(t *testing.T) {
+	name := "tf-acc-" + acctest.RandString(8)
+
+	ask := configWithCustomToolPolicy(name, `{ always_ask = {} }`)
+	asks := []statecheck.StateCheck{expectPolicy(firstTool.AtMapKey("custom"), "always_ask")}
+	auto := configWithCustomToolPolicy(name, `{ auto = {} }`)
+	autos := []statecheck.StateCheck{expectPolicy(firstTool.AtMapKey("custom"), "auto")}
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { tacc.PreCheck(t) },
+		ProtoV6ProviderFactories: tacc.ProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config:            tacc.ProviderConfig(t) + ask,
+				ConfigStateChecks: asks,
+			},
+			{
+				Config: tacc.ProviderConfig(t) + ask,
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+				ConfigStateChecks: asks,
+			},
+			{
+				Config: tacc.ProviderConfig(t) + auto,
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("anthropic_beta_agent.test", plancheck.ResourceActionUpdate),
+					},
+				},
+				ConfigStateChecks: autos,
+			},
+			{
+				Config: tacc.ProviderConfig(t) + auto,
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+				ConfigStateChecks: autos,
+			},
+		},
+	})
+}
+
+// A custom tool's policy that the configuration leaves out is planned and saved
+// as the default, whether or not the API returns the default. Each apply is
+// followed by a step whose refresh reads the agent back from the API.
+func TestAccAgent_customToolPolicyDefaults(t *testing.T) {
+	name := "tf-acc-" + acctest.RandString(8)
+
+	auto := configWithCustomToolPolicy(name, `{ auto = {} }`)
+	autos := []statecheck.StateCheck{expectPolicy(firstTool.AtMapKey("custom"), "auto")}
+	allows := []statecheck.StateCheck{expectPolicy(firstTool.AtMapKey("custom"), "always_allow")}
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { tacc.PreCheck(t) },
+		ProtoV6ProviderFactories: tacc.ProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config:            tacc.ProviderConfig(t) + auto,
+				ConfigStateChecks: autos,
+			},
+			{
+				Config: tacc.ProviderConfig(t) + auto,
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+				ConfigStateChecks: autos,
+			},
+			{
+				Config: tacc.ProviderConfig(t) + configWithCustomTool(name),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("anthropic_beta_agent.test", plancheck.ResourceActionUpdate),
+					},
+				},
+				ConfigStateChecks: allows,
+			},
+			{
+				Config: tacc.ProviderConfig(t) + configWithCustomTool(name),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+				ConfigStateChecks: allows,
+			},
+		},
+	})
+}
+
+// A policy set outside Terraform, on a custom tool whose configuration writes
+// none, is drift like any other: the next plan shows the default coming back,
+// and the apply sends it.
+func TestAccAgent_customToolPolicySetOutsideTerraform(t *testing.T) {
+	name := "tf-acc-" + acctest.RandString(8)
+	const addr = "anthropic_beta_agent.test"
+	plansTheDefault := plancheck.ExpectKnownValue(addr, firstTool.AtMapKey("custom").AtMapKey("permission_policy"), knownvalue.ObjectExact(map[string]knownvalue.Check{
+		"always_allow": knownvalue.ObjectExact(nil),
+		"always_ask":   knownvalue.Null(),
+		"auto":         knownvalue.Null(),
+	}))
+	allows := []statecheck.StateCheck{expectPolicy(firstTool.AtMapKey("custom"), "always_allow")}
+	var agentID string
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			if os.Getenv("TF_ACC_PROVIDER_SETTINGS") != "" {
+				t.Skip("this test needs TF_ACC_PROVIDER_SETTINGS unset: it sets the policy with the credentials in the " +
+					"ANTHROPIC_* variables, which may not reach an agent created under those settings")
+			}
+			tacc.PreCheck(t)
+		},
+		ProtoV6ProviderFactories: tacc.ProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config:            tacc.ProviderConfig(t) + configWithCustomTool(name),
+				ConfigPlanChecks:  resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{plansTheDefault}},
+				ConfigStateChecks: allows,
+				Check: resource.TestCheckResourceAttrWith(addr, "id", func(v string) error {
+					agentID = v
+					return nil
+				}),
+			},
+			{
+				PreConfig: func() {
+					client := anthropic.NewClient()
+					_, err := client.Beta.Agents.Update(context.Background(), agentID, anthropic.BetaAgentUpdateParams{
+						Tools: []anthropic.BetaAgentUpdateParamsToolUnion{{OfCustom: &anthropic.BetaManagedAgentsCustomToolParams{
+							Name:        "get_weather",
+							Description: "Look up the weather for a city.",
+							InputSchema: anthropic.BetaManagedAgentsCustomToolInputSchemaParam{
+								Properties: map[string]any{"city": map[string]any{"type": "string"}},
+							},
+							PermissionPolicy: anthropic.BetaManagedAgentsCustomToolParamsPermissionPolicyUnion{
+								OfAlwaysAsk: &anthropic.BetaManagedAgentsAlwaysAskPolicyParam{},
+							},
+						}}},
+					})
+					if err != nil {
+						t.Fatalf("set the policy outside Terraform: %v", err)
+					}
+				},
+				Config: tacc.ProviderConfig(t) + configWithCustomTool(name),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(addr, plancheck.ResourceActionUpdate),
+						plansTheDefault,
+					},
+				},
+				ConfigStateChecks: allows,
+				Check: func(*terraform.State) error {
+					client := anthropic.NewClient()
+					agent, err := client.Beta.Agents.Get(context.Background(), agentID, anthropic.BetaAgentGetParams{})
+					if err != nil {
+						return err
+					}
+					for _, tool := range agent.Tools {
+						// The API may leave the default out.
+						if policy := tool.PermissionPolicy.Type; policy != "always_allow" && policy != "" {
+							return fmt.Errorf("after the apply the API holds the policy %q", policy)
+						}
+					}
+					return nil
+				},
+			},
+			{
+				Config: tacc.ProviderConfig(t) + configWithCustomTool(name),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+				ConfigStateChecks: allows,
+			},
+		},
+	})
+}
+
+// A toolset's policy that is taken out of the configuration goes back to its
+// default, and the plan says so: whether only the line goes, or the whole
+// `default_config`. Where the whole `configs` goes, its tools stay listed and keep
+// their policies. Each apply is followed by a plan whose refresh reads the agent
+// back from the API.
+func TestAccAgent_toolsetPolicyDefaults(t *testing.T) {
+	name := "tf-acc-" + acctest.RandString(8)
+	const addr = "anthropic_beta_agent.test"
+
+	written := configWithToolsets(name, `{ always_ask = {} }`, `{ always_allow = {} }`)
+	update := plancheck.ExpectResourceAction(addr, plancheck.ResourceActionUpdate)
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { tacc.PreCheck(t) },
+		ProtoV6ProviderFactories: tacc.ProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: tacc.ProviderConfig(t) + configWithBareToolsets(name),
+				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
+					planPolicy(builtInToolset.AtMapKey("default_config"), "always_allow"),
+					planPolicy(mcpToolset.AtMapKey("default_config"), "always_ask"),
+				}},
+			},
+			{
+				Config:            tacc.ProviderConfig(t) + written,
+				ConfigStateChecks: toolsetPolicies(expectPolicy, "always_ask", "always_allow"),
+			},
+			{
+				Config:            tacc.ProviderConfig(t) + configWithToolsets(name, "", ""),
+				ConfigPlanChecks:  resource.ConfigPlanChecks{PreApply: append(toolsetPolicies(planPolicy, "always_allow", "always_ask"), update)},
+				ConfigStateChecks: toolsetPolicies(expectPolicy, "always_allow", "always_ask"),
+			},
+			{
+				Config:            tacc.ProviderConfig(t) + configWithToolsets(name, "", ""),
+				ConfigPlanChecks:  resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()}},
+				ConfigStateChecks: toolsetPolicies(expectPolicy, "always_allow", "always_ask"),
+			},
+			{
+				Config:            tacc.ProviderConfig(t) + written,
+				ConfigStateChecks: toolsetPolicies(expectPolicy, "always_ask", "always_allow"),
+			},
+			{
+				Config: tacc.ProviderConfig(t) + configWithBareToolsets(name),
+				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: append(append(
+					defaultConfigPolicies(planPolicy, "always_allow", "always_ask"), listedToolPolicies(planPolicy, "always_ask", "always_allow")...), update)},
+			},
+			{
+				Config:            tacc.ProviderConfig(t) + configWithBareToolsets(name),
+				ConfigPlanChecks:  resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()}},
+				ConfigStateChecks: append(defaultConfigPolicies(expectPolicy, "always_allow", "always_ask"), listedToolPolicies(expectPolicy, "always_ask", "always_allow")...),
+			},
+		},
+	})
+}
+
+// A policy set outside Terraform, in a toolset whose configuration writes none,
+// is drift like any other: the next plan shows the default coming back, and the
+// apply sends it.
+func TestAccAgent_toolsetPolicySetOutsideTerraform(t *testing.T) {
+	name := "tf-acc-" + acctest.RandString(8)
+	const addr = "anthropic_beta_agent.test"
+	config := configWithToolsets(name, "", "")
+	plansTheDefaults := toolsetPolicies(planPolicy, "always_allow", "always_ask")
+	defaults := toolsetPolicies(expectPolicy, "always_allow", "always_ask")
+	var agentID string
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			if os.Getenv("TF_ACC_PROVIDER_SETTINGS") != "" {
+				t.Skip("this test needs TF_ACC_PROVIDER_SETTINGS unset: it sets the policies with the credentials in the " +
+					"ANTHROPIC_* variables, which may not reach an agent created under those settings")
+			}
+			tacc.PreCheck(t)
+		},
+		ProtoV6ProviderFactories: tacc.ProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config:            tacc.ProviderConfig(t) + config,
+				ConfigPlanChecks:  resource.ConfigPlanChecks{PreApply: plansTheDefaults},
+				ConfigStateChecks: defaults,
+				Check: resource.TestCheckResourceAttrWith(addr, "id", func(v string) error {
+					agentID = v
+					return nil
+				}),
+			},
+			{
+				PreConfig: func() {
+					client := anthropic.NewClient()
+					_, err := client.Beta.Agents.Update(context.Background(), agentID, anthropic.BetaAgentUpdateParams{}, option.WithRequestBody("application/json", []byte(`{"tools": [
+						{"type": "agent_toolset_20260401", "default_config": {"permission_policy": {"type": "always_ask"}},
+							"configs": [{"type": "bash", "name": "bash", "permission_policy": {"type": "always_ask"}}]},
+						{"type": "mcp_toolset", "mcp_server_name": "docs", "default_config": {"permission_policy": {"type": "always_allow"}},
+							"configs": [{"name": "search", "permission_policy": {"type": "always_allow"}}]}
+					]}`)))
+					if err != nil {
+						t.Fatalf("set the policies outside Terraform: %v", err)
+					}
+				},
+				Config:            tacc.ProviderConfig(t) + config,
+				ConfigPlanChecks:  resource.ConfigPlanChecks{PreApply: append(plansTheDefaults, plancheck.ExpectResourceAction(addr, plancheck.ResourceActionUpdate))},
+				ConfigStateChecks: defaults,
+			},
+			{
+				Config:            tacc.ProviderConfig(t) + config,
+				ConfigPlanChecks:  resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()}},
+				ConfigStateChecks: defaults,
 			},
 		},
 	})
@@ -399,11 +696,11 @@ resource "anthropic_beta_agent" "test" {
   deletion_protection = false
   tools = [{
     agent_toolset_20260401 = {
-      default_config = { enabled = true, permission_policy = "always_allow" }
+      default_config = { enabled = true, permission_policy = { always_allow = {} } }
       # Per-tool overrides are a union keyed by tool: choosing the arm fixes
       # the wire discriminator(s), so nothing but the settings is written.
       configs = [
-        { bash = { permission_policy = "always_ask" } },
+        { bash = { permission_policy = { always_ask = {} } } },
         { web_fetch = { allowed_domains = ["docs.anthropic.com"] } },
       ]
     }
@@ -427,6 +724,118 @@ resource "anthropic_beta_agent" "test" {
   }]
 }
 `, name)
+}
+
+// configWithCustomToolPolicy is configWithCustomTool plus a permission policy.
+func configWithCustomToolPolicy(name, policy string) string {
+	return fmt.Sprintf(`
+		resource "anthropic_beta_agent" "test" {
+		  name                = %q
+		  model               = { id = "claude-sonnet-5" }
+		  deletion_protection = false
+		  tools = [{
+		    custom = {
+		      name              = "get_weather"
+		      description       = "Look up the weather for a city."
+		      input_schema      = jsonencode({ type = "object", properties = { city = { type = "string" } } })
+		      permission_policy = %s
+		    }
+		  }]
+		}
+	`, name, policy)
+}
+
+// configWithToolsets has both kinds of toolset, each with a `default_config` and
+// a tool in `configs`. Both of those have the toolset's policy. An empty policy
+// is left out.
+func configWithToolsets(name, builtInPolicy, mcpPolicy string) string {
+	line := func(policy string) string {
+		if policy == "" {
+			return ""
+		}
+		return ", permission_policy = " + policy
+	}
+	return fmt.Sprintf(`
+resource "anthropic_beta_agent" "test" {
+  name                = %[1]q
+  model               = { id = "claude-sonnet-5" }
+  deletion_protection = false
+  mcp_servers         = [{ url = { name = "docs", url = "https://example-server.modelcontextprotocol.io/sse" } }]
+  tools = [
+    {
+      agent_toolset_20260401 = {
+        default_config = { enabled = true%[2]s }
+        configs        = [{ bash = { enabled = true%[2]s } }]
+      }
+    },
+    {
+      mcp_toolset = {
+        mcp_server_name = "docs"
+        default_config  = { enabled = true%[3]s }
+        configs         = [{ name = "search", enabled = true%[3]s }]
+      }
+    },
+  ]
+}
+`, name, line(builtInPolicy), line(mcpPolicy))
+}
+
+// configWithBareToolsets is configWithToolsets without any `default_config` or
+// `configs`.
+func configWithBareToolsets(name string) string {
+	return fmt.Sprintf(`
+resource "anthropic_beta_agent" "test" {
+  name                = %q
+  model               = { id = "claude-sonnet-5" }
+  deletion_protection = false
+  mcp_servers         = [{ url = { name = "docs", url = "https://example-server.modelcontextprotocol.io/sse" } }]
+  tools               = [{ agent_toolset_20260401 = {} }, { mcp_toolset = { mcp_server_name = "docs" } }]
+}
+`, name)
+}
+
+var (
+	firstTool = tfjsonpath.New("tools").AtSliceIndex(0)
+	// The toolsets of configWithToolsets.
+	builtInToolset = firstTool.AtMapKey("agent_toolset_20260401")
+	mcpToolset     = tfjsonpath.New("tools").AtSliceIndex(1).AtMapKey("mcp_toolset")
+)
+
+// toolsetPolicies checks, with expectPolicy or planPolicy, all four policies of
+// configWithToolsets.
+func toolsetPolicies[C any](check func(tfjsonpath.Path, string) C, builtInArm, mcpArm string) []C {
+	return append(defaultConfigPolicies(check, builtInArm, mcpArm), listedToolPolicies(check, builtInArm, mcpArm)...)
+}
+
+// defaultConfigPolicies checks the two in `default_config`.
+func defaultConfigPolicies[C any](check func(tfjsonpath.Path, string) C, builtInArm, mcpArm string) []C {
+	return []C{check(builtInToolset.AtMapKey("default_config"), builtInArm), check(mcpToolset.AtMapKey("default_config"), mcpArm)}
+}
+
+// listedToolPolicies checks the two in `configs`.
+func listedToolPolicies[C any](check func(tfjsonpath.Path, string) C, builtInArm, mcpArm string) []C {
+	return []C{check(builtInToolset.AtMapKey("configs").AtSliceIndex(0).AtMapKey("bash"), builtInArm), check(mcpToolset.AtMapKey("configs").AtSliceIndex(0), mcpArm)}
+}
+
+// chosen is a `permission_policy` that has chosen arm and no other.
+func chosen(arm string) knownvalue.Check {
+	arms := map[string]knownvalue.Check{
+		"always_allow": knownvalue.Null(),
+		"always_ask":   knownvalue.Null(),
+		"auto":         knownvalue.Null(),
+	}
+	arms[arm] = knownvalue.ObjectExact(nil)
+	return knownvalue.ObjectExact(arms)
+}
+
+// expectPolicy checks that the `permission_policy` under holder has chosen arm.
+func expectPolicy(holder tfjsonpath.Path, arm string) statecheck.StateCheck {
+	return statecheck.ExpectKnownValue("anthropic_beta_agent.test", holder.AtMapKey("permission_policy"), chosen(arm))
+}
+
+// planPolicy is expectPolicy for a plan, which has to know the policy.
+func planPolicy(holder tfjsonpath.Path, arm string) plancheck.PlanCheck {
+	return plancheck.ExpectKnownValue("anthropic_beta_agent.test", holder.AtMapKey("permission_policy"), chosen(arm))
 }
 
 func configWithMCPServer(name string) string {

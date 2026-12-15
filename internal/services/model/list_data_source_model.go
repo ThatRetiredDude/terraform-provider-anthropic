@@ -52,6 +52,7 @@ type ModelsItemsDataSourceModel struct {
 }
 
 type ModelsCapabilitiesDataSourceModel struct {
+	AsyncTools        customfield.NestedObject[ModelsCapabilitiesAsyncToolsDataSourceModel]        `tfsdk:"async_tools" json:"async_tools,computed"`
 	Batch             customfield.NestedObject[ModelsCapabilitiesBatchDataSourceModel]             `tfsdk:"batch" json:"batch,computed"`
 	Citations         customfield.NestedObject[ModelsCapabilitiesCitationsDataSourceModel]         `tfsdk:"citations" json:"citations,computed"`
 	CodeExecution     customfield.NestedObject[ModelsCapabilitiesCodeExecutionDataSourceModel]     `tfsdk:"code_execution" json:"code_execution,computed"`
@@ -62,6 +63,10 @@ type ModelsCapabilitiesDataSourceModel struct {
 	ServerTools       customfield.NestedObject[ModelsCapabilitiesServerToolsDataSourceModel]       `tfsdk:"server_tools" json:"server_tools,computed"`
 	StructuredOutputs customfield.NestedObject[ModelsCapabilitiesStructuredOutputsDataSourceModel] `tfsdk:"structured_outputs" json:"structured_outputs,computed"`
 	Thinking          customfield.NestedObject[ModelsCapabilitiesThinkingDataSourceModel]          `tfsdk:"thinking" json:"thinking,computed"`
+}
+
+type ModelsCapabilitiesAsyncToolsDataSourceModel struct {
+	Supported types.Bool `tfsdk:"supported" json:"supported,computed"`
 }
 
 type ModelsCapabilitiesBatchDataSourceModel struct {

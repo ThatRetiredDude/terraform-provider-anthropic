@@ -9,6 +9,7 @@ import (
 	"github.com/anthropics/anthropic-sdk-go/v2"
 	"github.com/anthropics/terraform-provider-anthropic/internal/apijson"
 	"github.com/anthropics/terraform-provider-anthropic/internal/customfield"
+	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/tidwall/gjson"
@@ -47,14 +48,15 @@ func (m *BetaEffectiveSpendLimitsDataSourceModel) toListParams(ctx context.Conte
 }
 
 type BetaEffectiveSpendLimitsItemsDataSourceModel struct {
-	Actor             customfield.NestedObject[BetaEffectiveSpendLimitsActorDataSourceModel]  `tfsdk:"actor" json:"actor,computed"`
-	Amount            types.String                                                            `tfsdk:"amount" json:"amount,computed"`
-	Currency          types.String                                                            `tfsdk:"currency" json:"currency,computed"`
-	Period            types.String                                                            `tfsdk:"period" json:"period,computed"`
-	PeriodToDateSpend types.String                                                            `tfsdk:"period_to_date_spend" json:"period_to_date_spend,computed"`
-	Scope             customfield.NestedObject[BetaEffectiveSpendLimitsScopeDataSourceModel]  `tfsdk:"scope" json:"scope,computed"`
-	Source            customfield.NestedObject[BetaEffectiveSpendLimitsSourceDataSourceModel] `tfsdk:"source" json:"source,computed"`
-	SpendLimitID      types.String                                                            `tfsdk:"spend_limit_id" json:"spend_limit_id,computed"`
+	Actor             customfield.NestedObject[BetaEffectiveSpendLimitsActorDataSourceModel]     `tfsdk:"actor" json:"actor,computed"`
+	Amount            types.String                                                               `tfsdk:"amount" json:"amount,computed"`
+	AutoRaise         customfield.NestedObject[BetaEffectiveSpendLimitsAutoRaiseDataSourceModel] `tfsdk:"auto_raise" json:"auto_raise,computed"`
+	Currency          types.String                                                               `tfsdk:"currency" json:"currency,computed"`
+	Period            types.String                                                               `tfsdk:"period" json:"period,computed"`
+	PeriodToDateSpend types.String                                                               `tfsdk:"period_to_date_spend" json:"period_to_date_spend,computed"`
+	Scope             customfield.NestedObject[BetaEffectiveSpendLimitsScopeDataSourceModel]     `tfsdk:"scope" json:"scope,computed"`
+	Source            customfield.NestedObject[BetaEffectiveSpendLimitsSourceDataSourceModel]    `tfsdk:"source" json:"source,computed"`
+	SpendLimitID      types.String                                                               `tfsdk:"spend_limit_id" json:"spend_limit_id,computed"`
 }
 
 type BetaEffectiveSpendLimitsActorDataSourceModel struct {
@@ -71,6 +73,24 @@ type BetaEffectiveSpendLimitsActorDataSourceModelUserActor struct {
 
 type BetaEffectiveSpendLimitsActorDataSourceModelScopedAPIKeyActor struct {
 	ScopedAPIKeyID types.String `tfsdk:"scoped_api_key_id" json:"scoped_api_key_id,computed"`
+}
+
+type BetaEffectiveSpendLimitsAutoRaiseDataSourceModel struct {
+	ExpiresAt                   timetypes.RFC3339                                                                   `tfsdk:"expires_at" json:"expires_at,computed" format:"date-time"`
+	RevertsTo                   customfield.NestedObject[BetaEffectiveSpendLimitsAutoRaiseRevertsToDataSourceModel] `tfsdk:"reverts_to" json:"reverts_to,computed"`
+	SpendLimitIncreaseRequestID types.String                                                                        `tfsdk:"spend_limit_increase_request_id" json:"spend_limit_increase_request_id,computed"`
+}
+
+type BetaEffectiveSpendLimitsAutoRaiseRevertsToDataSourceModel struct {
+	Amount    *BetaEffectiveSpendLimitsAutoRaiseRevertsToDataSourceModelAmount    `tfsdk:"amount" json:"amount,computed"`
+	Inherited *BetaEffectiveSpendLimitsAutoRaiseRevertsToDataSourceModelInherited `tfsdk:"inherited" json:"inherited,computed"`
+}
+
+type BetaEffectiveSpendLimitsAutoRaiseRevertsToDataSourceModelAmount struct {
+	Amount types.String `tfsdk:"amount" json:"amount,computed"`
+}
+
+type BetaEffectiveSpendLimitsAutoRaiseRevertsToDataSourceModelInherited struct {
 }
 
 type BetaEffectiveSpendLimitsScopeDataSourceModel struct {
@@ -193,6 +213,60 @@ func (u BetaEffectiveSpendLimitsActorDataSourceModel) MarshalJSONWithState(_ any
 		return apijson.MarshalVariant(u.UserActor, prior, "UserActor", update, "type", "user_actor")
 	case u.ScopedAPIKeyActor != nil:
 		return apijson.MarshalVariant(u.ScopedAPIKeyActor, prior, "ScopedAPIKeyActor", update, "type", "scoped_api_key_actor")
+	}
+	// No arm set: emit nothing so the parent omits the field rather
+	// than sending an explicit null.
+	return nil, nil
+}
+
+func (u *BetaEffectiveSpendLimitsAutoRaiseRevertsToDataSourceModel) UnmarshalJSON(raw []byte) error {
+	if u == nil {
+		return nil
+	}
+
+	// Route the flat wire object into the one variant named by its
+	// discriminator. The matched arm is kept (decoded over) so fields
+	// the response omits survive; every other arm is cleared.
+	switch gjson.GetBytes(raw, "type").String() {
+	case "amount":
+		u.Inherited = nil
+		if u.Amount == nil {
+			u.Amount = new(BetaEffectiveSpendLimitsAutoRaiseRevertsToDataSourceModelAmount)
+		}
+		return apijson.Unmarshal(raw, u.Amount)
+	case "inherited":
+		u.Amount = nil
+		if u.Inherited == nil {
+			u.Inherited = new(BetaEffectiveSpendLimitsAutoRaiseRevertsToDataSourceModelInherited)
+		}
+		return apijson.Unmarshal(raw, u.Inherited)
+	default:
+		u.Amount = nil
+		u.Inherited = nil
+	}
+	return nil
+}
+
+func (u *BetaEffectiveSpendLimitsAutoRaiseRevertsToDataSourceModel) UnmarshalComputedJSON(raw []byte) error {
+	if u == nil {
+		return nil
+	}
+	switch {
+	case u.Amount != nil:
+		return apijson.UnmarshalComputed(raw, u.Amount)
+	case u.Inherited != nil:
+		return apijson.UnmarshalComputed(raw, u.Inherited)
+	}
+	return u.UnmarshalJSON(raw)
+}
+
+func (u BetaEffectiveSpendLimitsAutoRaiseRevertsToDataSourceModel) MarshalJSONWithState(_ any, state any) ([]byte, error) {
+	prior, update := apijson.UnionPrior[BetaEffectiveSpendLimitsAutoRaiseRevertsToDataSourceModel](state)
+	switch {
+	case u.Amount != nil:
+		return apijson.MarshalVariant(u.Amount, prior, "Amount", update, "type", "amount")
+	case u.Inherited != nil:
+		return apijson.MarshalVariant(u.Inherited, prior, "Inherited", update, "type", "inherited")
 	}
 	// No arm set: emit nothing so the parent omits the field rather
 	// than sending an explicit null.

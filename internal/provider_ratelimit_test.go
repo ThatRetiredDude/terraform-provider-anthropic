@@ -4,6 +4,7 @@
 package internal_test
 
 import (
+	"bytes"
 	"context"
 	"net/http"
 	"net/http/httptest"
@@ -15,6 +16,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/providerserver"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
+	"github.com/hashicorp/terraform-plugin-log/tflogtest"
 
 	"github.com/anthropics/terraform-provider-anthropic/internal"
 )
@@ -112,7 +114,8 @@ func TestARunThatWaitedOnARateLimitSaysSo(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			isolateEnv(t)
-			ctx := context.Background()
+			var log bytes.Buffer
+			ctx := tflogtest.RootLogger(context.Background(), &log)
 			api := newLimitedAPI(t)
 			srv, config := api.block(t, tc.step)
 			check := func(what string, diags []*tfprotov6.Diagnostic, want string) {
@@ -135,8 +138,8 @@ func TestARunThatWaitedOnARateLimitSaysSo(t *testing.T) {
 				t.Fatal(err)
 			}
 			check("configure", configured.Diagnostics, tc.want)
-			if got := warningDetails(configured.Diagnostics, "Anthropic organization"); len(got) != 1 {
-				t.Errorf("configure: the run must still report its organization, got %q", got)
+			if got := whereItActs(t, &log); len(got) != 1 {
+				t.Errorf("configure: the run must still log its organization, got %q", got)
 			}
 			if got := api.requests(); got != "/v1/organizations/me /v1/organizations/me" {
 				t.Errorf("configure: requests = %q", got)

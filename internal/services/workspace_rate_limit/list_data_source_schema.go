@@ -170,11 +170,26 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 										Description: "The organization-level value for the same limiter type, for reference. `null` when the organization has no limit configured for this limiter type.",
 										Computed:    true,
 									},
-									"source": schema.StringAttribute{
-										Description: "Where `value` comes from. `organization` values are listed only when `include_inherited` is `true`, and then `value` equals `org_limit`.\nAvailable values: \"workspace\", \"organization\".",
+									"source": schema.SingleNestedAttribute{
+										Description: "Where `value` comes from. `organization` values are listed only when `include_inherited` is `true`, and then `value` equals `org_limit`.",
 										Computed:    true,
-										Validators: []validator.String{
-											stringvalidator.OneOfCaseInsensitive("workspace", "organization"),
+										CustomType:  customfield.NewNestedObjectType[WorkspaceRateLimitsLimitsSourceDataSourceModel](ctx),
+										Attributes: map[string]schema.Attribute{
+											"workspace": schema.SingleNestedAttribute{
+												Description: "Always `workspace`: a workspace-level override is stored.",
+												Computed:    true,
+												Validators: []validator.Object{
+													objectvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("organization")),
+												},
+												CustomType: customfield.NewNestedObjectType[WorkspaceRateLimitsLimitsSourceDataSourceModelWorkspace](ctx),
+												Attributes: map[string]schema.Attribute{},
+											},
+											"organization": schema.SingleNestedAttribute{
+												Description: "Always `organization`: no workspace-level override is stored, so the organization's value applies.",
+												Computed:    true,
+												CustomType:  customfield.NewNestedObjectType[WorkspaceRateLimitsLimitsSourceDataSourceModelOrganization](ctx),
+												Attributes:  map[string]schema.Attribute{},
+											},
 										},
 									},
 									"type": schema.StringAttribute{

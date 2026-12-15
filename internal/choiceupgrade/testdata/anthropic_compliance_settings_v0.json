@@ -1,0 +1,26 @@
+{
+  "version": 4,
+  "terraform_version": "1.14.8",
+  "serial": 1,
+  "lineage": "afed4635-e6a6-b9b1-4458-fba9f724b8a2",
+  "outputs": {},
+  "resources": [
+    {
+      "mode": "managed",
+      "type": "anthropic_compliance_settings",
+      "name": "test",
+      "provider": "provider[\"registry.terraform.io/anthropics/anthropic\"]",
+      "instances": [
+        {
+          "schema_version": 0,
+          "attributes": {
+            "state": "enabled"
+          },
+          "sensitive_attributes": [],
+          "identity_schema_version": 0
+        }
+      ]
+    }
+  ],
+  "check_results": null
+}

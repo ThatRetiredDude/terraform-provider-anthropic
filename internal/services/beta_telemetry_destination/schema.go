@@ -25,6 +25,7 @@ var _ resource.ResourceWithConfigValidators = (*BetaTelemetryDestinationResource
 
 func ResourceSchema(ctx context.Context) schema.Schema {
 	return schema.Schema{
+		Version:             1,
 		MarkdownDescription: "An OpenTelemetry destination: an OTLP/HTTP endpoint, the request headers sent with every delivery to it, what the exported spans contain, and which workspaces it covers. A destination belongs to an organization. A workspace's spans go to every enabled destination that covers it.\n\nWrite-only arguments are never stored in Terraform state or shown in plan output, and setting one needs Terraform 1.11 or later. Terraform cannot see when a write-only value changes, so to send a new value, also change the argument's `_wo_version` companion.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
@@ -103,7 +104,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						Optional:    true,
 					},
 					"endpoint_url": schema.StringAttribute{
-						Description: "The full URL of your collector's traces endpoint, for a collector that takes traces on a path other than `/v1/traces`. The API posts traces to it exactly as given and appends nothing.\n\nThe same rules as for `endpoint_url` apply, except that any path is allowed. It must have the same scheme, host, and port as `endpoint_url`. At most 2,048 characters.\n\nOn create, `null` is the same as leaving it out. On update, `null` removes it. The API then posts traces to `endpoint_url` with `/v1/traces` appended. A change of this URL alone keeps the registered headers.",
+						Description: "The full URL of your collector's traces endpoint, for a collector that takes traces on a path other than `/v1/traces`. The API posts traces to it exactly as given and appends nothing.\n\nThe same rules as for the destination's `endpoint_url` apply, except that any path is allowed. It must have the same scheme, host, and port as the destination's `endpoint_url`. At most 2,048 characters.\n\nOn create, `null` is the same as leaving it out. On update, `null` removes it. The API then posts traces to the destination's `endpoint_url` with `/v1/traces` appended. A change of this URL alone keeps the registered headers.",
 						Optional:    true,
 					},
 					"max_content_bytes": schema.Int64Attribute{
@@ -144,18 +145,42 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				CustomType:  customfield.NewNestedObjectType[BetaTelemetryDestinationDeliveryHealthModel](ctx),
 				Attributes: map[string]schema.Attribute{
 					"last_error": schema.StringAttribute{
-						Description: "A message that describes the most recent failed delivery to the destination, or `null` if no delivery has failed yet.\n\nExamples are `temporary DNS failure`, `TLS failure`, `timeout`, `connection failure`, `invalid address`, `HTTP error (status 503)`, and `redirect (status 301)`. The message is `invalid address` both for a hostname that doesn't exist and for an address that isn't publicly routable. It never contains the endpoint's response body, a header value, a network address, or TLS details.\n\n`last_error` and `last_error_at` always change together. A later successful delivery doesn't clear them. If `last_success_at` is later than `last_error_at`, a delivery has succeeded since this failure.\n\nSee the [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry#delivery-errors) to learn the likely cause of each error.",
-						Computed:    true,
+						Description:        "A message that describes the most recent failed delivery to the destination, or `null` if no delivery has failed yet.\n\nExamples are `temporary DNS failure`, `TLS failure`, `timeout`, `connection failure`, `invalid address`, `HTTP error (status 503)`, and `redirect (status 301)`. The message is `invalid address` both for a hostname that doesn't exist and for an address that isn't publicly routable. It never contains the endpoint's response body, a header value, a network address, or TLS details.\n\n`last_error` and `last_error_at` always change together. A later successful delivery doesn't clear them. If `last_success_at` is later than `last_error_at`, a delivery has succeeded since this failure.\n\nSee the [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#delivery-errors) to learn the likely cause of each error.",
+						Computed:           true,
+						DeprecationMessage: "Read `delivery_health.traces.last_error` instead.",
 					},
 					"last_error_at": schema.StringAttribute{
-						Description: "Time of the failure that `last_error` describes. Changes together with `last_error`. Null until a delivery first fails.",
-						Computed:    true,
-						CustomType:  timetypes.RFC3339Type{},
+						Description:        "Time of the failure that `last_error` describes. Changes together with `last_error`. Null until a delivery first fails.",
+						Computed:           true,
+						DeprecationMessage: "Read `delivery_health.traces.last_error_at` instead.",
+						CustomType:         timetypes.RFC3339Type{},
 					},
 					"last_success_at": schema.StringAttribute{
-						Description: "Time of the most recent successful delivery to the destination, or `null` if no delivery has succeeded yet.",
+						Description:        "Time of the most recent successful delivery to the destination, or `null` if no delivery has succeeded yet.",
+						Computed:           true,
+						DeprecationMessage: "Read `delivery_health.traces.last_success_at` instead.",
+						CustomType:         timetypes.RFC3339Type{},
+					},
+					"traces": schema.SingleNestedAttribute{
+						Description: "The most recent results of the deliveries of spans to this destination.",
 						Computed:    true,
-						CustomType:  timetypes.RFC3339Type{},
+						CustomType:  customfield.NewNestedObjectType[BetaTelemetryDestinationDeliveryHealthTracesModel](ctx),
+						Attributes: map[string]schema.Attribute{
+							"last_error": schema.StringAttribute{
+								Description: "A message that describes the most recent failed delivery to the destination, or `null` if no delivery has failed yet.\n\nExamples are `temporary DNS failure`, `TLS failure`, `timeout`, `connection failure`, `invalid address`, `HTTP error (status 503)`, and `redirect (status 301)`. The message is `invalid address` both for a hostname that doesn't exist and for an address that isn't publicly routable. It never contains the endpoint's response body, a header value, a network address, or TLS details.\n\n`last_error` and `last_error_at` always change together. A later successful delivery doesn't clear them. If `last_success_at` is later than `last_error_at`, a delivery has succeeded since this failure.\n\nSee the [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#delivery-errors) to learn the likely cause of each error.",
+								Computed:    true,
+							},
+							"last_error_at": schema.StringAttribute{
+								Description: "Time of the failure that `last_error` describes. Changes together with `last_error`. Null until a delivery first fails.",
+								Computed:    true,
+								CustomType:  timetypes.RFC3339Type{},
+							},
+							"last_success_at": schema.StringAttribute{
+								Description: "Time of the most recent successful delivery to the destination, or `null` if no delivery has succeeded yet.",
+								Computed:    true,
+								CustomType:  timetypes.RFC3339Type{},
+							},
+						},
 					},
 				},
 				PlanModifiers: []planmodifier.Object{objectplanmodifier.UseStateForUnknown()},
@@ -180,16 +205,38 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						},
 						CustomType: customfield.NewNestedObjectType[BetaTelemetryDestinationStateModelDisabled](ctx),
 						Attributes: map[string]schema.Attribute{
-							"reason": schema.StringAttribute{
-								Description: "Whether a caller or the API disabled the destination and, when the API did, why. Read-only.\nAvailable values: \"caller\", \"sustained_failure\", \"invalid_address\", \"redirect\".",
+							"reason": schema.SingleNestedAttribute{
+								Description: "Whether a caller or the API disabled the destination and, when the API did, why. Read-only.",
 								Computed:    true,
-								Validators: []validator.String{
-									stringvalidator.OneOfCaseInsensitive(
-										"caller",
-										"sustained_failure",
-										"invalid_address",
-										"redirect",
-									),
+								CustomType:  customfield.NewNestedObjectType[BetaTelemetryDestinationStateDisabledReasonModel](ctx),
+								Attributes: map[string]schema.Attribute{
+									"caller": schema.SingleNestedAttribute{
+										Computed: true,
+										Validators: []validator.Object{
+											objectvalidator.ExactlyOneOf(
+												path.MatchRelative().AtParent().AtName("sustained_failure"),
+												path.MatchRelative().AtParent().AtName("invalid_address"),
+												path.MatchRelative().AtParent().AtName("redirect"),
+											),
+										},
+										CustomType: customfield.NewNestedObjectType[BetaTelemetryDestinationStateDisabledReasonModelCaller](ctx),
+										Attributes: map[string]schema.Attribute{},
+									},
+									"sustained_failure": schema.SingleNestedAttribute{
+										Computed:   true,
+										CustomType: customfield.NewNestedObjectType[BetaTelemetryDestinationStateDisabledReasonModelSustainedFailure](ctx),
+										Attributes: map[string]schema.Attribute{},
+									},
+									"invalid_address": schema.SingleNestedAttribute{
+										Computed:   true,
+										CustomType: customfield.NewNestedObjectType[BetaTelemetryDestinationStateDisabledReasonModelInvalidAddress](ctx),
+										Attributes: map[string]schema.Attribute{},
+									},
+									"redirect": schema.SingleNestedAttribute{
+										Computed:   true,
+										CustomType: customfield.NewNestedObjectType[BetaTelemetryDestinationStateDisabledReasonModelRedirect](ctx),
+										Attributes: map[string]schema.Attribute{},
+									},
 								},
 							},
 						},

@@ -21,6 +21,8 @@ import (
 
 	awssdk "github.com/aws/aws-sdk-go-v2/aws"
 	v4 "github.com/aws/aws-sdk-go-v2/aws/signer/v4"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/provider"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
@@ -238,6 +240,96 @@ func TestABedrockProjectGoesWithTheRequest(t *testing.T) {
 				t.Errorf("Anthropic-Workspace-Id = %q, want %q", got, tc.want)
 			}
 		})
+	}
+}
+
+// Blanks around a project are dropped, as they are around a workspace ID, so state
+// records one location however the block writes it. Nothing else is changed.
+func TestBlanksAroundABedrockProjectAreDropped(t *testing.T) {
+	for name, tc := range map[string]struct{ written, project string }{
+		"a trailing blank":      {"proj_a ", "proj_a"},
+		"a leading blank":       {" proj_a", "proj_a"},
+		"a trailing line break": {"proj_a\n", "proj_a"},
+		"a leading tab":         {"\tproj_a", "proj_a"},
+		"a no-break space":      {"proj_a\u00a0", "proj_a"},
+		"only blanks":           {"   ", ""},
+		"a project":             {"proj_a", "proj_a"},
+		"the default project":   {"default", "default"},
+		"empty":                 {"", ""},
+		"another prefix":        {"wrkspc_01abc", "wrkspc_01abc"},
+		"upper case":            {"DEFAULT", "DEFAULT"},
+		"a blank inside":        {"proj a", "proj a"},
+		"punctuation":           {"proj/../x", "proj/../x"},
+		"beyond ASCII":          {"proj_é", "proj_é"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			isolateEnv(t)
+			awsCredentials(t)
+			g := newGateway(t)
+			block := bedrockBlock(map[string]string{"workspace_id": tc.written})
+
+			atValidate, resp := validate(block), configure(t, block)
+
+			if errs := errorSummaries(resp); atValidate.HasError() || len(errs) != 0 {
+				t.Fatalf("validate: %v, configure: %v", atValidate, errs)
+			}
+			header, location := []string{tc.project}, "us-east-1/"+tc.project
+			if tc.project == "" {
+				header, location = nil, "us-east-1/default"
+			}
+			if got := g.callBedrock(t, resp).Header.Values("Anthropic-Workspace-Id"); !slices.Equal(got, header) {
+				t.Errorf("Anthropic-Workspace-Id = %q, want %q", got, header)
+			}
+			if got := resp.ResourceData.(*platform.ProviderData).Location; got != location {
+				t.Errorf("location = %q, want %q", got, location)
+			}
+		})
+	}
+}
+
+// Such a project can add no header of its own: the request is never sent.
+func TestAControlCharacterInsideABedrockProjectFailsTheRequest(t *testing.T) {
+	for _, project := range []string{"proj_a\r\nX-Injected: 1", "proj\n_a", "proj_a\x00b", "proj_\x7fa"} {
+		isolateEnv(t)
+		awsCredentials(t)
+		g := newGateway(t)
+
+		resp := configure(t, bedrockBlock(map[string]string{"workspace_id": project}))
+
+		data, ok := resp.ResourceData.(*platform.ProviderData)
+		if !ok {
+			t.Fatalf("%q: %v", project, errorSummaries(resp))
+		}
+		_, err := data.Client.Beta.Bedrock.Agents.List(context.Background(), anthropic.BetaBedrockAgentListParams{})
+		if err == nil || !strings.Contains(err.Error(), "invalid header field value") || len(g.requests) != 0 {
+			t.Errorf("%q: error = %v, requests = %d", project, err, len(g.requests))
+		}
+	}
+}
+
+// What a block without a written, known project does is unchanged, and so is a workspace ID.
+func TestOtherBlocksReadWorkspaceIDAsBefore(t *testing.T) {
+	isolateEnv(t)
+	awsCredentials(t)
+	newGateway(t)
+	padded := " " + testWorkspace + "\n"
+	onAWS := map[string]string{"platform": "aws", "aws_region": "us-east-1", "aws_account_id": "unchecked", "workspace_id": padded, "api_key": "k"}
+	for name, block := range map[string]map[string]string{
+		"no project":                bedrockBlock(nil),
+		"a project not known yet":   bedrockBlock(map[string]string{"workspace_id": unknown}),
+		"blanks around a workspace": onAWS,
+		"blanks, on the Claude API": {"organization_id": "unchecked", "workspace_id": padded, "api_key": "k"},
+	} {
+		if diags := validate(block); diags.HasError() {
+			t.Errorf("validate, %s: %v", name, diags)
+		}
+	}
+	if data, ok := configure(t, bedrockBlock(nil)).ResourceData.(*platform.ProviderData); !ok || data.Location != "us-east-1/default" {
+		t.Errorf("no project: ProviderData = %+v", data)
+	}
+	aws := configure(t, onAWS)
+	if data, ok := aws.ResourceData.(*platform.ProviderData); !ok || data.WorkspaceID != testWorkspace {
+		t.Errorf("blanks around a workspace: %v", errorSummaries(aws))
 	}
 }
 
@@ -568,6 +660,9 @@ func TestAGatewayAnsweringForAnotherWorkspaceIsRefused(t *testing.T) {
 	if errs := errorSummaries(resp); len(errs) != 1 || !strings.HasPrefix(errs[0], "Workspace check failed: ") {
 		t.Fatalf("errors = %v", errs)
 	}
+	if w := resp.Diagnostics.Warnings(); len(w) != 0 {
+		t.Errorf("warnings = %v, want none next to the error", w)
+	}
 }
 
 // A block like this worked before `platform` existed, so it still configures.
@@ -657,6 +752,36 @@ func TestAWSAccountIsVerified(t *testing.T) {
 		resp := configure(t, attrs)
 		if errs := errorSummaries(resp); len(errs) != 1 || !strings.Contains(errs[0], "belong to account 111122223333") || resp.ResourceData != nil {
 			t.Fatalf("%s: errors = %v", attrs["platform"], errs)
+		}
+	}
+}
+
+// Where a run acts goes to the debug log. A plan shows a warning only for a check
+// that the block turned off.
+func TestOnlyAnUncheckedAWSAccountIsWarnedAbout(t *testing.T) {
+	isolateEnv(t)
+	awsCredentials(t)
+	fakeSTS(t, "111122223333")
+	newGateway(t)
+	unchecked := diag.Diagnostics{diag.NewAttributeWarningDiagnostic(path.Root("aws_account_id"), "AWS account check disabled", `aws_account_id = "unchecked" turns off the AWS account check, so this run reads and changes whatever the credentials can reach. Set aws_account_id to the AWS account's ID to turn the check on. The check needs AWS credentials, not an API key.`)}
+	for _, tc := range []struct {
+		attrs  map[string]string
+		diags  diag.Diagnostics
+		logged string
+	}{
+		{map[string]string{"platform": "aws", "aws_region": "us-east-1", "workspace_id": testWorkspace, "aws_account_id": "unchecked"}, unchecked, "workspace " + testWorkspace + " in us-east-1, on an AWS account nothing has checked"},
+		{map[string]string{"platform": "aws", "aws_region": "us-east-1", "workspace_id": testWorkspace, "aws_account_id": "unchecked", "api_key": "k"}, unchecked, "workspace " + testWorkspace + " in us-east-1, on an AWS account nothing has checked"},
+		{map[string]string{"platform": "aws", "aws_region": "us-east-1", "workspace_id": testWorkspace, "aws_account_id": "111122223333"}, nil, "workspace " + testWorkspace + " of AWS account 111122223333 in us-east-1"},
+		{bedrockBlock(nil), unchecked, "Amazon Bedrock in us-east-1, on an AWS account nothing has checked"},
+		{bedrockBlock(map[string]string{"aws_account_id": "111122223333", "workspace_id": "proj_example"}), nil, "project proj_example of Amazon Bedrock in us-east-1, on AWS account 111122223333"},
+		{map[string]string{"platform": "google_cloud", "google_cloud_project": "proj", "workspace_id": testWorkspace, "auth_token": "google-token"}, nil, "workspace " + testWorkspace + " of Google Cloud project proj"},
+	} {
+		resp, logged := configureLogged(t, tc.attrs)
+		if !resp.Diagnostics.Equal(tc.diags) {
+			t.Errorf("%v: diagnostics = %v, want %v", tc.attrs, resp.Diagnostics, tc.diags)
+		}
+		if want := "This run reads and changes resources in " + tc.logged + "."; !slices.Equal(logged, []string{want}) {
+			t.Errorf("%v: logged = %q, want %q", tc.attrs, logged, want)
 		}
 	}
 }

@@ -179,7 +179,8 @@ resource "anthropic_federation_rule" "test" {
 	})
 }
 
-// A rule pointed at another workspace outside Terraform plans the workspace its
+// An import of a rule with one workspace records it as workspace_id. Pointed at
+// another workspace outside Terraform, the rule plans the workspace its
 // configuration names back. The apply enables it again and leaves the other
 // workspace, which may be there for a reason Terraform cannot see.
 func TestAccFederationRule_workspaceChangedOutsideTerraform(t *testing.T) {
@@ -196,6 +197,15 @@ func TestAccFederationRule_workspaceChangedOutsideTerraform(t *testing.T) {
 					resource.TestCheckResourceAttrWith("anthropic_federation_rule.test", "id", keep(&ruleID)),
 					resource.TestCheckResourceAttrWith("anthropic_workspace.second", "id", keep(&secondID)),
 				),
+			},
+			{
+				ResourceName:      "anthropic_federation_rule.test",
+				ImportState:       true,
+				ImportStateVerify: true,
+				// Only reads return the display names, which the create response
+				// this state came from leaves out, and an import starts
+				// deletion_protection at its default.
+				ImportStateVerifyIgnore: []string{"issuer_name", "target.service_account.service_account_name", "deletion_protection"},
 			},
 			{
 				PreConfig: func() {

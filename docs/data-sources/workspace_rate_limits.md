@@ -109,7 +109,21 @@ Read-Only:
 Read-Only:
 
 - `org_limit` (Number) The organization-level value for the same limiter type, for reference. `null` when the organization has no limit configured for this limiter type.
-- `source` (String) Where `value` comes from. `organization` values are listed only when `include_inherited` is `true`, and then `value` equals `org_limit`.
-Available values: "workspace", "organization".
+- `source` (Attributes) Where `value` comes from. `organization` values are listed only when `include_inherited` is `true`, and then `value` equals `org_limit`. (see [below for nested schema](#nestedatt--items--limits--source))
 - `type` (String) The limiter type (for example, `requests_per_minute` or `input_tokens_per_minute_cache_aware`).
 - `value` (Number) The workspace's value for this limiter type: the workspace-level override when `source.type` is `workspace`, otherwise the organization's value.
+
+<a id="nestedatt--items--limits--source"></a>
+### Nested Schema for `items.limits.source`
+
+Read-Only:
+
+- `organization` (Attributes) Always `organization`: no workspace-level override is stored, so the organization's value applies. (see [below for nested schema](#nestedatt--items--limits--source--organization))
+- `workspace` (Attributes) Always `workspace`: a workspace-level override is stored. (see [below for nested schema](#nestedatt--items--limits--source--workspace))
+
+<a id="nestedatt--items--limits--source--organization"></a>
+### Nested Schema for `items.limits.source.organization`
+
+
+<a id="nestedatt--items--limits--source--workspace"></a>
+### Nested Schema for `items.limits.source.workspace`

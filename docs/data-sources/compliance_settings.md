@@ -17,5 +17,19 @@ Whether the Compliance API is turned on for the organization.
 
 ### Read-Only
 
-- `state` (String) Whether the Compliance API is enabled for this organization.
-Available values: "enabled", "disabled".
+- `state` (Attributes) Whether the Compliance API is enabled for this organization. (see [below for nested schema](#nestedatt--state))
+
+<a id="nestedatt--state"></a>
+### Nested Schema for `state`
+
+Read-Only:
+
+- `disabled` (Attributes) (see [below for nested schema](#nestedatt--state--disabled))
+- `enabled` (Attributes) (see [below for nested schema](#nestedatt--state--enabled))
+
+<a id="nestedatt--state--disabled"></a>
+### Nested Schema for `state.disabled`
+
+
+<a id="nestedatt--state--enabled"></a>
+### Nested Schema for `state.enabled`

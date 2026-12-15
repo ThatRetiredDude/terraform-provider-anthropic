@@ -52,6 +52,7 @@ Available values: "active", "deprecated", "retired".
 
 Read-Only:
 
+- `async_tools` (Attributes) Whether the model accepts async tools: the `wait_20261101` tool, a `tool_result` whose `status` is `running`, and later results for the same tool call. When `supported` is false, a request that uses any of them gets a 400 from this model. (see [below for nested schema](#nestedatt--items--capabilities--async_tools))
 - `batch` (Attributes) Whether the model supports the Batch API. (see [below for nested schema](#nestedatt--items--capabilities--batch))
 - `citations` (Attributes) Whether the model supports citation generation. (see [below for nested schema](#nestedatt--items--capabilities--citations))
 - `code_execution` (Attributes) Whether code that the model runs in the code execution tool can call the request's other tools, as in programmatic tool calling and dynamic filtering for web search and web fetch. Support for the code execution tool itself is in `server_tools.code_execution`. (see [below for nested schema](#nestedatt--items--capabilities--code_execution))
@@ -62,6 +63,14 @@ Read-Only:
 - `server_tools` (Attributes) Whether this model supports the web search and code execution server tools. `supported` is true when the model supports at least one of the tools. A supported tool can still be rejected for your organization, for example when an admin has turned web search off. (see [below for nested schema](#nestedatt--items--capabilities--server_tools))
 - `structured_outputs` (Attributes) Whether the model supports structured output / JSON mode / strict tool schemas. (see [below for nested schema](#nestedatt--items--capabilities--structured_outputs))
 - `thinking` (Attributes) Thinking capability and supported type configurations. (see [below for nested schema](#nestedatt--items--capabilities--thinking))
+
+<a id="nestedatt--items--capabilities--async_tools"></a>
+### Nested Schema for `items.capabilities.async_tools`
+
+Read-Only:
+
+- `supported` (Boolean) Whether this capability is supported by the model.
+
 
 <a id="nestedatt--items--capabilities--batch"></a>
 ### Nested Schema for `items.capabilities.batch`

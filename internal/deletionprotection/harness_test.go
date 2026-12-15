@@ -36,6 +36,8 @@ type harness struct {
 	typeName   string
 	attributes map[string]schema.Attribute
 	typ        tftypes.Type
+	// private is what the last apply left in private state.
+	private []byte
 }
 
 // oneResource is a provider that serves a single resource and hands it data
@@ -152,6 +154,7 @@ func (h *harness) plan(prior, config tftypes.Value) planned {
 		PriorState:       dynamic(h.t, h.typ, prior),
 		ProposedNewState: dynamic(h.t, h.typ, mergeForPlan(h.t, h.attributes, prior, config)),
 		Config:           dynamic(h.t, h.typ, config),
+		PriorPrivate:     h.private,
 	})
 	if err != nil {
 		h.t.Fatalf("plan: %v", err)
@@ -188,6 +191,7 @@ func (h *harness) apply(prior tftypes.Value, p planned, config tftypes.Value) (t
 	if err != nil {
 		h.t.Fatalf("apply: %v", err)
 	}
+	h.private = resp.Private
 	return h.decode(resp.NewState), resp.Diagnostics
 }
 
@@ -388,7 +392,8 @@ func (api *fakeAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		api.object = map[string]any{}
 		_ = json.Unmarshal(api.created, &api.object)
 		write(api.object, body)
-	case api.object == nil || !strings.HasPrefix(r.URL.Path, one):
+	// An import asks for a skill's files, which not every organization can download.
+	case api.object == nil || !strings.HasPrefix(r.URL.Path, one) || strings.HasSuffix(r.URL.Path, "/content"):
 		w.Header().Set("content-type", "application/json")
 		w.WriteHeader(http.StatusNotFound)
 		_, _ = w.Write([]byte(`{"type":"error","error":{"type":"not_found_error","message":"not found"}}`))

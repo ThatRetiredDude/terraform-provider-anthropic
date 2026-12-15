@@ -3295,6 +3295,74 @@ func TestSensitiveAndUpdateOnlyEncoding(t *testing.T) {
 	}
 }
 
+type renewedToken struct {
+	Name      types.String      `tfsdk:"name" json:"name,optional"`
+	ExpiresAt timetypes.RFC3339 `tfsdk:"expires_at" json:"expires_at,computed_optional,omit_unchanged" format:"date-time"`
+}
+
+type renewedTokenList struct {
+	Tokens customfield.NestedObjectList[renewedToken] `tfsdk:"tokens" json:"tokens,optional"`
+}
+
+// A value the server also rewrites on its own is sent on update only when it
+// changed, whoever set it.
+func TestUpdateOmitsUnchangedServerRewrittenValue(t *testing.T) {
+	state := renewedToken{Name: types.StringValue("before"), ExpiresAt: timetypes.NewRFC3339ValueMust("2026-01-02T03:04:05Z")}
+
+	for _, tc := range []struct {
+		name      string
+		expiresAt timetypes.RFC3339
+		want      string
+	}{
+		{"unchanged", state.ExpiresAt, `{"name":"after"}`},
+		{"changed", timetypes.NewRFC3339ValueMust("2027-01-02T03:04:05Z"), `{"expires_at":"2027-01-02T03:04:05Z","name":"after"}`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			plan := renewedToken{Name: types.StringValue("after"), ExpiresAt: tc.expiresAt}
+
+			got, err := MarshalForUpdate(plan, state)
+
+			if err != nil {
+				t.Fatal(err)
+			}
+			if string(got) != tc.want {
+				t.Fatalf("got %s, want %s", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestCreateSendsServerRewrittenValue(t *testing.T) {
+	plan := renewedToken{Name: types.StringValue("new"), ExpiresAt: timetypes.NewRFC3339ValueMust("2026-01-02T03:04:05Z")}
+
+	got, err := Marshal(plan)
+
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := `{"expires_at":"2026-01-02T03:04:05Z","name":"new"}`; string(got) != want {
+		t.Fatalf("got %s, want %s", got, want)
+	}
+}
+
+// A list is sent whole on update, so an item keeps its unchanged value.
+func TestUpdateSendsServerRewrittenValueInsideListItems(t *testing.T) {
+	tokens := func(name string) renewedTokenList {
+		return renewedTokenList{Tokens: customfield.NewObjectListMust(context.Background(), []renewedToken{
+			{Name: types.StringValue(name), ExpiresAt: timetypes.NewRFC3339ValueMust("2026-01-02T03:04:05Z")},
+		})}
+	}
+
+	got, err := MarshalForUpdate(tokens("after"), tokens("before"))
+
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := `{"tokens":[{"expires_at":"2026-01-02T03:04:05Z","name":"after"}]}`; string(got) != want {
+		t.Fatalf("got %s, want %s", got, want)
+	}
+}
+
 // Empty-string ELEMENTS are real values; the omitted==empty rule applies to the
 // user-owned field itself, never to what is inside it.
 func TestEmptyStringElementsSurvive(t *testing.T) {
@@ -3532,31 +3600,6 @@ func TestNormalizedJSONNumberSpelling(t *testing.T) {
 				t.Fatalf("got %s, want %s", got, c.want)
 			}
 		})
-	}
-}
-
-// A discriminator-only union is a string in the model and {"<key>": <value>}
-// on the wire, for the default key and for a named one; null stays null.
-func TestDiscriminatorOnlyRoundTrip(t *testing.T) {
-	type Model struct {
-		Effort types.String `tfsdk:"effort" json:"effort,optional,discriminator_only"`
-		Mode   types.String `tfsdk:"mode" json:"mode,optional,discriminator_only=kind"`
-		Unset  types.String `tfsdk:"unset" json:"unset,optional,discriminator_only"`
-	}
-	in := Model{Effort: types.StringValue("high"), Mode: types.StringValue("fast"), Unset: types.StringNull()}
-	b, err := MarshalRoot(in)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got := string(b); got != `{"effort":{"type":"high"},"mode":{"kind":"fast"}}` {
-		t.Fatalf("encoded %s", got)
-	}
-	var out Model
-	if err := UnmarshalRoot([]byte(`{"effort":{"type":"max"},"mode":{"kind":"slow"},"unset":null}`), &out); err != nil {
-		t.Fatal(err)
-	}
-	if out.Effort.ValueString() != "max" || out.Mode.ValueString() != "slow" || !out.Unset.IsNull() {
-		t.Fatalf("decoded %#v", out)
 	}
 }
 
@@ -4068,12 +4111,6 @@ func TestTakeoverClearsWhatThePlanLeavesNull(t *testing.T) {
 			}{Name: types.StringValue("n"), Note: types.StringNull()},
 			`{"name":"n","note":null}`,
 		},
-		"a null discriminator-only value is a plain null": {
-			struct {
-				Policy types.String `tfsdk:"policy" json:"policy,optional,discriminator_only"`
-			}{Policy: types.StringNull()},
-			`{"policy":null}`,
-		},
 		"a null optional list is cleared": {
 			struct {
 				Tags customfield.List[types.String] `tfsdk:"tags" json:"tags,optional"`
@@ -4085,6 +4122,12 @@ func TestTakeoverClearsWhatThePlanLeavesNull(t *testing.T) {
 				Window *takeoverNested `tfsdk:"window" json:"window,optional"`
 			}{},
 			`{"window":null}`,
+		},
+		"a null optional union is cleared": {
+			struct {
+				Policy *customMarshalerBasic `tfsdk:"policy" json:"policy,optional"`
+			}{},
+			`{"policy":null}`,
 		},
 		"an empty required object clears its optional members": {
 			struct {
@@ -4100,7 +4143,7 @@ func TestTakeoverClearsWhatThePlanLeavesNull(t *testing.T) {
 		},
 		"an unknown computed_optional value is left to the API": {
 			struct {
-				Mode types.String `tfsdk:"mode" json:"mode,computed_optional,discriminator_only"`
+				Mode types.String `tfsdk:"mode" json:"mode,computed_optional"`
 			}{Mode: types.StringUnknown()},
 			`{}`,
 		},

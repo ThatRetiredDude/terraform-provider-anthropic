@@ -47,6 +47,7 @@ import (
 	"github.com/anthropics/terraform-provider-anthropic/internal/services/beta_deployment"
 	"github.com/anthropics/terraform-provider-anthropic/internal/services/beta_effective_spend_limit"
 	"github.com/anthropics/terraform-provider-anthropic/internal/services/beta_environment"
+	"github.com/anthropics/terraform-provider-anthropic/internal/services/beta_external_storage"
 	"github.com/anthropics/terraform-provider-anthropic/internal/services/beta_memory"
 	"github.com/anthropics/terraform-provider-anthropic/internal/services/beta_memory_store"
 	"github.com/anthropics/terraform-provider-anthropic/internal/services/beta_organization_webhook"
@@ -62,6 +63,7 @@ import (
 	"github.com/anthropics/terraform-provider-anthropic/internal/services/beta_tunnel_certificate"
 	"github.com/anthropics/terraform-provider-anthropic/internal/services/beta_vault"
 	"github.com/anthropics/terraform-provider-anthropic/internal/services/beta_vault_credential"
+	"github.com/anthropics/terraform-provider-anthropic/internal/services/beta_workspace"
 	"github.com/anthropics/terraform-provider-anthropic/internal/services/compliance_settings"
 	"github.com/anthropics/terraform-provider-anthropic/internal/services/effective_spend_limit"
 	"github.com/anthropics/terraform-provider-anthropic/internal/services/external_key"
@@ -93,6 +95,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/hashicorp/terraform-plugin-log/tflog"
 )
 
 var _ provider.ProviderWithConfigValidators = (*AnthropicProvider)(nil)
@@ -136,7 +139,7 @@ func ProviderSchema(ctx context.Context) schema.Schema {
 				Optional:    true,
 			},
 			"workspace_id": schema.StringAttribute{
-				Description: "The `wrkspc_...` ID of the workspace to manage. Required when `platform` is `aws` or `google_cloud`. The provider stops if the credentials are for another workspace. Omit it for an organization-level credential. When `platform` is `bedrock`, the Amazon Bedrock project ID instead: a `proj_...` ID, or `default` (used when unset). The provider doesn't check that the project exists.",
+				Description: "The `wrkspc_...` ID of the workspace to manage. Required when `platform` is `aws` or `google_cloud`. An API key that isn't scoped to a workspace acts in this workspace. The provider stops if the credentials are for another workspace. Omit it for any other organization-level credential. When `platform` is `bedrock`, the Amazon Bedrock project ID instead: a `proj_...` ID, or `default` (used when unset). The provider doesn't check that the project exists.",
 				Optional:    true,
 			},
 			"base_url": schema.StringAttribute{
@@ -213,7 +216,8 @@ func (p *AnthropicProvider) Configure(ctx context.Context, req provider.Configur
 	resp.Diagnostics.Append(req.Config.Get(ctx, &data)...)
 
 	product := httpclient.ProductToken(p.version, req.TerraformVersion)
-	opts := []option.RequestOption{option.WithHTTPClient(&http.Client{Transport: platform.NoteAnswers(tunnelretry.Transport(ratelimit.Transport(httpclient.WithUserAgent(logging.Transport(http.DefaultTransport), product), p.now)))})}
+	httpClient := &http.Client{Transport: platform.NoteAnswers(tunnelretry.Transport(ratelimit.Transport(httpclient.WithUserAgent(logging.Transport(http.DefaultTransport), product), p.now)))}
+	opts := []option.RequestOption{option.WithHTTPClient(httpClient)}
 
 	// The platform decides everything below, so it has to be known, and a
 	// block that leaves the first-party API takes its own path.
@@ -370,7 +374,7 @@ func (p *AnthropicProvider) Configure(ctx context.Context, req provider.Configur
 
 	// Pin to one organization: resolve the configured id, ask the API which
 	// organization the credentials belong to, refuse to continue on a
-	// mismatch, and say where this run will act. The pin must be a known
+	// mismatch, and log where this run will act. The pin must be a known
 	// value: an unknown one (fed from something computed) cannot guard the
 	// plan-time reads that happen before it resolves.
 	if data.OrganizationID.IsUnknown() {
@@ -383,7 +387,7 @@ func (p *AnthropicProvider) Configure(ctx context.Context, req provider.Configur
 		return
 	}
 	// The optional workspace pin follows the same rules, and is checked
-	// against the same response.
+	// against the same response, or one more for a key that takes any workspace.
 	if data.WorkspaceID.IsUnknown() {
 		resp.Diagnostics.AddAttributeError(path.Root("workspace_id"), "workspace_id must be known", "workspace_id must be a literal or a value known at plan time.")
 		return
@@ -416,28 +420,41 @@ func (p *AnthropicProvider) Configure(ctx context.Context, req provider.Configur
 	if identity.ID == orgguard.Unchecked {
 		resp.Diagnostics.AddAttributeWarning(path.Root("organization_id"), "Organization check disabled", fmt.Sprintf("organization_id = %q turns off the organization check, so this run reads and changes whatever the credentials can reach. Set organization_id to the organization's UUID to turn the check on.", orgguard.Unchecked))
 	} else if identity.OrganizationScoped && workspaceID == "" {
-		// Say up front what the credential cannot reach; otherwise each
-		// resource it cannot manage fails on its own.
+		// For a reader who turns the log on after a resource that the credential
+		// cannot manage has failed.
 		reach := "Most workspace-level resources need a credential for their workspace."
 		switch {
 		case identity.AdminAPIKey:
-			reach = "It can't manage workspace-level resources. Service accounts and federation need an `ant auth login --scope org:admin` profile."
+			reach = "It can't manage workspace-level resources. " + platform.NeedAnOrgAdminProfile
 		case identity.NoWorkspaceKey:
-			reach = "The role of its user or service account limits what it can change. It can't manage workspace-level resources. Service accounts and federation need an `ant auth login --scope org:admin` profile."
+			reach = "The role of its user or service account limits what it can change. To manage workspace-level resources, set workspace_id. " + platform.NeedAnOrgAdminProfile
 		}
-		resp.Diagnostics.AddWarning("Anthropic organization", fmt.Sprintf("This run reads and changes organization %s with an organization-level credential, %s. %s", identity.ID, identity.Credential(), reach))
+		tflog.Debug(ctx, fmt.Sprintf("This run reads and changes organization %s with an organization-level credential, %s. %s", identity.ID, identity.Credential(), reach))
 	} else if workspaceID == "" {
-		resp.Diagnostics.AddWarning("Anthropic organization", fmt.Sprintf("This run reads and changes resources in organization %s.", identity.ID))
+		tflog.Debug(ctx, fmt.Sprintf("This run reads and changes resources in organization %s.", identity.ID))
 	} else {
-		if err := orgguard.CheckWorkspace(identity, workspaceID); err != nil {
+		also := ""
+		if identity.NoWorkspaceKey {
+			also = ", and organization-level resources"
+			// Only this key needs its requests to name the workspace. Any other
+			// credential goes on sending what it sends without workspace_id.
+			httpClient.Transport = platform.SendWorkspace(httpClient.Transport, workspaceID)
+			if identity, err = orgguard.SelectWorkspace(ctx, &client, identity, workspaceID); err != nil {
+				resp.Diagnostics.AddAttributeError(path.Root("workspace_id"), "Workspace check failed", logging.ErrorDetail(err, nil))
+				return
+			}
+		} else if err := orgguard.CheckWorkspace(identity, workspaceID); err != nil {
 			resp.Diagnostics.AddAttributeError(path.Root("workspace_id"), "Workspace check failed", err.Error())
 			return
 		}
-		resp.Diagnostics.AddWarning("Anthropic organization", fmt.Sprintf("This run reads and changes resources in workspace %s of organization %s.", identity.WorkspaceID, identity.ID))
+		tflog.Debug(ctx, fmt.Sprintf("This run reads and changes resources in workspace %s of organization %s%s.", identity.WorkspaceID, identity.ID, also))
 	}
 
 	// The workspace is empty when the check above named none.
-	providerData := &platform.ProviderData{Client: &client, Platform: platform.FirstParty, WorkspaceID: identity.WorkspaceID, Credential: credentialPhrase(identity, credential), OrganizationScoped: identity.OrganizationScoped}
+	providerData := &platform.ProviderData{Client: &client, Platform: platform.FirstParty, WorkspaceID: identity.WorkspaceID, Credential: credentialPhrase(identity, credential), OrganizationScoped: identity.OrganizationScoped, AdminAPIKey: identity.AdminAPIKey, NoWorkspaceKey: identity.NoWorkspaceKey, WorkspaceFromBlock: identity.NoWorkspaceKey && workspaceID != ""}
+	if identity.ID != orgguard.Unchecked {
+		providerData.OrganizationID = identity.ID
+	}
 	resp.DataSourceData = providerData
 	resp.ResourceData = providerData
 }
@@ -517,6 +534,8 @@ func (p *AnthropicProvider) Resources(ctx context.Context) []func() resource.Res
 		beta_skill.NewResource,
 		beta_tunnel.NewResource,
 		beta_tunnel_certificate.NewResource,
+		beta_external_storage.NewResource,
+		beta_workspace.NewResource,
 		beta_spend_limit.NewResource,
 		beta_rbac_group.NewResource,
 		beta_rbac_group_member.NewResource,
@@ -580,6 +599,10 @@ func (p *AnthropicProvider) DataSources(ctx context.Context) []func() datasource
 		beta_tunnel.NewBetaTunnelsDataSource,
 		beta_tunnel_certificate.NewBetaTunnelCertificateDataSource,
 		beta_tunnel_certificate.NewBetaTunnelCertificatesDataSource,
+		beta_external_storage.NewBetaExternalStorageDataSource,
+		beta_external_storage.NewBetaExternalStoragesDataSource,
+		beta_workspace.NewBetaWorkspaceDataSource,
+		beta_workspace.NewBetaWorkspacesDataSource,
 		beta_effective_spend_limit.NewBetaEffectiveSpendLimitsDataSource,
 		beta_rbac_group.NewBetaRBACGroupDataSource,
 		beta_rbac_group.NewBetaRBACGroupsDataSource,
@@ -631,6 +654,9 @@ func (data AnthropicProviderModel) extendHeaders(client *anthropic.Client) {
 			&client.Beta.Skills.Versions.Options,
 			&client.Beta.Tunnels.Options,
 			&client.Beta.Tunnels.Certificates.Options,
+			&client.Beta.Organization.ExternalStorage.Options,
+			&client.Beta.Organization.Workspaces.Options,
+			&client.Beta.Organization.Workspaces.ServiceAccounts.Options,
 			&client.Beta.Organization.SpendLimits.Options,
 			&client.Beta.Organization.PluginMarketplaces.Options,
 			&client.Beta.Organization.TelemetryDestinations.Options,
@@ -639,6 +665,8 @@ func (data AnthropicProviderModel) extendHeaders(client *anthropic.Client) {
 			&client.Beta.Organization.ClaudeTag.SlackChannels.Options,
 			&client.Beta.Organization.ClaudeTag.SlackWorkspaces.Options,
 			&client.Beta.Organization.ClaudeTag.Bundles.Options,
+			&client.Beta.Organization.ClaudeTag.Bundles.Plugins.Options,
+			&client.Beta.Organization.ClaudeTag.Bundles.Repositories.Options,
 			&client.Beta.Organization.ClaudeTag.Bundles.Targets.Options,
 			&client.Beta.Bedrock.Agents.Options,
 			&client.Beta.Bedrock.Agents.Versions.Options,

@@ -46,5 +46,5 @@ type BetaOrganizationWebhooksItemsDataSourceModel struct {
 	Name           types.String                  `tfsdk:"name" json:"name,computed"`
 	State          types.String                  `tfsdk:"state" json:"state,computed"`
 	UpdatedAt      timetypes.RFC3339             `tfsdk:"updated_at" json:"updated_at,computed" format:"date-time"`
-	URL            types.String                  `tfsdk:"url" json:"url,computed"`
+	URL            types.String                  `tfsdk:"url" json:"url,computed,sensitive"`
 }

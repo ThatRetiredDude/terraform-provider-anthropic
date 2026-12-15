@@ -16,6 +16,7 @@ import (
 	"github.com/anthropics/terraform-provider-anthropic/internal/importpath"
 	"github.com/anthropics/terraform-provider-anthropic/internal/logging"
 	"github.com/anthropics/terraform-provider-anthropic/internal/mcpwiring"
+	"github.com/anthropics/terraform-provider-anthropic/internal/plancheck"
 	"github.com/anthropics/terraform-provider-anthropic/internal/providerdata"
 	type_helpers "github.com/anthropics/terraform-provider-anthropic/internal/types"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -291,4 +292,5 @@ func (r *BetaBedrockAgentResource) ModifyPlan(ctx context.Context, req resource.
 	// `mcp_servers` or `tools` is honoured. A plan to destroy holds no agent,
 	// so there is nothing in it to check.
 	resp.Diagnostics.Append(mcpwiring.Check(resp.Plan.Raw)...)
+	plancheck.NullValues(ctx, req, resp, "metadata")
 }

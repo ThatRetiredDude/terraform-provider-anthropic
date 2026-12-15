@@ -16,7 +16,7 @@ A Managed Agents `agent`.
 resource "anthropic_beta_agent" "example_beta_agent" {
   model = {
     id     = "claude-opus-5-5"
-    effort = "high"
+    effort = { high = {} }
     speed  = "standard"
   }
   name        = "My First Agent"
@@ -68,11 +68,42 @@ See [models](https://docs.anthropic.com/en/docs/models-overview) for additional 
 
 Optional:
 
-- `effort` (String) How hard Claude works on each inference call. Accepts a bare level string (`"high"`) or `{"type": "high"}`. On create, omitting it resolves the per-model default; on update, omitting it leaves the stored value unchanged.
-Available values: "low", "medium", "high", "xhigh", "max".
+- `effort` (Attributes) How hard Claude works on each inference call. On create, omitting it resolves the per-model default; on update, omitting it leaves the stored value unchanged, unless the model `id` changes. (see [below for nested schema](#nestedatt--model--effort))
 - `inference_geo` (String) Geographic region for model inference. When unset, requests fall through to the workspace's default_inference_geo. On update, `model` is whole-object replacement — omitting inference_geo clears it.
 - `speed` (String) Inference speed mode. `fast` provides significantly faster output token generation at premium pricing. Defaults to `standard`. Not all models support `fast`; invalid combinations are rejected at create time.
 Available values: "standard", "fast".
+
+<a id="nestedatt--model--effort"></a>
+### Nested Schema for `model.effort`
+
+Optional:
+
+- `high` (Attributes) (see [below for nested schema](#nestedatt--model--effort--high))
+- `low` (Attributes) (see [below for nested schema](#nestedatt--model--effort--low))
+- `max` (Attributes) (see [below for nested schema](#nestedatt--model--effort--max))
+- `medium` (Attributes) (see [below for nested schema](#nestedatt--model--effort--medium))
+- `xhigh` (Attributes) (see [below for nested schema](#nestedatt--model--effort--xhigh))
+
+<a id="nestedatt--model--effort--high"></a>
+### Nested Schema for `model.effort.high`
+
+
+<a id="nestedatt--model--effort--low"></a>
+### Nested Schema for `model.effort.low`
+
+
+<a id="nestedatt--model--effort--max"></a>
+### Nested Schema for `model.effort.max`
+
+
+<a id="nestedatt--model--effort--medium"></a>
+### Nested Schema for `model.effort.medium`
+
+
+<a id="nestedatt--model--effort--xhigh"></a>
+### Nested Schema for `model.effort.xhigh`
+
+
 
 
 <a id="nestedatt--execution_identity"></a>
@@ -207,9 +238,25 @@ Optional:
 
 Optional:
 
-- `inline_agents` (String) Whether the agent can define inline agents when it spawns session threads. Defaults to enabled.
-Available values: "enabled", "disabled".
+- `inline_agents` (Attributes) Whether the agent can define inline agents when it spawns session threads. Defaults to enabled. (see [below for nested schema](#nestedatt--multiagent--multiagent_20261001--subagents--enabled--inline_agents))
 - `predefined_agents` (Attributes List) Predefined agents that this agent can spawn as session threads. At most 20. Defaults to null. Null and an empty list both mean no predefined agents. This list is separate from `workflows.predefined_agents`, and an agent in one list is not added to the other. (see [below for nested schema](#nestedatt--multiagent--multiagent_20261001--subagents--enabled--predefined_agents))
+
+<a id="nestedatt--multiagent--multiagent_20261001--subagents--enabled--inline_agents"></a>
+### Nested Schema for `multiagent.multiagent_20261001.subagents.enabled.inline_agents`
+
+Optional:
+
+- `disabled` (Attributes) (see [below for nested schema](#nestedatt--multiagent--multiagent_20261001--subagents--enabled--inline_agents--disabled))
+- `enabled` (Attributes) (see [below for nested schema](#nestedatt--multiagent--multiagent_20261001--subagents--enabled--inline_agents--enabled))
+
+<a id="nestedatt--multiagent--multiagent_20261001--subagents--enabled--inline_agents--disabled"></a>
+### Nested Schema for `multiagent.multiagent_20261001.subagents.enabled.inline_agents.disabled`
+
+
+<a id="nestedatt--multiagent--multiagent_20261001--subagents--enabled--inline_agents--enabled"></a>
+### Nested Schema for `multiagent.multiagent_20261001.subagents.enabled.inline_agents.enabled`
+
+
 
 <a id="nestedatt--multiagent--multiagent_20261001--subagents--enabled--predefined_agents"></a>
 ### Nested Schema for `multiagent.multiagent_20261001.subagents.enabled.predefined_agents`
@@ -252,9 +299,25 @@ Optional:
 
 Optional:
 
-- `inline_agents` (String) Whether a run's plan can define inline agents. Defaults to enabled.
-Available values: "enabled", "disabled".
+- `inline_agents` (Attributes) Whether a run's plan can define inline agents. Defaults to enabled. (see [below for nested schema](#nestedatt--multiagent--multiagent_20261001--workflows--enabled--inline_agents))
 - `predefined_agents` (Attributes List) Predefined agents that a run's plan can use. At most 20. Defaults to null. Null and an empty list both mean no predefined agents. This list is separate from `subagents.predefined_agents`, and an agent in one list is not added to the other. (see [below for nested schema](#nestedatt--multiagent--multiagent_20261001--workflows--enabled--predefined_agents))
+
+<a id="nestedatt--multiagent--multiagent_20261001--workflows--enabled--inline_agents"></a>
+### Nested Schema for `multiagent.multiagent_20261001.workflows.enabled.inline_agents`
+
+Optional:
+
+- `disabled` (Attributes) (see [below for nested schema](#nestedatt--multiagent--multiagent_20261001--workflows--enabled--inline_agents--disabled))
+- `enabled` (Attributes) (see [below for nested schema](#nestedatt--multiagent--multiagent_20261001--workflows--enabled--inline_agents--enabled))
+
+<a id="nestedatt--multiagent--multiagent_20261001--workflows--enabled--inline_agents--disabled"></a>
+### Nested Schema for `multiagent.multiagent_20261001.workflows.enabled.inline_agents.disabled`
+
+
+<a id="nestedatt--multiagent--multiagent_20261001--workflows--enabled--inline_agents--enabled"></a>
+### Nested Schema for `multiagent.multiagent_20261001.workflows.enabled.inline_agents.enabled`
+
+
 
 <a id="nestedatt--multiagent--multiagent_20261001--workflows--enabled--predefined_agents"></a>
 ### Nested Schema for `multiagent.multiagent_20261001.workflows.enabled.predefined_agents`
@@ -346,8 +409,29 @@ Optional:
 Optional:
 
 - `enabled` (Boolean) Whether this tool is enabled and available to Claude. Overrides the default_config setting.
-- `permission_policy` (String) Permission policy for this tool. Controls whether tool calls are auto-approved or require confirmation.
-Available values: "always_allow", "always_ask", "auto".
+- `permission_policy` (Attributes) Permission policy for this tool. Controls whether tool calls are auto-approved or require confirmation. (see [below for nested schema](#nestedatt--tools--agent_toolset_20260401--configs--bash--permission_policy))
+
+<a id="nestedatt--tools--agent_toolset_20260401--configs--bash--permission_policy"></a>
+### Nested Schema for `tools.agent_toolset_20260401.configs.bash.permission_policy`
+
+Optional:
+
+- `always_allow` (Attributes) (see [below for nested schema](#nestedatt--tools--agent_toolset_20260401--configs--bash--permission_policy--always_allow))
+- `always_ask` (Attributes) (see [below for nested schema](#nestedatt--tools--agent_toolset_20260401--configs--bash--permission_policy--always_ask))
+- `auto` (Attributes) (see [below for nested schema](#nestedatt--tools--agent_toolset_20260401--configs--bash--permission_policy--auto))
+
+<a id="nestedatt--tools--agent_toolset_20260401--configs--bash--permission_policy--always_allow"></a>
+### Nested Schema for `tools.agent_toolset_20260401.configs.bash.permission_policy.always_allow`
+
+
+<a id="nestedatt--tools--agent_toolset_20260401--configs--bash--permission_policy--always_ask"></a>
+### Nested Schema for `tools.agent_toolset_20260401.configs.bash.permission_policy.always_ask`
+
+
+<a id="nestedatt--tools--agent_toolset_20260401--configs--bash--permission_policy--auto"></a>
+### Nested Schema for `tools.agent_toolset_20260401.configs.bash.permission_policy.auto`
+
+
 
 
 <a id="nestedatt--tools--agent_toolset_20260401--configs--edit"></a>
@@ -356,8 +440,29 @@ Available values: "always_allow", "always_ask", "auto".
 Optional:
 
 - `enabled` (Boolean) Whether this tool is enabled and available to Claude. Overrides the default_config setting.
-- `permission_policy` (String) Permission policy for this tool. Controls whether tool calls are auto-approved or require confirmation.
-Available values: "always_allow", "always_ask", "auto".
+- `permission_policy` (Attributes) Permission policy for this tool. Controls whether tool calls are auto-approved or require confirmation. (see [below for nested schema](#nestedatt--tools--agent_toolset_20260401--configs--edit--permission_policy))
+
+<a id="nestedatt--tools--agent_toolset_20260401--configs--edit--permission_policy"></a>
+### Nested Schema for `tools.agent_toolset_20260401.configs.edit.permission_policy`
+
+Optional:
+
+- `always_allow` (Attributes) (see [below for nested schema](#nestedatt--tools--agent_toolset_20260401--configs--edit--permission_policy--always_allow))
+- `always_ask` (Attributes) (see [below for nested schema](#nestedatt--tools--agent_toolset_20260401--configs--edit--permission_policy--always_ask))
+- `auto` (Attributes) (see [below for nested schema](#nestedatt--tools--agent_toolset_20260401--configs--edit--permission_policy--auto))
+
+<a id="nestedatt--tools--agent_toolset_20260401--configs--edit--permission_policy--always_allow"></a>
+### Nested Schema for `tools.agent_toolset_20260401.configs.edit.permission_policy.always_allow`
+
+
+<a id="nestedatt--tools--agent_toolset_20260401--configs--edit--permission_policy--always_ask"></a>
+### Nested Schema for `tools.agent_toolset_20260401.configs.edit.permission_policy.always_ask`
+
+
+<a id="nestedatt--tools--agent_toolset_20260401--configs--edit--permission_policy--auto"></a>
+### Nested Schema for `tools.agent_toolset_20260401.configs.edit.permission_policy.auto`
+
+
 
 
 <a id="nestedatt--tools--agent_toolset_20260401--configs--glob"></a>
@@ -366,8 +471,29 @@ Available values: "always_allow", "always_ask", "auto".
 Optional:
 
 - `enabled` (Boolean) Whether this tool is enabled and available to Claude. Overrides the default_config setting.
-- `permission_policy` (String) Permission policy for this tool. Controls whether tool calls are auto-approved or require confirmation.
-Available values: "always_allow", "always_ask", "auto".
+- `permission_policy` (Attributes) Permission policy for this tool. Controls whether tool calls are auto-approved or require confirmation. (see [below for nested schema](#nestedatt--tools--agent_toolset_20260401--configs--glob--permission_policy))
+
+<a id="nestedatt--tools--agent_toolset_20260401--configs--glob--permission_policy"></a>
+### Nested Schema for `tools.agent_toolset_20260401.configs.glob.permission_policy`
+
+Optional:
+
+- `always_allow` (Attributes) (see [below for nested schema](#nestedatt--tools--agent_toolset_20260401--configs--glob--permission_policy--always_allow))
+- `always_ask` (Attributes) (see [below for nested schema](#nestedatt--tools--agent_toolset_20260401--configs--glob--permission_policy--always_ask))
+- `auto` (Attributes) (see [below for nested schema](#nestedatt--tools--agent_toolset_20260401--configs--glob--permission_policy--auto))
+
+<a id="nestedatt--tools--agent_toolset_20260401--configs--glob--permission_policy--always_allow"></a>
+### Nested Schema for `tools.agent_toolset_20260401.configs.glob.permission_policy.always_allow`
+
+
+<a id="nestedatt--tools--agent_toolset_20260401--configs--glob--permission_policy--always_ask"></a>
+### Nested Schema for `tools.agent_toolset_20260401.configs.glob.permission_policy.always_ask`
+
+
+<a id="nestedatt--tools--agent_toolset_20260401--configs--glob--permission_policy--auto"></a>
+### Nested Schema for `tools.agent_toolset_20260401.configs.glob.permission_policy.auto`
+
+
 
 
 <a id="nestedatt--tools--agent_toolset_20260401--configs--grep"></a>
@@ -376,8 +502,29 @@ Available values: "always_allow", "always_ask", "auto".
 Optional:
 
 - `enabled` (Boolean) Whether this tool is enabled and available to Claude. Overrides the default_config setting.
-- `permission_policy` (String) Permission policy for this tool. Controls whether tool calls are auto-approved or require confirmation.
-Available values: "always_allow", "always_ask", "auto".
+- `permission_policy` (Attributes) Permission policy for this tool. Controls whether tool calls are auto-approved or require confirmation. (see [below for nested schema](#nestedatt--tools--agent_toolset_20260401--configs--grep--permission_policy))
+
+<a id="nestedatt--tools--agent_toolset_20260401--configs--grep--permission_policy"></a>
+### Nested Schema for `tools.agent_toolset_20260401.configs.grep.permission_policy`
+
+Optional:
+
+- `always_allow` (Attributes) (see [below for nested schema](#nestedatt--tools--agent_toolset_20260401--configs--grep--permission_policy--always_allow))
+- `always_ask` (Attributes) (see [below for nested schema](#nestedatt--tools--agent_toolset_20260401--configs--grep--permission_policy--always_ask))
+- `auto` (Attributes) (see [below for nested schema](#nestedatt--tools--agent_toolset_20260401--configs--grep--permission_policy--auto))
+
+<a id="nestedatt--tools--agent_toolset_20260401--configs--grep--permission_policy--always_allow"></a>
+### Nested Schema for `tools.agent_toolset_20260401.configs.grep.permission_policy.always_allow`
+
+
+<a id="nestedatt--tools--agent_toolset_20260401--configs--grep--permission_policy--always_ask"></a>
+### Nested Schema for `tools.agent_toolset_20260401.configs.grep.permission_policy.always_ask`
+
+
+<a id="nestedatt--tools--agent_toolset_20260401--configs--grep--permission_policy--auto"></a>
+### Nested Schema for `tools.agent_toolset_20260401.configs.grep.permission_policy.auto`
+
+
 
 
 <a id="nestedatt--tools--agent_toolset_20260401--configs--read"></a>
@@ -386,8 +533,29 @@ Available values: "always_allow", "always_ask", "auto".
 Optional:
 
 - `enabled` (Boolean) Whether this tool is enabled and available to Claude. Overrides the default_config setting.
-- `permission_policy` (String) Permission policy for this tool. Controls whether tool calls are auto-approved or require confirmation.
-Available values: "always_allow", "always_ask", "auto".
+- `permission_policy` (Attributes) Permission policy for this tool. Controls whether tool calls are auto-approved or require confirmation. (see [below for nested schema](#nestedatt--tools--agent_toolset_20260401--configs--read--permission_policy))
+
+<a id="nestedatt--tools--agent_toolset_20260401--configs--read--permission_policy"></a>
+### Nested Schema for `tools.agent_toolset_20260401.configs.read.permission_policy`
+
+Optional:
+
+- `always_allow` (Attributes) (see [below for nested schema](#nestedatt--tools--agent_toolset_20260401--configs--read--permission_policy--always_allow))
+- `always_ask` (Attributes) (see [below for nested schema](#nestedatt--tools--agent_toolset_20260401--configs--read--permission_policy--always_ask))
+- `auto` (Attributes) (see [below for nested schema](#nestedatt--tools--agent_toolset_20260401--configs--read--permission_policy--auto))
+
+<a id="nestedatt--tools--agent_toolset_20260401--configs--read--permission_policy--always_allow"></a>
+### Nested Schema for `tools.agent_toolset_20260401.configs.read.permission_policy.always_allow`
+
+
+<a id="nestedatt--tools--agent_toolset_20260401--configs--read--permission_policy--always_ask"></a>
+### Nested Schema for `tools.agent_toolset_20260401.configs.read.permission_policy.always_ask`
+
+
+<a id="nestedatt--tools--agent_toolset_20260401--configs--read--permission_policy--auto"></a>
+### Nested Schema for `tools.agent_toolset_20260401.configs.read.permission_policy.auto`
+
+
 
 
 <a id="nestedatt--tools--agent_toolset_20260401--configs--web_fetch"></a>
@@ -399,9 +567,30 @@ Optional:
 - `blocked_domains` (List of String) Never fetch URLs whose host is one of these domains or a subdomain of one. Each entry is a plain hostname like "ads.example.com" (no scheme, port, or path). At most 64 entries; an empty list is rejected (omit the field instead). Cannot be combined with allowed_domains.
 - `enabled` (Boolean) Whether this tool is enabled and available to Claude. Overrides the default_config setting.
 - `max_content_tokens` (Number) Maximum number of tokens of fetched text content to include in context per call. Does not apply to binary content such as PDFs.
-- `permission_policy` (String) Permission policy for this tool. Controls whether tool calls are auto-approved or require confirmation.
-Available values: "always_allow", "always_ask", "auto".
+- `permission_policy` (Attributes) Permission policy for this tool. Controls whether tool calls are auto-approved or require confirmation. (see [below for nested schema](#nestedatt--tools--agent_toolset_20260401--configs--web_fetch--permission_policy))
 - `url_sources` (Attributes) Which sources contribute URLs the tool may fetch. Omit to allow every source. (see [below for nested schema](#nestedatt--tools--agent_toolset_20260401--configs--web_fetch--url_sources))
+
+<a id="nestedatt--tools--agent_toolset_20260401--configs--web_fetch--permission_policy"></a>
+### Nested Schema for `tools.agent_toolset_20260401.configs.web_fetch.permission_policy`
+
+Optional:
+
+- `always_allow` (Attributes) (see [below for nested schema](#nestedatt--tools--agent_toolset_20260401--configs--web_fetch--permission_policy--always_allow))
+- `always_ask` (Attributes) (see [below for nested schema](#nestedatt--tools--agent_toolset_20260401--configs--web_fetch--permission_policy--always_ask))
+- `auto` (Attributes) (see [below for nested schema](#nestedatt--tools--agent_toolset_20260401--configs--web_fetch--permission_policy--auto))
+
+<a id="nestedatt--tools--agent_toolset_20260401--configs--web_fetch--permission_policy--always_allow"></a>
+### Nested Schema for `tools.agent_toolset_20260401.configs.web_fetch.permission_policy.always_allow`
+
+
+<a id="nestedatt--tools--agent_toolset_20260401--configs--web_fetch--permission_policy--always_ask"></a>
+### Nested Schema for `tools.agent_toolset_20260401.configs.web_fetch.permission_policy.always_ask`
+
+
+<a id="nestedatt--tools--agent_toolset_20260401--configs--web_fetch--permission_policy--auto"></a>
+### Nested Schema for `tools.agent_toolset_20260401.configs.web_fetch.permission_policy.auto`
+
+
 
 <a id="nestedatt--tools--agent_toolset_20260401--configs--web_fetch--url_sources"></a>
 ### Nested Schema for `tools.agent_toolset_20260401.configs.web_fetch.url_sources`
@@ -410,8 +599,7 @@ Optional:
 
 - `client_tool_results` (Attributes) Which custom tools' results contribute URLs that may be fetched: "all" (the default), "none", or an only or except list. Each name in a list must be a custom tool in the same tools array. (see [below for nested schema](#nestedatt--tools--agent_toolset_20260401--configs--web_fetch--url_sources--client_tool_results))
 - `server_tool_results` (Attributes) Which of the web_search and web_fetch tools' results contribute URLs that may be fetched: "all" (the default), "none", or an only or except list. Each name in a list must be "web_search" or "web_fetch". (see [below for nested schema](#nestedatt--tools--agent_toolset_20260401--configs--web_fetch--url_sources--server_tool_results))
-- `user_input` (String) Whether URLs in the text of user messages may be fetched: "all" (the default) or "none".
-Available values: "all", "none".
+- `user_input` (Attributes) Whether URLs in the text of user messages may be fetched: "all" (the default) or "none". (see [below for nested schema](#nestedatt--tools--agent_toolset_20260401--configs--web_fetch--url_sources--user_input))
 
 <a id="nestedatt--tools--agent_toolset_20260401--configs--web_fetch--url_sources--client_tool_results"></a>
 ### Nested Schema for `tools.agent_toolset_20260401.configs.web_fetch.url_sources.client_tool_results`
@@ -515,6 +703,23 @@ Required:
 
 
 
+<a id="nestedatt--tools--agent_toolset_20260401--configs--web_fetch--url_sources--user_input"></a>
+### Nested Schema for `tools.agent_toolset_20260401.configs.web_fetch.url_sources.user_input`
+
+Optional:
+
+- `all` (Attributes) (see [below for nested schema](#nestedatt--tools--agent_toolset_20260401--configs--web_fetch--url_sources--user_input--all))
+- `none` (Attributes) (see [below for nested schema](#nestedatt--tools--agent_toolset_20260401--configs--web_fetch--url_sources--user_input--none))
+
+<a id="nestedatt--tools--agent_toolset_20260401--configs--web_fetch--url_sources--user_input--all"></a>
+### Nested Schema for `tools.agent_toolset_20260401.configs.web_fetch.url_sources.user_input.all`
+
+
+<a id="nestedatt--tools--agent_toolset_20260401--configs--web_fetch--url_sources--user_input--none"></a>
+### Nested Schema for `tools.agent_toolset_20260401.configs.web_fetch.url_sources.user_input.none`
+
+
+
 
 
 <a id="nestedatt--tools--agent_toolset_20260401--configs--web_search"></a>
@@ -525,9 +730,30 @@ Optional:
 - `allowed_domains` (List of String) Only return search results whose host is one of these domains or a subdomain of one. Each entry is a plain hostname like "docs.example.com" (no scheme or port; an optional path suffix is accepted). At most 64 entries; an empty list is rejected (omit the field instead). Cannot be combined with blocked_domains.
 - `blocked_domains` (List of String) Never return search results whose host is one of these domains or a subdomain of one. Each entry is a plain hostname like "ads.example.com" (no scheme or port; an optional path suffix is accepted). At most 64 entries; an empty list is rejected (omit the field instead). Cannot be combined with allowed_domains.
 - `enabled` (Boolean) Whether this tool is enabled and available to Claude. Overrides the default_config setting.
-- `permission_policy` (String) Permission policy for this tool. Controls whether tool calls are auto-approved or require confirmation.
-Available values: "always_allow", "always_ask", "auto".
+- `permission_policy` (Attributes) Permission policy for this tool. Controls whether tool calls are auto-approved or require confirmation. (see [below for nested schema](#nestedatt--tools--agent_toolset_20260401--configs--web_search--permission_policy))
 - `user_location` (Attributes) Approximate user location for search result localization. (see [below for nested schema](#nestedatt--tools--agent_toolset_20260401--configs--web_search--user_location))
+
+<a id="nestedatt--tools--agent_toolset_20260401--configs--web_search--permission_policy"></a>
+### Nested Schema for `tools.agent_toolset_20260401.configs.web_search.permission_policy`
+
+Optional:
+
+- `always_allow` (Attributes) (see [below for nested schema](#nestedatt--tools--agent_toolset_20260401--configs--web_search--permission_policy--always_allow))
+- `always_ask` (Attributes) (see [below for nested schema](#nestedatt--tools--agent_toolset_20260401--configs--web_search--permission_policy--always_ask))
+- `auto` (Attributes) (see [below for nested schema](#nestedatt--tools--agent_toolset_20260401--configs--web_search--permission_policy--auto))
+
+<a id="nestedatt--tools--agent_toolset_20260401--configs--web_search--permission_policy--always_allow"></a>
+### Nested Schema for `tools.agent_toolset_20260401.configs.web_search.permission_policy.always_allow`
+
+
+<a id="nestedatt--tools--agent_toolset_20260401--configs--web_search--permission_policy--always_ask"></a>
+### Nested Schema for `tools.agent_toolset_20260401.configs.web_search.permission_policy.always_ask`
+
+
+<a id="nestedatt--tools--agent_toolset_20260401--configs--web_search--permission_policy--auto"></a>
+### Nested Schema for `tools.agent_toolset_20260401.configs.web_search.permission_policy.auto`
+
+
 
 <a id="nestedatt--tools--agent_toolset_20260401--configs--web_search--user_location"></a>
 ### Nested Schema for `tools.agent_toolset_20260401.configs.web_search.user_location`
@@ -547,8 +773,29 @@ Optional:
 Optional:
 
 - `enabled` (Boolean) Whether this tool is enabled and available to Claude. Overrides the default_config setting.
-- `permission_policy` (String) Permission policy for this tool. Controls whether tool calls are auto-approved or require confirmation.
-Available values: "always_allow", "always_ask", "auto".
+- `permission_policy` (Attributes) Permission policy for this tool. Controls whether tool calls are auto-approved or require confirmation. (see [below for nested schema](#nestedatt--tools--agent_toolset_20260401--configs--write--permission_policy))
+
+<a id="nestedatt--tools--agent_toolset_20260401--configs--write--permission_policy"></a>
+### Nested Schema for `tools.agent_toolset_20260401.configs.write.permission_policy`
+
+Optional:
+
+- `always_allow` (Attributes) (see [below for nested schema](#nestedatt--tools--agent_toolset_20260401--configs--write--permission_policy--always_allow))
+- `always_ask` (Attributes) (see [below for nested schema](#nestedatt--tools--agent_toolset_20260401--configs--write--permission_policy--always_ask))
+- `auto` (Attributes) (see [below for nested schema](#nestedatt--tools--agent_toolset_20260401--configs--write--permission_policy--auto))
+
+<a id="nestedatt--tools--agent_toolset_20260401--configs--write--permission_policy--always_allow"></a>
+### Nested Schema for `tools.agent_toolset_20260401.configs.write.permission_policy.always_allow`
+
+
+<a id="nestedatt--tools--agent_toolset_20260401--configs--write--permission_policy--always_ask"></a>
+### Nested Schema for `tools.agent_toolset_20260401.configs.write.permission_policy.always_ask`
+
+
+<a id="nestedatt--tools--agent_toolset_20260401--configs--write--permission_policy--auto"></a>
+### Nested Schema for `tools.agent_toolset_20260401.configs.write.permission_policy.auto`
+
+
 
 
 
@@ -558,8 +805,29 @@ Available values: "always_allow", "always_ask", "auto".
 Optional:
 
 - `enabled` (Boolean) Whether tools are enabled and available to Claude by default. Defaults to true if not specified.
-- `permission_policy` (String) Default permission policy for tools. Controls whether tool calls are auto-approved or require confirmation.
-Available values: "always_allow", "always_ask", "auto".
+- `permission_policy` (Attributes) Default permission policy for tools. Controls whether tool calls are auto-approved or require confirmation. Defaults to always_allow. (see [below for nested schema](#nestedatt--tools--agent_toolset_20260401--default_config--permission_policy))
+
+<a id="nestedatt--tools--agent_toolset_20260401--default_config--permission_policy"></a>
+### Nested Schema for `tools.agent_toolset_20260401.default_config.permission_policy`
+
+Optional:
+
+- `always_allow` (Attributes) (see [below for nested schema](#nestedatt--tools--agent_toolset_20260401--default_config--permission_policy--always_allow))
+- `always_ask` (Attributes) (see [below for nested schema](#nestedatt--tools--agent_toolset_20260401--default_config--permission_policy--always_ask))
+- `auto` (Attributes) (see [below for nested schema](#nestedatt--tools--agent_toolset_20260401--default_config--permission_policy--auto))
+
+<a id="nestedatt--tools--agent_toolset_20260401--default_config--permission_policy--always_allow"></a>
+### Nested Schema for `tools.agent_toolset_20260401.default_config.permission_policy.always_allow`
+
+
+<a id="nestedatt--tools--agent_toolset_20260401--default_config--permission_policy--always_ask"></a>
+### Nested Schema for `tools.agent_toolset_20260401.default_config.permission_policy.always_ask`
+
+
+<a id="nestedatt--tools--agent_toolset_20260401--default_config--permission_policy--auto"></a>
+### Nested Schema for `tools.agent_toolset_20260401.default_config.permission_policy.auto`
+
+
 
 
 
@@ -571,6 +839,29 @@ Optional:
 - `description` (String) Description of what the tool does, shown to the agent to help it decide when to use the tool.
 - `input_schema` (String) JSON Schema defining the expected input parameters for the tool.
 - `name` (String) Unique name for the tool. 1-128 characters; letters, digits, underscores, and hyphens.
+- `permission_policy` (Attributes) Permission policy for this tool, evaluated by the server for each call. The decision is in `evaluated_permission` on the call's `agent.custom_tool_use` event. On allow the client runs the tool and sends `user.custom_tool_result`. On ask the client first answers with `user.tool_confirmation` naming the event id and, if it allowed the call, runs the tool and sends `user.custom_tool_result` for the same id. On deny the client does not run the tool: the server closes the call with an error result itself, any result the client sends for that id has no effect, and the agent continues. Defaults to always_allow. (see [below for nested schema](#nestedatt--tools--custom--permission_policy))
+
+<a id="nestedatt--tools--custom--permission_policy"></a>
+### Nested Schema for `tools.custom.permission_policy`
+
+Optional:
+
+- `always_allow` (Attributes) (see [below for nested schema](#nestedatt--tools--custom--permission_policy--always_allow))
+- `always_ask` (Attributes) (see [below for nested schema](#nestedatt--tools--custom--permission_policy--always_ask))
+- `auto` (Attributes) (see [below for nested schema](#nestedatt--tools--custom--permission_policy--auto))
+
+<a id="nestedatt--tools--custom--permission_policy--always_allow"></a>
+### Nested Schema for `tools.custom.permission_policy.always_allow`
+
+
+<a id="nestedatt--tools--custom--permission_policy--always_ask"></a>
+### Nested Schema for `tools.custom.permission_policy.always_ask`
+
+
+<a id="nestedatt--tools--custom--permission_policy--auto"></a>
+### Nested Schema for `tools.custom.permission_policy.auto`
+
+
 
 
 <a id="nestedatt--tools--mcp_toolset"></a>
@@ -592,8 +883,29 @@ Required:
 Optional:
 
 - `enabled` (Boolean) Whether this tool is enabled. Overrides the `default_config` setting.
-- `permission_policy` (String) Permission policy for this tool. Overrides the `default_config` setting.
-Available values: "always_allow", "always_ask", "auto".
+- `permission_policy` (Attributes) Permission policy for this tool. Overrides the `default_config` setting. (see [below for nested schema](#nestedatt--tools--mcp_toolset--configs--permission_policy))
+
+<a id="nestedatt--tools--mcp_toolset--configs--permission_policy"></a>
+### Nested Schema for `tools.mcp_toolset.configs.permission_policy`
+
+Optional:
+
+- `always_allow` (Attributes) (see [below for nested schema](#nestedatt--tools--mcp_toolset--configs--permission_policy--always_allow))
+- `always_ask` (Attributes) (see [below for nested schema](#nestedatt--tools--mcp_toolset--configs--permission_policy--always_ask))
+- `auto` (Attributes) (see [below for nested schema](#nestedatt--tools--mcp_toolset--configs--permission_policy--auto))
+
+<a id="nestedatt--tools--mcp_toolset--configs--permission_policy--always_allow"></a>
+### Nested Schema for `tools.mcp_toolset.configs.permission_policy.always_allow`
+
+
+<a id="nestedatt--tools--mcp_toolset--configs--permission_policy--always_ask"></a>
+### Nested Schema for `tools.mcp_toolset.configs.permission_policy.always_ask`
+
+
+<a id="nestedatt--tools--mcp_toolset--configs--permission_policy--auto"></a>
+### Nested Schema for `tools.mcp_toolset.configs.permission_policy.auto`
+
+
 
 
 <a id="nestedatt--tools--mcp_toolset--default_config"></a>
@@ -602,8 +914,27 @@ Available values: "always_allow", "always_ask", "auto".
 Optional:
 
 - `enabled` (Boolean) Whether tools are enabled by default. Defaults to true if not specified.
-- `permission_policy` (String) Default permission policy for tools from this server.
-Available values: "always_allow", "always_ask", "auto".
+- `permission_policy` (Attributes) Default permission policy for tools from this server. Defaults to always_ask. (see [below for nested schema](#nestedatt--tools--mcp_toolset--default_config--permission_policy))
+
+<a id="nestedatt--tools--mcp_toolset--default_config--permission_policy"></a>
+### Nested Schema for `tools.mcp_toolset.default_config.permission_policy`
+
+Optional:
+
+- `always_allow` (Attributes) (see [below for nested schema](#nestedatt--tools--mcp_toolset--default_config--permission_policy--always_allow))
+- `always_ask` (Attributes) (see [below for nested schema](#nestedatt--tools--mcp_toolset--default_config--permission_policy--always_ask))
+- `auto` (Attributes) (see [below for nested schema](#nestedatt--tools--mcp_toolset--default_config--permission_policy--auto))
+
+<a id="nestedatt--tools--mcp_toolset--default_config--permission_policy--always_allow"></a>
+### Nested Schema for `tools.mcp_toolset.default_config.permission_policy.always_allow`
+
+
+<a id="nestedatt--tools--mcp_toolset--default_config--permission_policy--always_ask"></a>
+### Nested Schema for `tools.mcp_toolset.default_config.permission_policy.always_ask`
+
+
+<a id="nestedatt--tools--mcp_toolset--default_config--permission_policy--auto"></a>
+### Nested Schema for `tools.mcp_toolset.default_config.permission_policy.auto`
 
 ## Import
 

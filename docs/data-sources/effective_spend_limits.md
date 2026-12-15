@@ -34,6 +34,7 @@ Read-Only:
 
 - `actor` (Attributes) (see [below for nested schema](#nestedatt--items--actor))
 - `amount` (String) Effective limit amount as a non-negative integer decimal string in the minor unit of `currency` (cents for USD). `null` means no limit applies for this row's `period` — each period resolves independently, so another period may still cap this member.
+- `auto_raise` (Attributes) The `auto_raise` of the limit that `spend_limit_id` identifies: `null` unless `source` is the member's own per-user limit (type `user`) and that limit has an automatic raise. (see [below for nested schema](#nestedatt--items--auto_raise))
 - `currency` (String) ISO 4217 code of the organization's billing currency; the unit for `amount` and `period_to_date_spend`.
 - `period` (String) Period this row's effective limit and spend are reported for.
 Available values: "daily", "monthly", "weekly".
@@ -67,6 +68,37 @@ Read-Only:
 - `email_address` (String) The user's email address. Null when the account is unavailable or has been deleted.
 - `name` (String) The user's current display name. Null when the account is unavailable, has been deleted, or has no name set.
 - `user_id` (String) Tagged ID of the user.
+
+
+
+<a id="nestedatt--items--auto_raise"></a>
+### Nested Schema for `items.auto_raise`
+
+Read-Only:
+
+- `expires_at` (String) RFC 3339 datetime at which the raise expires: the start of the limit's next period. The limit keeps the raised amount until Anthropic reverts it some time later, so this can be in the past.
+- `reverts_to` (Attributes) What the revert does: restore the member's earlier per-user amount, or remove this limit so an inherited one applies again. (see [below for nested schema](#nestedatt--items--auto_raise--reverts_to))
+- `spend_limit_increase_request_id` (String) Tagged ID (`slir_...`) of the spend-limit increase request whose automatic approval set this limit.
+
+<a id="nestedatt--items--auto_raise--reverts_to"></a>
+### Nested Schema for `items.auto_raise.reverts_to`
+
+Read-Only:
+
+- `amount` (Attributes) Always `amount` for this variant. (see [below for nested schema](#nestedatt--items--auto_raise--reverts_to--amount))
+- `inherited` (Attributes) Always `inherited` for this variant. (see [below for nested schema](#nestedatt--items--auto_raise--reverts_to--inherited))
+
+<a id="nestedatt--items--auto_raise--reverts_to--amount"></a>
+### Nested Schema for `items.auto_raise.reverts_to.amount`
+
+Read-Only:
+
+- `amount` (String) The per-user limit the member had before the raise, as a non-negative integer decimal string in the minor unit of the limit's `currency`.
+
+
+<a id="nestedatt--items--auto_raise--reverts_to--inherited"></a>
+### Nested Schema for `items.auto_raise.reverts_to.inherited`
+
 
 
 

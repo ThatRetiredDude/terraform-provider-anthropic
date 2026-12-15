@@ -14,6 +14,7 @@ import (
 	"github.com/anthropics/terraform-provider-anthropic/internal/importpath"
 	"github.com/anthropics/terraform-provider-anthropic/internal/logging"
 	"github.com/anthropics/terraform-provider-anthropic/internal/providerdata"
+	"github.com/anthropics/terraform-provider-anthropic/internal/takeover"
 	type_helpers "github.com/anthropics/terraform-provider-anthropic/internal/types"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -59,6 +60,8 @@ func (r *WorkspaceServiceAccountResource) Create(ctx context.Context, req resour
 		resp.Diagnostics.AddError("failed to serialize http request", logging.ErrorDetail(err, nil))
 		return
 	}
+	place := r.lockMember(data)
+	defer place.Unlock()
 	var bytes []byte
 	_, err = r.client.Organization.Workspaces.ServiceAccounts.Add(
 		ctx,
@@ -78,6 +81,7 @@ func (r *WorkspaceServiceAccountResource) Create(ctx context.Context, req resour
 	}
 	apijson.ResolveUnknowns(ctx, &data)
 	data.ID = data.ServiceAccountID
+	resp.Diagnostics.Append(place.Created(ctx, data.ID.ValueString(), resp.Private)...)
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -173,6 +177,7 @@ func (r *WorkspaceServiceAccountResource) Read(ctx context.Context, req resource
 	}
 	apijson.ResolveUnknowns(ctx, &data)
 	data.ID = data.ServiceAccountID
+	r.lockMember(data).Refreshed(data.ID.ValueString())
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -183,6 +188,12 @@ func (r *WorkspaceServiceAccountResource) Delete(ctx context.Context, req resour
 	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
 
 	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	place := r.lockMember(data)
+	defer place.Unlock()
+	if place.Taken(ctx, data.ServiceAccountID.ValueString(), req.Private) {
 		return
 	}
 
@@ -265,4 +276,8 @@ func (r *WorkspaceServiceAccountResource) parentArchived(ctx context.Context, da
 		option.WithResponseBodyInto(&bytes),
 	)
 	return err == nil && gjson.GetBytes(bytes, "archived_at").Type != gjson.Null
+}
+
+func (r *WorkspaceServiceAccountResource) lockMember(data *WorkspaceServiceAccountModel) *takeover.Place {
+	return takeover.Lock(r.client, "workspace_service_account", data.WorkspaceID.ValueString(), data.ServiceAccountID.ValueString())
 }

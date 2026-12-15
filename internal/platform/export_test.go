@@ -21,6 +21,9 @@ func WorkspaceLevelTypes() map[string]bool { return workspaceLevel }
 // OrganizationTokenTypes exposes the takesOrganizationToken table the same way.
 func OrganizationTokenTypes() map[string]bool { return takesOrganizationToken }
 
+// SharedTypes exposes the sharedByOrganizations table the same way.
+func SharedTypes() map[string]bool { return sharedByOrganizations }
+
 // Unguarded returns the resource a guard wraps.
 func Unguarded(r resource.Resource) resource.Resource { return r.(*guardedResource).Resource }
 
@@ -28,6 +31,13 @@ func Unguarded(r resource.Resource) resource.Resource { return r.(*guardedResour
 func SkipPauses(t *testing.T, err error) {
 	saved := sleep
 	sleep = func(context.Context, time.Duration) error { return err }
+	t.Cleanup(func() { sleep = saved })
+}
+
+// DuringPauses runs during in place of each pause before a new try.
+func DuringPauses(t *testing.T, during func()) {
+	saved := sleep
+	sleep = func(context.Context, time.Duration) error { during(); return nil }
 	t.Cleanup(func() { sleep = saved })
 }
 

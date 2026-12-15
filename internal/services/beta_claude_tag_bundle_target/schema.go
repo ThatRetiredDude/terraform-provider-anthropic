@@ -37,7 +37,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				Description: "Available values: \"slack_channel\", \"slack_workspace\".\nCannot be updated in place: changing it replaces (destroys and re-creates) the resource.",
 				Required:    true,
 				Validators: []validator.String{
-					stringvalidator.OneOfCaseInsensitive("slack_channel", "slack_workspace"),
+					stringvalidator.OneOfCaseInsensitive(targetTypes...),
 				},
 				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
 			},

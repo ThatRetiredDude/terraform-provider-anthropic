@@ -1,0 +1,5 @@
+fix!: plan the default permission policy of a toolset that sets none
+
+On `anthropic_beta_agent`, a `permission_policy` that the configuration leaves out of a toolset now means the default. That is `always_allow` for `agent_toolset_20260401` and `always_ask` for `mcp_toolset`, and a tool that the configuration lists in `configs` takes the policy of its toolset's `default_config`. Before, a deleted line stayed in force, and a later edit to `tools` reset the policy without the plan saying so. Nothing changes for the tools of a `configs` that the configuration leaves out.
+
+After you upgrade, an agent plans one update if a policy differs from the default where the configuration writes none: in a `default_config`, or on a tool that it lists in `configs`. For `agent_toolset_20260401` that update loosens the policy to `always_allow`, so read the plan. To keep a policy, do one of two things before you upgrade: write it in the configuration, or list the `default_config` or `configs` that holds it in `ignore_changes`.

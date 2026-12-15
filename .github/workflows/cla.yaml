@@ -12,12 +12,17 @@ permissions:
   pull-requests: write
   statuses: write
 
+env:
+  NODE_OPTIONS: --tls-cipher-list=TLS_AES_256_GCM_SHA384:TLS_CHACHA20_POLY1305_SHA256:TLS_AES_128_GCM_SHA256:HIGH:!kDHE:!aNULL:!PSK:!SRP:!CAMELLIA
+
 jobs:
   CLAAssistant:
     if: github.repository == 'anthropics/terraform-provider-anthropic'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - uses: $/.github/actions/setup-tls
+
       # pull_request_target runs the base branch's copy with write permissions, so run no
       # pull request code here. Add no merge_group trigger: it runs the pull request's copy.
       - name: "CLA Assistant"

@@ -117,9 +117,9 @@ Available values: "metadata_only", "content".
 In Terraform, if you remove `enabled` from the configuration, the destination keeps its current value. To turn traces back on, set `enabled = true` explicitly.
 - `endpoint_url` (String) The full URL of your collector's traces endpoint, for a collector that takes traces on a path other than `/v1/traces`. The API posts traces to it exactly as given and appends nothing.
 
-The same rules as for `endpoint_url` apply, except that any path is allowed. It must have the same scheme, host, and port as `endpoint_url`. At most 2,048 characters.
+The same rules as for the destination's `endpoint_url` apply, except that any path is allowed. It must have the same scheme, host, and port as the destination's `endpoint_url`. At most 2,048 characters.
 
-On create, `null` is the same as leaving it out. On update, `null` removes it. The API then posts traces to `endpoint_url` with `/v1/traces` appended. A change of this URL alone keeps the registered headers.
+On create, `null` is the same as leaving it out. On update, `null` removes it. The API then posts traces to the destination's `endpoint_url` with `/v1/traces` appended. A change of this URL alone keeps the registered headers.
 - `max_content_bytes` (Number) The most bytes of content that one exported span can contain, from 1 up to the API's maximum. `null` sets no bound, so only the API's maximum applies.
 
 On create, leaving it out is the same as `null`. The error for a value above the maximum states the maximum.
@@ -130,15 +130,32 @@ On create, leaving it out is the same as `null`. The error for a value above the
 
 Read-Only:
 
+- `last_error` (String, Deprecated) A message that describes the most recent failed delivery to the destination, or `null` if no delivery has failed yet.
+
+Examples are `temporary DNS failure`, `TLS failure`, `timeout`, `connection failure`, `invalid address`, `HTTP error (status 503)`, and `redirect (status 301)`. The message is `invalid address` both for a hostname that doesn't exist and for an address that isn't publicly routable. It never contains the endpoint's response body, a header value, a network address, or TLS details.
+
+`last_error` and `last_error_at` always change together. A later successful delivery doesn't clear them. If `last_success_at` is later than `last_error_at`, a delivery has succeeded since this failure.
+
+See the [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#delivery-errors) to learn the likely cause of each error.
+- `last_error_at` (String, Deprecated) Time of the failure that `last_error` describes. Changes together with `last_error`. Null until a delivery first fails.
+- `last_success_at` (String, Deprecated) Time of the most recent successful delivery to the destination, or `null` if no delivery has succeeded yet.
+- `traces` (Attributes) The most recent results of the deliveries of spans to this destination. (see [below for nested schema](#nestedatt--delivery_health--traces))
+
+<a id="nestedatt--delivery_health--traces"></a>
+### Nested Schema for `delivery_health.traces`
+
+Read-Only:
+
 - `last_error` (String) A message that describes the most recent failed delivery to the destination, or `null` if no delivery has failed yet.
 
 Examples are `temporary DNS failure`, `TLS failure`, `timeout`, `connection failure`, `invalid address`, `HTTP error (status 503)`, and `redirect (status 301)`. The message is `invalid address` both for a hostname that doesn't exist and for an address that isn't publicly routable. It never contains the endpoint's response body, a header value, a network address, or TLS details.
 
 `last_error` and `last_error_at` always change together. A later successful delivery doesn't clear them. If `last_success_at` is later than `last_error_at`, a delivery has succeeded since this failure.
 
-See the [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry#delivery-errors) to learn the likely cause of each error.
+See the [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#delivery-errors) to learn the likely cause of each error.
 - `last_error_at` (String) Time of the failure that `last_error` describes. Changes together with `last_error`. Null until a delivery first fails.
 - `last_success_at` (String) Time of the most recent successful delivery to the destination, or `null` if no delivery has succeeded yet.
+
 
 
 <a id="nestedatt--state"></a>
@@ -154,8 +171,34 @@ Read-Only:
 
 Read-Only:
 
-- `reason` (String) Whether a caller or the API disabled the destination and, when the API did, why. Read-only.
-Available values: "caller", "sustained_failure", "invalid_address", "redirect".
+- `reason` (Attributes) Whether a caller or the API disabled the destination and, when the API did, why. Read-only. (see [below for nested schema](#nestedatt--state--disabled--reason))
+
+<a id="nestedatt--state--disabled--reason"></a>
+### Nested Schema for `state.disabled.reason`
+
+Read-Only:
+
+- `caller` (Attributes) (see [below for nested schema](#nestedatt--state--disabled--reason--caller))
+- `invalid_address` (Attributes) (see [below for nested schema](#nestedatt--state--disabled--reason--invalid_address))
+- `redirect` (Attributes) (see [below for nested schema](#nestedatt--state--disabled--reason--redirect))
+- `sustained_failure` (Attributes) (see [below for nested schema](#nestedatt--state--disabled--reason--sustained_failure))
+
+<a id="nestedatt--state--disabled--reason--caller"></a>
+### Nested Schema for `state.disabled.reason.caller`
+
+
+<a id="nestedatt--state--disabled--reason--invalid_address"></a>
+### Nested Schema for `state.disabled.reason.invalid_address`
+
+
+<a id="nestedatt--state--disabled--reason--redirect"></a>
+### Nested Schema for `state.disabled.reason.redirect`
+
+
+<a id="nestedatt--state--disabled--reason--sustained_failure"></a>
+### Nested Schema for `state.disabled.reason.sustained_failure`
+
+
 
 
 <a id="nestedatt--state--enabled"></a>

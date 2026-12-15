@@ -44,8 +44,10 @@ type BetaBedrockMemoryStoreBackendModelManaged struct {
 }
 
 type BetaBedrockMemoryStoreCreatedByModel struct {
-	PersonActor *BetaBedrockMemoryStoreCreatedByModelPersonActor `tfsdk:"person_actor" json:"person_actor,computed"`
-	RoleActor   *BetaBedrockMemoryStoreCreatedByModelRoleActor   `tfsdk:"role_actor" json:"role_actor,computed"`
+	PersonActor   *BetaBedrockMemoryStoreCreatedByModelPersonActor   `tfsdk:"person_actor" json:"person_actor,computed"`
+	RoleActor     *BetaBedrockMemoryStoreCreatedByModelRoleActor     `tfsdk:"role_actor" json:"role_actor,computed"`
+	IAMUserActor  *BetaBedrockMemoryStoreCreatedByModelIAMUserActor  `tfsdk:"iam_user_actor" json:"iam_user_actor,computed"`
+	RootUserActor *BetaBedrockMemoryStoreCreatedByModelRootUserActor `tfsdk:"root_user_actor" json:"root_user_actor,computed"`
 }
 
 type BetaBedrockMemoryStoreCreatedByModelPersonActor struct {
@@ -56,6 +58,15 @@ type BetaBedrockMemoryStoreCreatedByModelPersonActor struct {
 type BetaBedrockMemoryStoreCreatedByModelRoleActor struct {
 	ARN    types.String `tfsdk:"arn" json:"arn,computed"`
 	RoleID types.String `tfsdk:"role_id" json:"role_id,computed"`
+}
+
+type BetaBedrockMemoryStoreCreatedByModelIAMUserActor struct {
+	ARN       types.String `tfsdk:"arn" json:"arn,computed"`
+	IAMUserID types.String `tfsdk:"iam_user_id" json:"iam_user_id,computed"`
+}
+
+type BetaBedrockMemoryStoreCreatedByModelRootUserActor struct {
+	ARN types.String `tfsdk:"arn" json:"arn,computed"`
 }
 
 func (u *BetaBedrockMemoryStoreBackendModel) UnmarshalJSON(raw []byte) error {
@@ -112,19 +123,41 @@ func (u *BetaBedrockMemoryStoreCreatedByModel) UnmarshalJSON(raw []byte) error {
 	switch gjson.GetBytes(raw, "type").String() {
 	case "person_actor":
 		u.RoleActor = nil
+		u.IAMUserActor = nil
+		u.RootUserActor = nil
 		if u.PersonActor == nil {
 			u.PersonActor = new(BetaBedrockMemoryStoreCreatedByModelPersonActor)
 		}
 		return apijson.Unmarshal(raw, u.PersonActor)
 	case "role_actor":
 		u.PersonActor = nil
+		u.IAMUserActor = nil
+		u.RootUserActor = nil
 		if u.RoleActor == nil {
 			u.RoleActor = new(BetaBedrockMemoryStoreCreatedByModelRoleActor)
 		}
 		return apijson.Unmarshal(raw, u.RoleActor)
+	case "iam_user_actor":
+		u.PersonActor = nil
+		u.RoleActor = nil
+		u.RootUserActor = nil
+		if u.IAMUserActor == nil {
+			u.IAMUserActor = new(BetaBedrockMemoryStoreCreatedByModelIAMUserActor)
+		}
+		return apijson.Unmarshal(raw, u.IAMUserActor)
+	case "root_user_actor":
+		u.PersonActor = nil
+		u.RoleActor = nil
+		u.IAMUserActor = nil
+		if u.RootUserActor == nil {
+			u.RootUserActor = new(BetaBedrockMemoryStoreCreatedByModelRootUserActor)
+		}
+		return apijson.Unmarshal(raw, u.RootUserActor)
 	default:
 		u.PersonActor = nil
 		u.RoleActor = nil
+		u.IAMUserActor = nil
+		u.RootUserActor = nil
 	}
 	return nil
 }
@@ -138,6 +171,10 @@ func (u *BetaBedrockMemoryStoreCreatedByModel) UnmarshalComputedJSON(raw []byte)
 		return apijson.UnmarshalComputed(raw, u.PersonActor)
 	case u.RoleActor != nil:
 		return apijson.UnmarshalComputed(raw, u.RoleActor)
+	case u.IAMUserActor != nil:
+		return apijson.UnmarshalComputed(raw, u.IAMUserActor)
+	case u.RootUserActor != nil:
+		return apijson.UnmarshalComputed(raw, u.RootUserActor)
 	}
 	return u.UnmarshalJSON(raw)
 }
@@ -149,6 +186,10 @@ func (u BetaBedrockMemoryStoreCreatedByModel) MarshalJSONWithState(_ any, state 
 		return apijson.MarshalVariant(u.PersonActor, prior, "PersonActor", update, "type", "person_actor")
 	case u.RoleActor != nil:
 		return apijson.MarshalVariant(u.RoleActor, prior, "RoleActor", update, "type", "role_actor")
+	case u.IAMUserActor != nil:
+		return apijson.MarshalVariant(u.IAMUserActor, prior, "IAMUserActor", update, "type", "iam_user_actor")
+	case u.RootUserActor != nil:
+		return apijson.MarshalVariant(u.RootUserActor, prior, "RootUserActor", update, "type", "root_user_actor")
 	}
 	// No arm set: emit nothing so the parent omits the field rather
 	// than sending an explicit null.

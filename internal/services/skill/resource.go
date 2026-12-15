@@ -13,6 +13,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"sort"
 	"strconv"
@@ -45,7 +46,7 @@ var protection = deletionprotection.Kind{
 	Verb: "delete",
 	Loss: "Deleting a skill deletes every version, and that cannot be undone. " +
 		"Agents that still reference it, or pin one of its versions, stop working at their next session.",
-	AfterImport:     "An import records no files, so the next apply publishes the configured files as a new version of that skill.",
+	AfterImport:     "If the configured files differ from the skill's latest version, or the import could not read that version, the next apply publishes them as a new version.",
 	WarnUnprotected: true,
 }
 
@@ -98,8 +99,8 @@ func (r *SkillResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanR
 	if req.Plan.Raw.IsNull() || resp.Diagnostics.HasError() {
 		return
 	}
-	planFiles(ctx, req, resp)
-	if resp.Diagnostics.HasError() || deletionprotection.NothingElseChanged(resp.Plan.Raw, req.State.Raw) {
+	stands := planFiles(ctx, req, resp)
+	if resp.Diagnostics.HasError() || stands || deletionprotection.NothingElseChanged(resp.Plan.Raw, req.State.Raw) {
 		return
 	}
 	// From here on the plan publishes its files, and the API refuses an upload
@@ -118,7 +119,7 @@ func (r *SkillResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanR
 }
 
 // planFiles hashes the files that come from `source`, and turns a skill rename
-// into a replacement.
+// into a replacement. It reports whether the skill's latest version stands.
 //
 // Terraform cannot see inside a source file, so a changed file leaves the
 // configuration as it was. Its hash in source_sha256 is what makes the change
@@ -137,7 +138,7 @@ func (r *SkillResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanR
 // a respelling the API may treat as the same name, a rename the directory does
 // not follow — is left to the API, which then rejects or accepts the new
 // version without anything having been deleted.
-func planFiles(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+func planFiles(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) (stands bool) {
 	updating := !req.State.Raw.IsNull()
 	if !filesKnown(req.Plan.Raw) {
 		unknown := customfield.UnknownMap[types.String](ctx)
@@ -170,6 +171,9 @@ func planFiles(ctx context.Context, req resource.ModifyPlanRequest, resp *resour
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	if versionStands(ctx, req.Private, &state, &plan, hashes) {
+		return true
+	}
 
 	after, dir, afterStatus := manifestName(&plan, fileBytes)
 	if afterStatus == nameUnknown {
@@ -186,6 +190,7 @@ func planFiles(ctx context.Context, req resource.ModifyPlanRequest, resp *resour
 			"SKILL.md's frontmatter name changes. A skill keeps one name across all of its versions, "+
 				"so the change cannot be published as a new version.")
 	}
+	return false
 }
 
 // warnRenameCheckDeferred explains, while the files are still unknown, what a
@@ -310,6 +315,25 @@ func recordName(ctx context.Context, private privateWriter, name string) diag.Di
 	}
 	raw, _ := json.Marshal(name) // a string always marshals
 	return private.SetKey(ctx, nameKey, raw)
+}
+
+// importedKey is the private state key that holds, as a JSON object, what
+// archiveSums gave for the version that an import found. It lasts until an update
+// or another version makes it out of date.
+const importedKey = "imported_file_sha256"
+
+// versionStands reports whether the first files planned for an imported skill,
+// of which those from `source` have the given hashes, are byte for byte the ones
+// the import found. Every upload makes a new version, which agents that follow
+// the latest one pick up, so these files are not uploaded again.
+func versionStands(ctx context.Context, private privateReader, state, plan *SkillModel, hashes map[string]string) bool {
+	raw, _ := private.GetKey(ctx, importedKey)
+	var imported map[string]string
+	if len(state.Files) > 0 || json.Unmarshal(raw, &imported) != nil {
+		return false
+	}
+	planned, ok := fileSums(plan, hashes)
+	return ok && maps.Equal(planned, imported)
 }
 
 // upload is the file set as it is sent: the multipart parts, the SHA-256 of
@@ -452,7 +476,7 @@ func (r *SkillResource) Read(ctx context.Context, req resource.ReadRequest, resp
 		resp.Diagnostics.Append(apierror.Explain(apierror.ErrNoID, nil)...)
 		return
 	}
-	// File contents cannot be read back, so the prior state stands in for
+	// A refresh does not read the files back, so the prior state stands in for
 	// them — but only while the live version is the one this state describes.
 	// A version published outside Terraform means the live files are unknown:
 	// forget the recorded files so the plan re-publishes the declared ones,
@@ -469,11 +493,56 @@ func (r *SkillResource) Read(ctx context.Context, req resource.ReadRequest, resp
 				logging.RedactedToken(data.ID.ValueString(), secrets, 64), logging.RedactedToken(skill.LatestVersionID, secrets, 64), logging.RedactedToken(prior.ValueString(), secrets, 64)))
 		data.Files = nil
 		data.SourceSHA256 = customfield.NullMap[types.String](ctx)
+		resp.Diagnostics.Append(resp.Private.SetKey(ctx, importedKey, nil)...)
 	}
+	// Only an import leaves the version null.
+	imported := data.LatestVersion.IsNull()
 	applySkill(data, skill)
+	if imported {
+		resp.Diagnostics.Append(r.noteFiles(ctx, data, resp.Private)...)
+	}
 	// State from before the attribute existed holds null: record the default.
 	data.DeletionProtection = types.BoolValue(deletionprotection.IsProtected(data.DeletionProtection))
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+}
+
+// noteFiles notes what the files of the skill's latest version hash to. The API
+// does not let every credential and organization download them, so a failure is
+// a warning. A run that was stopped says nothing about the files, so there the
+// import fails.
+func (r *SkillResource) noteFiles(ctx context.Context, m *SkillModel, private privateWriter) diag.Diagnostics {
+	var diags diag.Diagnostics
+	sums, err := r.download(ctx, m)
+	if ctx.Err() != nil {
+		return apierror.Explain(ctx.Err(), nil)
+	}
+	if err != nil {
+		for _, cause := range apierror.Explain(err, nil) {
+			diags.AddWarning("Skill files were not read",
+				"The API did not return the skill's files, so the next apply publishes the configured files as a new version even if nothing differs. "+
+					"Downloading a skill's files is in beta and isn't available to every organization or credential.\n\n"+
+					cause.Summary()+"\n"+cause.Detail())
+		}
+		return diags
+	}
+	raw, _ := json.Marshal(sums) // a map of strings always marshals
+	return private.SetKey(ctx, importedKey, raw)
+}
+
+// download reads the skill's latest version and hashes its files.
+func (r *SkillResource) download(ctx context.Context, m *SkillModel) (map[string]string, error) {
+	params := anthropic.BetaSkillVersionDownloadParams{SkillID: m.ID.ValueString()}
+	// The provider's `betas` are for resources that have the attribute, and this one does not.
+	res, err := r.client.Beta.Skills.Versions.Download(ctx, m.LatestVersion.ValueString(), params, option.WithHeaderDel("anthropic-beta"))
+	if err != nil {
+		return nil, err
+	}
+	defer res.Body.Close()
+	archive, err := io.ReadAll(res.Body)
+	if err != nil {
+		return nil, err
+	}
+	return archiveSums(archive)
 }
 
 func (r *SkillResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
@@ -496,26 +565,55 @@ func (r *SkillResource) Update(ctx context.Context, req resource.UpdateRequest, 
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	params := anthropic.SkillVersionNewParams{Files: u.parts}
-	ver, err := r.client.Skills.Versions.New(ctx, state.ID.ValueString(), params)
-	if err != nil {
-		resp.Diagnostics.Append(apierror.Explain(err, nil)...)
-		return
-	}
-	// The body `null` names no version to record, so the update fails and state stays as it was.
-	if ver == nil {
-		resp.Diagnostics.Append(apierror.Explain(apierror.ErrNoID, nil)...)
-		return
+	if versionStands(ctx, req.Private, state, plan, u.hashes) {
+		// An update that succeeds records the credentials' workspace as the
+		// skill's, so credentials that cannot reach the skill must fail here.
+		var raw *http.Response
+		skill, err := r.client.Skills.Get(ctx, state.ID.ValueString(), anthropic.SkillGetParams{}, option.WithResponseInto(&raw))
+		if err != nil {
+			resp.Diagnostics.Append(apierror.Explain(err, nil)...)
+			return
+		}
+		// The body `null` describes no skill, so the update fails and state stays as it was.
+		if skill == nil {
+			resp.Diagnostics.Append(apierror.Explain(apierror.ErrNoID, nil)...)
+			return
+		}
+		// The plan promised the version in state, so nothing can be published
+		// here. Without the hashes the next plan publishes, refreshed or not.
+		if skill.LatestVersionID != state.LatestVersion.ValueString() {
+			secrets := requestSecrets(raw)
+			resp.Diagnostics.AddError("Skill changed outside Terraform",
+				fmt.Sprintf("Skill %s is at version %s, but this plan was made when it was at version %s. Nothing was published. Run the plan again.",
+					logging.RedactedToken(state.ID.ValueString(), secrets, 64), logging.RedactedToken(skill.LatestVersionID, secrets, 64), logging.RedactedToken(state.LatestVersion.ValueString(), secrets, 64)))
+			resp.Diagnostics.Append(resp.Private.SetKey(ctx, importedKey, nil)...)
+			return
+		}
+		plan.LatestVersion = state.LatestVersion
+		plan.UpdatedAt = state.UpdatedAt
+	} else {
+		params := anthropic.SkillVersionNewParams{Files: u.parts}
+		ver, err := r.client.Skills.Versions.New(ctx, state.ID.ValueString(), params)
+		if err != nil {
+			resp.Diagnostics.Append(apierror.Explain(err, nil)...)
+			return
+		}
+		// The body `null` names no version to record, so the update fails and state stays as it was.
+		if ver == nil {
+			resp.Diagnostics.Append(apierror.Explain(apierror.ErrNoID, nil)...)
+			return
+		}
+		plan.LatestVersion = types.StringValue(ver.ID)
+		plan.UpdatedAt = timestamp(ver.JSON.CreatedAt, ver.CreatedAt)
 	}
 	plan.ID = state.ID
 	plan.CreatedAt = state.CreatedAt
 	plan.Source = state.Source
 	plan.Type = state.Type
-	plan.LatestVersion = types.StringValue(ver.ID)
-	plan.UpdatedAt = timestamp(ver.JSON.CreatedAt, ver.CreatedAt)
 	apijson.ResolveUnknowns(ctx, &plan)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 	resp.Diagnostics.Append(recordName(ctx, resp.Private, u.name)...)
+	resp.Diagnostics.Append(resp.Private.SetKey(ctx, importedKey, nil)...)
 }
 
 func (r *SkillResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
@@ -554,8 +652,8 @@ func isNotFound(err error) bool {
 }
 
 func (r *SkillResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
-	// Contents are write-only; an imported skill has no file blocks until
-	// the user declares them in config.
+	// State holds the files that the configuration declares, so an imported
+	// skill has no file blocks yet.
 	resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("deletion_protection"), deletionprotection.Default)...)
 }

@@ -40,7 +40,7 @@ type BetaVaultCredentialAuthModel struct {
 type BetaVaultCredentialAuthModelMCPOAuth struct {
 	AccessTokenWo        types.String                                 `tfsdk:"access_token_wo" json:"access_token,optional,no_refresh,write_only"`
 	MCPServerURL         customfield.URLString                        `tfsdk:"mcp_server_url" json:"mcp_server_url,optional,create_only"`
-	ExpiresAt            timetypes.RFC3339                            `tfsdk:"expires_at" json:"expires_at,computed_optional" format:"date-time"`
+	ExpiresAt            timetypes.RFC3339                            `tfsdk:"expires_at" json:"expires_at,computed_optional,omit_unchanged" format:"date-time"`
 	Refresh              *BetaVaultCredentialAuthMCPOAuthRefreshModel `tfsdk:"refresh" json:"refresh,optional"`
 	AccessTokenWoVersion types.Int64                                  `tfsdk:"access_token_wo_version"`
 }

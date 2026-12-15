@@ -20,6 +20,7 @@ type WorkspacesDataListDataSourceEnvelope struct {
 
 type WorkspacesDataSourceModel struct {
 	IDs             customfield.List[types.String]                               `tfsdk:"ids" query:"ids,optional"`
+	UserProfileIDs  customfield.List[types.String]                               `tfsdk:"user_profile_ids" query:"user_profile_ids,optional"`
 	IncludeArchived types.Bool                                                   `tfsdk:"include_archived" query:"include_archived,computed_optional"`
 	IncludeDefault  types.Bool                                                   `tfsdk:"include_default" query:"include_default,computed_optional"`
 	MaxItems        types.Int64                                                  `tfsdk:"max_items"`
@@ -32,10 +33,16 @@ func (m *WorkspacesDataSourceModel) toListParams(ctx context.Context) (params an
 	if diags.HasError() {
 		return
 	}
+	mUserProfileIDs := []string{}
+	diags.Append(m.UserProfileIDs.ElementsAs(ctx, &mUserProfileIDs, true)...)
+	if diags.HasError() {
+		return
+	}
 
 	params = anthropic.OrganizationWorkspaceListParams{
-		IDs:   mIDs,
-		Limit: anthropic.Int(1000),
+		IDs:            mIDs,
+		UserProfileIDs: mUserProfileIDs,
+		Limit:          anthropic.Int(1000),
 	}
 
 	if !m.IncludeArchived.IsNull() {

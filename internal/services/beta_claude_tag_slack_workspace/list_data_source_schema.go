@@ -10,7 +10,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/objectvalidator"
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -72,15 +71,29 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 									Description: "The environment Claude's sessions run in, starting with `env_`, or the identifier of a self-hosted runner pool, starting with `ccpool_`. The nearest settings level that sets it decides.",
 									Computed:    true,
 								},
-								"guest_policy": schema.StringAttribute{
-									Description: "What Claude does in a channel while a Slack guest is in it. The nearest settings level that sets it decides.\nAvailable values: \"allow\", \"restrict\", \"channel_only\".",
+								"guest_policy": schema.SingleNestedAttribute{
+									Description: "What Claude does in a channel while a Slack guest is in it. The nearest settings level that sets it decides.",
 									Computed:    true,
-									Validators: []validator.String{
-										stringvalidator.OneOfCaseInsensitive(
-											"allow",
-											"restrict",
-											"channel_only",
-										),
+									CustomType:  customfield.NewNestedObjectType[BetaClaudeTagSlackWorkspacesSettingsGuestPolicyDataSourceModel](ctx),
+									Attributes: map[string]schema.Attribute{
+										"allow": schema.SingleNestedAttribute{
+											Computed: true,
+											Validators: []validator.Object{
+												objectvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("restrict"), path.MatchRelative().AtParent().AtName("channel_only")),
+											},
+											CustomType: customfield.NewNestedObjectType[BetaClaudeTagSlackWorkspacesSettingsGuestPolicyDataSourceModelAllow](ctx),
+											Attributes: map[string]schema.Attribute{},
+										},
+										"restrict": schema.SingleNestedAttribute{
+											Computed:   true,
+											CustomType: customfield.NewNestedObjectType[BetaClaudeTagSlackWorkspacesSettingsGuestPolicyDataSourceModelRestrict](ctx),
+											Attributes: map[string]schema.Attribute{},
+										},
+										"channel_only": schema.SingleNestedAttribute{
+											Computed:   true,
+											CustomType: customfield.NewNestedObjectType[BetaClaudeTagSlackWorkspacesSettingsGuestPolicyDataSourceModelChannelOnly](ctx),
+											Attributes: map[string]schema.Attribute{},
+										},
 									},
 								},
 								"instructions": schema.StringAttribute{
@@ -92,16 +105,38 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 									Description: "The model Claude uses: a model identifier or the name of a model line. The nearest settings level that sets it decides. When none does, Claude uses the product's default model.",
 									Computed:    true,
 								},
-								"reply_mode": schema.StringAttribute{
-									Description: "How Claude takes part in the channel. Only a channel stores one, and no settings level passes one on, so it is always null on a workspace. Null on a channel means the channel stores none yet: Claude then follows the reply mode chosen in Slack, if one was, else `automatic`. A stored reply mode can be changed but never cleared.\nAvailable values: \"automatic\", \"mention_only\", \"always_awake\", \"thread\".",
+								"reply_mode": schema.SingleNestedAttribute{
+									Description: "How Claude takes part in the channel. Only a channel stores one, and no settings level passes one on, so it is always null on a workspace. Null on a channel means the channel stores none yet: Claude then follows the reply mode chosen in Slack, if one was, else `automatic`. A stored reply mode can be changed but never cleared.",
 									Computed:    true,
-									Validators: []validator.String{
-										stringvalidator.OneOfCaseInsensitive(
-											"automatic",
-											"mention_only",
-											"always_awake",
-											"thread",
-										),
+									CustomType:  customfield.NewNestedObjectType[BetaClaudeTagSlackWorkspacesSettingsReplyModeDataSourceModel](ctx),
+									Attributes: map[string]schema.Attribute{
+										"automatic": schema.SingleNestedAttribute{
+											Computed: true,
+											Validators: []validator.Object{
+												objectvalidator.ExactlyOneOf(
+													path.MatchRelative().AtParent().AtName("mention_only"),
+													path.MatchRelative().AtParent().AtName("always_awake"),
+													path.MatchRelative().AtParent().AtName("thread"),
+												),
+											},
+											CustomType: customfield.NewNestedObjectType[BetaClaudeTagSlackWorkspacesSettingsReplyModeDataSourceModelAutomatic](ctx),
+											Attributes: map[string]schema.Attribute{},
+										},
+										"mention_only": schema.SingleNestedAttribute{
+											Computed:   true,
+											CustomType: customfield.NewNestedObjectType[BetaClaudeTagSlackWorkspacesSettingsReplyModeDataSourceModelMentionOnly](ctx),
+											Attributes: map[string]schema.Attribute{},
+										},
+										"always_awake": schema.SingleNestedAttribute{
+											Computed:   true,
+											CustomType: customfield.NewNestedObjectType[BetaClaudeTagSlackWorkspacesSettingsReplyModeDataSourceModelAlwaysAwake](ctx),
+											Attributes: map[string]schema.Attribute{},
+										},
+										"thread": schema.SingleNestedAttribute{
+											Computed:   true,
+											CustomType: customfield.NewNestedObjectType[BetaClaudeTagSlackWorkspacesSettingsReplyModeDataSourceModelThread](ctx),
+											Attributes: map[string]schema.Attribute{},
+										},
 									},
 								},
 							},

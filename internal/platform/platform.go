@@ -6,8 +6,8 @@
 // resources and their schemas stay the same, though an Aware resource can shape
 // its requests, and Amazon Bedrock has resource types of its own. This package
 // builds the client for the platform, says which resource types the platform
-// serves, and keeps state written against one platform or workspace from being
-// read or changed against another.
+// serves, and keeps state written against one platform, organization or
+// workspace from being read or changed against another.
 package platform
 
 import (
@@ -58,7 +58,10 @@ type ProviderData struct {
 	// first-party API, and AWSAccountID also when nothing checked the account.
 	AWSAccountID string
 	Location     string
-	// WorkspaceID is empty on the first-party API when the credentials name no
+	// OrganizationID is empty on every platform but the first-party API, and when
+	// organization_id = "unchecked".
+	OrganizationID string
+	// WorkspaceID is empty on the first-party API when the credentials act in no
 	// workspace or nothing asked which one, and on Amazon Bedrock, where Location
 	// includes the project.
 	WorkspaceID string
@@ -68,15 +71,32 @@ type ProviderData struct {
 	Credential string
 	// OrganizationScoped says the credential acts on the whole organization.
 	OrganizationScoped bool
+	// AdminAPIKey and NoWorkspaceKey say such a credential is an Admin API key, or
+	// a key that isn't scoped to a workspace. An `org:admin` token is neither.
+	AdminAPIKey    bool
+	NoWorkspaceKey bool
+	// WorkspaceFromBlock says such a credential is a key that isn't scoped to a
+	// workspace, and WorkspaceID is the block's workspace_id. The key reaches
+	// that workspace's resources as well as the organization's.
+	WorkspaceFromBlock bool
 }
 
 // workspaceFor is the workspace this block reaches typeName in, or empty when
 // it knows none.
 func (d *ProviderData) workspaceFor(typeName string) string {
-	if d.OrganizationScoped && !takesOrganizationToken[typeName] {
+	if d.OrganizationScoped && !d.WorkspaceFromBlock && !takesOrganizationToken[typeName] {
 		return ""
 	}
 	return d.WorkspaceID
+}
+
+// organizationFor is the organization this block reaches typeName in, or empty
+// when it knows none or the type belongs to no single organization.
+func (d *ProviderData) organizationFor(typeName string) string {
+	if sharedByOrganizations[typeName] {
+		return ""
+	}
+	return d.OrganizationID
 }
 
 // Aware is a resource whose requests differ between platforms. A guard tells it
@@ -105,7 +125,9 @@ var shared = []string{
 var served = map[Platform]map[string]bool{
 	AWS: typeSet(shared,
 		// Each of these routes has its own IAM action.
+		"anthropic_beta_external_storage", "anthropic_beta_external_storages",
 		"anthropic_beta_telemetry_destination", "anthropic_beta_telemetry_destinations",
+		"anthropic_beta_workspace", "anthropic_beta_workspaces",
 		"anthropic_workspace", "anthropic_workspaces",
 	),
 	GoogleCloud: typeSet(shared,
@@ -142,6 +164,15 @@ var workspaceLevel = map[string]bool{
 var takesOrganizationToken = map[string]bool{
 	"anthropic_beta_tunnel":             true,
 	"anthropic_beta_tunnel_certificate": true,
+}
+
+// sharedByOrganizations are the types that belong to a parent organization, so a
+// key from any organization under it can reach them.
+var sharedByOrganizations = map[string]bool{
+	"anthropic_beta_rbac_group":        true,
+	"anthropic_beta_rbac_group_member": true,
+	"anthropic_rbac_group":             true,
+	"anthropic_rbac_group_member":      true,
 }
 
 // replacedOnChange are attributes that name a different object on a platform,

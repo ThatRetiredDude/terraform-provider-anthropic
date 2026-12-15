@@ -35,6 +35,8 @@ const (
 	// What follows the credential's name for a toy of type anthropic_beta_agents.
 	useAWorkspaceCredential     = " It is an organization-level credential, and anthropic_beta_agents is workspace-level. Most workspace-level resources need an API key or `ant auth login` profile for their workspace. The resource's documentation lists any exceptions."
 	useAnOrganizationCredential = " anthropic_beta_agents is organization-level, and most such resources need an organization-level credential, such as an `ant auth login --scope org:admin` profile."
+	setWorkspaceID              = " To manage workspace-level resources with it, set workspace_id in the provider block."
+	useAnOrgAdminProfile        = " Service accounts, federation, and changes to telemetry destinations need a profile with the `org:admin` scope: `ant auth login --scope org:admin`, or a federation profile in CI."
 )
 
 // names is the sentence every hint starts with.
@@ -130,8 +132,9 @@ func TestARefusalNamesTheCredential(t *testing.T) {
 	down.Close()
 
 	firstParty := func(credential string, organizationScoped bool) *platform.ProviderData {
-		return &platform.ProviderData{Platform: platform.FirstParty, Credential: credential, OrganizationScoped: organizationScoped}
+		return &platform.ProviderData{Platform: platform.FirstParty, Credential: credential, OrganizationScoped: organizationScoped, AdminAPIKey: credential == adminKey, NoWorkspaceKey: credential == noWorkspaceKey}
 	}
+	inTheBlocksWorkspace := &platform.ProviderData{Platform: platform.FirstParty, Credential: noWorkspaceKey, OrganizationScoped: true, NoWorkspaceKey: true, WorkspaceFromBlock: true}
 	for name, tc := range map[string]struct {
 		data *platform.ProviderData
 		// Each request is a path with the status to answer. The toy reports the
@@ -143,10 +146,15 @@ func TestARefusalNamesTheCredential(t *testing.T) {
 	}{
 		"an Admin API key, workspace-level, 401":      {data: firstParty(adminKey, true), requests: []string{"v1/agents?status=401"}, want: names(adminKey) + useAWorkspaceCredential},
 		"an Admin API key, workspace-level, 403":      {data: firstParty(adminKey, true), requests: []string{"v1/vaults/vlt_1?status=403"}, want: names(adminKey) + useAWorkspaceCredential},
-		"an Admin API key, organization-level, 401":   {data: firstParty(adminKey, true), requests: []string{"v1/organizations/service_accounts?status=401"}, want: names(adminKey)},
-		"an Admin API key, organization-level, 403":   {data: firstParty(adminKey, true), requests: []string{"v1/organizations/rbac_groups?status=403"}, want: names(adminKey)},
-		"a key with no workspace, workspace-level":    {data: firstParty(noWorkspaceKey, true), requests: []string{"v1/skills?status=401"}, want: names(noWorkspaceKey) + useAWorkspaceCredential},
-		"a key with no workspace, organization-level": {data: firstParty(noWorkspaceKey, true), requests: []string{"v1/organizations/workspaces?status=403"}, want: names(noWorkspaceKey)},
+		"an Admin API key, organization-level, 401":   {data: firstParty(adminKey, true), requests: []string{"v1/organizations/service_accounts?status=401"}, want: names(adminKey) + useAnOrgAdminProfile},
+		"an Admin API key, organization-level, 403":   {data: firstParty(adminKey, true), requests: []string{"v1/organizations/rbac_groups?status=403"}, want: names(adminKey) + useAnOrgAdminProfile},
+		"a key with no workspace, workspace-level":    {data: firstParty(noWorkspaceKey, true), requests: []string{"v1/skills?status=401"}, want: names(noWorkspaceKey) + setWorkspaceID},
+		"a key with no workspace, names none":         {data: firstParty(noWorkspaceKey, true), requests: []string{"v1/skills?status=400"}, want: names(noWorkspaceKey) + setWorkspaceID},
+		"a key with no workspace, organization-level": {data: firstParty(noWorkspaceKey, true), requests: []string{"v1/organizations/workspaces?status=403"}, want: names(noWorkspaceKey) + " The role of its user or service account limits what it can change." + useAnOrgAdminProfile},
+		"a key with no workspace, another 400":        {data: firstParty(noWorkspaceKey, true), requests: []string{"v1/organizations/workspaces?status=400"}},
+		"a key in the block's workspace, its level":   {data: inTheBlocksWorkspace, requests: []string{"v1/skills?status=403"}, want: names(noWorkspaceKey)},
+		"a key in the block's workspace, the other":   {data: inTheBlocksWorkspace, requests: []string{"v1/organizations/workspaces?status=403"}, want: names(noWorkspaceKey)},
+		"a key in the block's workspace, 400":         {data: inTheBlocksWorkspace, requests: []string{"v1/skills?status=400"}},
 		"an org:admin login, workspace-level":         {data: firstParty(adminLogin, true), requests: []string{"v1/models?status=401"}, want: names(adminLogin) + useAWorkspaceCredential},
 		"an org:admin login, organization-level":      {data: firstParty(adminLogin, true), requests: []string{"v1/organizations/me?status=403"}, want: names(adminLogin)},
 		"a workspace key, organization-level, 401":    {data: firstParty(workspaceKey, false), requests: []string{"v1/organizations/workspaces?status=401"}, want: names(workspaceKey) + useAnOrganizationCredential},
@@ -456,5 +464,23 @@ func TestARefusalAllowsThatATypeNeedsAnotherKindOfCredential(t *testing.T) {
 	}
 	if strings.Contains(detail, "Use credentials that act in the workspace instead") {
 		t.Errorf("the error must not send a tunnel to credentials the API refuses for it: %q", detail)
+	}
+}
+
+// workspace_id does not make the API accept a key for a tunnel.
+func TestAKeyWithNoWorkspaceIsNotToldToNameOneForATunnel(t *testing.T) {
+	for _, suffix := range []string{"_beta_tunnel", "_beta_tunnels", "_beta_tunnel_certificate", "_beta_tunnel_certificates"} {
+		for _, status := range []string{"400", "403"} {
+			guarded := guardRefused(t, suffix, "v1/tunnels?status="+status)
+			guarded.(resource.ResourceWithConfigure).Configure(context.Background(), resource.ConfigureRequest{
+				ProviderData: &platform.ProviderData{Platform: platform.FirstParty, Credential: noWorkspaceKey, OrganizationScoped: true, NoWorkspaceKey: true},
+			}, &resource.ConfigureResponse{})
+			var resp resource.CreateResponse
+			guarded.Create(context.Background(), resource.CreateRequest{}, &resp)
+			want := names(noWorkspaceKey) + strings.ReplaceAll(useAWorkspaceCredential, "anthropic_beta_agents", "anthropic"+suffix)
+			if got := resp.Diagnostics; len(got) != 1 || !strings.HasSuffix(got[0].Detail(), want) {
+				t.Errorf("%s, %s: got %v, want one error that ends %q", suffix, status, got, want)
+			}
+		}
 	}
 }

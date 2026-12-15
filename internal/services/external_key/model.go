@@ -5,20 +5,21 @@ package external_key
 
 import (
 	"github.com/anthropics/terraform-provider-anthropic/internal/apijson"
+	"github.com/anthropics/terraform-provider-anthropic/internal/customfield"
 	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/tidwall/gjson"
 )
 
 type ExternalKeyModel struct {
-	ID             types.String                    `tfsdk:"id" json:"id,computed"`
-	UserProfileID  types.String                    `tfsdk:"user_profile_id" json:"user_profile_id,optional,create_only"`
-	ProviderConfig *ExternalKeyProviderConfigModel `tfsdk:"provider_config" json:"provider_config,required"`
-	DisplayName    types.String                    `tfsdk:"display_name" json:"display_name,computed_optional"`
-	Geo            types.String                    `tfsdk:"geo" json:"geo,computed_optional"`
-	Attachment     types.String                    `tfsdk:"attachment" json:"attachment,computed,discriminator_only"`
-	CreatedAt      timetypes.RFC3339               `tfsdk:"created_at" json:"created_at,computed" format:"date-time"`
-	UpdatedAt      timetypes.RFC3339               `tfsdk:"updated_at" json:"updated_at,computed" format:"date-time"`
+	ID             types.String                                         `tfsdk:"id" json:"id,computed"`
+	UserProfileID  types.String                                         `tfsdk:"user_profile_id" json:"user_profile_id,optional,create_only"`
+	ProviderConfig *ExternalKeyProviderConfigModel                      `tfsdk:"provider_config" json:"provider_config,required"`
+	DisplayName    types.String                                         `tfsdk:"display_name" json:"display_name,computed_optional"`
+	Geo            types.String                                         `tfsdk:"geo" json:"geo,computed_optional"`
+	CreatedAt      timetypes.RFC3339                                    `tfsdk:"created_at" json:"created_at,computed" format:"date-time"`
+	UpdatedAt      timetypes.RFC3339                                    `tfsdk:"updated_at" json:"updated_at,computed" format:"date-time"`
+	Attachment     customfield.NestedObject[ExternalKeyAttachmentModel] `tfsdk:"attachment" json:"attachment,computed"`
 }
 
 func (m ExternalKeyModel) MarshalJSON() (data []byte, err error) {
@@ -49,6 +50,17 @@ type ExternalKeyProviderConfigModelAzure struct {
 	TenantID types.String `tfsdk:"tenant_id" json:"tenant_id,optional"`
 	VaultURI types.String `tfsdk:"vault_uri" json:"vault_uri,optional"`
 	ClientID types.String `tfsdk:"client_id" json:"client_id,optional"`
+}
+
+type ExternalKeyAttachmentModel struct {
+	Attached   *ExternalKeyAttachmentModelAttached   `tfsdk:"attached" json:"attached,computed"`
+	Unattached *ExternalKeyAttachmentModelUnattached `tfsdk:"unattached" json:"unattached,computed"`
+}
+
+type ExternalKeyAttachmentModelAttached struct {
+}
+
+type ExternalKeyAttachmentModelUnattached struct {
 }
 
 func (u *ExternalKeyProviderConfigModel) UnmarshalJSON(raw []byte) error {
@@ -113,6 +125,60 @@ func (u ExternalKeyProviderConfigModel) MarshalJSONWithState(_ any, state any) (
 		return apijson.MarshalVariant(u.GCP, prior, "GCP", update, "type", "gcp")
 	case u.Azure != nil:
 		return apijson.MarshalVariant(u.Azure, prior, "Azure", update, "type", "azure")
+	}
+	// No arm set: emit nothing so the parent omits the field rather
+	// than sending an explicit null.
+	return nil, nil
+}
+
+func (u *ExternalKeyAttachmentModel) UnmarshalJSON(raw []byte) error {
+	if u == nil {
+		return nil
+	}
+
+	// Route the flat wire object into the one variant named by its
+	// discriminator. The matched arm is kept (decoded over) so fields
+	// the response omits survive; every other arm is cleared.
+	switch gjson.GetBytes(raw, "type").String() {
+	case "attached":
+		u.Unattached = nil
+		if u.Attached == nil {
+			u.Attached = new(ExternalKeyAttachmentModelAttached)
+		}
+		return apijson.Unmarshal(raw, u.Attached)
+	case "unattached":
+		u.Attached = nil
+		if u.Unattached == nil {
+			u.Unattached = new(ExternalKeyAttachmentModelUnattached)
+		}
+		return apijson.Unmarshal(raw, u.Unattached)
+	default:
+		u.Attached = nil
+		u.Unattached = nil
+	}
+	return nil
+}
+
+func (u *ExternalKeyAttachmentModel) UnmarshalComputedJSON(raw []byte) error {
+	if u == nil {
+		return nil
+	}
+	switch {
+	case u.Attached != nil:
+		return apijson.UnmarshalComputed(raw, u.Attached)
+	case u.Unattached != nil:
+		return apijson.UnmarshalComputed(raw, u.Unattached)
+	}
+	return u.UnmarshalJSON(raw)
+}
+
+func (u ExternalKeyAttachmentModel) MarshalJSONWithState(_ any, state any) ([]byte, error) {
+	prior, update := apijson.UnionPrior[ExternalKeyAttachmentModel](state)
+	switch {
+	case u.Attached != nil:
+		return apijson.MarshalVariant(u.Attached, prior, "Attached", update, "type", "attached")
+	case u.Unattached != nil:
+		return apijson.MarshalVariant(u.Unattached, prior, "Unattached", update, "type", "unattached")
 	}
 	// No arm set: emit nothing so the parent omits the field rather
 	// than sending an explicit null.

@@ -71,10 +71,33 @@ type BetaAgentMCPServersDataSourceModelURL struct {
 }
 
 type BetaAgentModelDataSourceModel struct {
-	ID           types.String `tfsdk:"id" json:"id,computed"`
-	Effort       types.String `tfsdk:"effort" json:"effort,computed,discriminator_only"`
-	InferenceGeo types.String `tfsdk:"inference_geo" json:"inference_geo,computed"`
-	Speed        types.String `tfsdk:"speed" json:"speed,computed"`
+	ID           types.String                                                  `tfsdk:"id" json:"id,computed"`
+	Effort       customfield.NestedObject[BetaAgentModelEffortDataSourceModel] `tfsdk:"effort" json:"effort,computed"`
+	InferenceGeo types.String                                                  `tfsdk:"inference_geo" json:"inference_geo,computed"`
+	Speed        types.String                                                  `tfsdk:"speed" json:"speed,computed"`
+}
+
+type BetaAgentModelEffortDataSourceModel struct {
+	Low    *BetaAgentModelEffortDataSourceModelLow    `tfsdk:"low" json:"low,computed"`
+	Medium *BetaAgentModelEffortDataSourceModelMedium `tfsdk:"medium" json:"medium,computed"`
+	High   *BetaAgentModelEffortDataSourceModelHigh   `tfsdk:"high" json:"high,computed"`
+	Xhigh  *BetaAgentModelEffortDataSourceModelXhigh  `tfsdk:"xhigh" json:"xhigh,computed"`
+	Max    *BetaAgentModelEffortDataSourceModelMax    `tfsdk:"max" json:"max,computed"`
+}
+
+type BetaAgentModelEffortDataSourceModelLow struct {
+}
+
+type BetaAgentModelEffortDataSourceModelMedium struct {
+}
+
+type BetaAgentModelEffortDataSourceModelHigh struct {
+}
+
+type BetaAgentModelEffortDataSourceModelXhigh struct {
+}
+
+type BetaAgentModelEffortDataSourceModelMax struct {
 }
 
 type BetaAgentMultiagentDataSourceModel struct {
@@ -124,8 +147,19 @@ type BetaAgentMultiagentMultiagent20261001SubagentsDataSourceModel struct {
 }
 
 type BetaAgentMultiagentMultiagent20261001SubagentsDataSourceModelEnabled struct {
-	InlineAgents     types.String                                                                                                       `tfsdk:"inline_agents" json:"inline_agents,computed,discriminator_only"`
+	InlineAgents     customfield.NestedObject[BetaAgentMultiagentMultiagent20261001SubagentsEnabledInlineAgentsDataSourceModel]         `tfsdk:"inline_agents" json:"inline_agents,computed"`
 	PredefinedAgents customfield.NestedObjectList[BetaAgentMultiagentMultiagent20261001SubagentsEnabledPredefinedAgentsDataSourceModel] `tfsdk:"predefined_agents" json:"predefined_agents,computed"`
+}
+
+type BetaAgentMultiagentMultiagent20261001SubagentsEnabledInlineAgentsDataSourceModel struct {
+	Enabled  *BetaAgentMultiagentMultiagent20261001SubagentsEnabledInlineAgentsDataSourceModelEnabled  `tfsdk:"enabled" json:"enabled,computed"`
+	Disabled *BetaAgentMultiagentMultiagent20261001SubagentsEnabledInlineAgentsDataSourceModelDisabled `tfsdk:"disabled" json:"disabled,computed"`
+}
+
+type BetaAgentMultiagentMultiagent20261001SubagentsEnabledInlineAgentsDataSourceModelEnabled struct {
+}
+
+type BetaAgentMultiagentMultiagent20261001SubagentsEnabledInlineAgentsDataSourceModelDisabled struct {
 }
 
 type BetaAgentMultiagentMultiagent20261001SubagentsEnabledPredefinedAgentsDataSourceModel struct {
@@ -142,8 +176,19 @@ type BetaAgentMultiagentMultiagent20261001WorkflowsDataSourceModel struct {
 }
 
 type BetaAgentMultiagentMultiagent20261001WorkflowsDataSourceModelEnabled struct {
-	InlineAgents     types.String                                                                                                       `tfsdk:"inline_agents" json:"inline_agents,computed,discriminator_only"`
+	InlineAgents     customfield.NestedObject[BetaAgentMultiagentMultiagent20261001WorkflowsEnabledInlineAgentsDataSourceModel]         `tfsdk:"inline_agents" json:"inline_agents,computed"`
 	PredefinedAgents customfield.NestedObjectList[BetaAgentMultiagentMultiagent20261001WorkflowsEnabledPredefinedAgentsDataSourceModel] `tfsdk:"predefined_agents" json:"predefined_agents,computed"`
+}
+
+type BetaAgentMultiagentMultiagent20261001WorkflowsEnabledInlineAgentsDataSourceModel struct {
+	Enabled  *BetaAgentMultiagentMultiagent20261001WorkflowsEnabledInlineAgentsDataSourceModelEnabled  `tfsdk:"enabled" json:"enabled,computed"`
+	Disabled *BetaAgentMultiagentMultiagent20261001WorkflowsEnabledInlineAgentsDataSourceModelDisabled `tfsdk:"disabled" json:"disabled,computed"`
+}
+
+type BetaAgentMultiagentMultiagent20261001WorkflowsEnabledInlineAgentsDataSourceModelEnabled struct {
+}
+
+type BetaAgentMultiagentMultiagent20261001WorkflowsEnabledInlineAgentsDataSourceModelDisabled struct {
 }
 
 type BetaAgentMultiagentMultiagent20261001WorkflowsEnabledPredefinedAgentsDataSourceModel struct {
@@ -192,48 +237,153 @@ type BetaAgentToolsAgentToolset20260401ConfigsDataSourceModel struct {
 }
 
 type BetaAgentToolsAgentToolset20260401ConfigsDataSourceModelBash struct {
-	Enabled          types.Bool   `tfsdk:"enabled" json:"enabled,computed"`
-	PermissionPolicy types.String `tfsdk:"permission_policy" json:"permission_policy,computed,discriminator_only"`
+	Enabled          types.Bool                                                                                             `tfsdk:"enabled" json:"enabled,computed"`
+	PermissionPolicy customfield.NestedObject[BetaAgentToolsAgentToolset20260401ConfigsBashPermissionPolicyDataSourceModel] `tfsdk:"permission_policy" json:"permission_policy,computed"`
+}
+
+type BetaAgentToolsAgentToolset20260401ConfigsBashPermissionPolicyDataSourceModel struct {
+	AlwaysAllow *BetaAgentToolsAgentToolset20260401ConfigsBashPermissionPolicyDataSourceModelAlwaysAllow `tfsdk:"always_allow" json:"always_allow,computed"`
+	AlwaysAsk   *BetaAgentToolsAgentToolset20260401ConfigsBashPermissionPolicyDataSourceModelAlwaysAsk   `tfsdk:"always_ask" json:"always_ask,computed"`
+	Auto        *BetaAgentToolsAgentToolset20260401ConfigsBashPermissionPolicyDataSourceModelAuto        `tfsdk:"auto" json:"auto,computed"`
+}
+
+type BetaAgentToolsAgentToolset20260401ConfigsBashPermissionPolicyDataSourceModelAlwaysAllow struct {
+}
+
+type BetaAgentToolsAgentToolset20260401ConfigsBashPermissionPolicyDataSourceModelAlwaysAsk struct {
+}
+
+type BetaAgentToolsAgentToolset20260401ConfigsBashPermissionPolicyDataSourceModelAuto struct {
 }
 
 type BetaAgentToolsAgentToolset20260401ConfigsDataSourceModelEdit struct {
-	Enabled          types.Bool   `tfsdk:"enabled" json:"enabled,computed"`
-	PermissionPolicy types.String `tfsdk:"permission_policy" json:"permission_policy,computed,discriminator_only"`
+	Enabled          types.Bool                                                                                             `tfsdk:"enabled" json:"enabled,computed"`
+	PermissionPolicy customfield.NestedObject[BetaAgentToolsAgentToolset20260401ConfigsEditPermissionPolicyDataSourceModel] `tfsdk:"permission_policy" json:"permission_policy,computed"`
+}
+
+type BetaAgentToolsAgentToolset20260401ConfigsEditPermissionPolicyDataSourceModel struct {
+	AlwaysAllow *BetaAgentToolsAgentToolset20260401ConfigsEditPermissionPolicyDataSourceModelAlwaysAllow `tfsdk:"always_allow" json:"always_allow,computed"`
+	AlwaysAsk   *BetaAgentToolsAgentToolset20260401ConfigsEditPermissionPolicyDataSourceModelAlwaysAsk   `tfsdk:"always_ask" json:"always_ask,computed"`
+	Auto        *BetaAgentToolsAgentToolset20260401ConfigsEditPermissionPolicyDataSourceModelAuto        `tfsdk:"auto" json:"auto,computed"`
+}
+
+type BetaAgentToolsAgentToolset20260401ConfigsEditPermissionPolicyDataSourceModelAlwaysAllow struct {
+}
+
+type BetaAgentToolsAgentToolset20260401ConfigsEditPermissionPolicyDataSourceModelAlwaysAsk struct {
+}
+
+type BetaAgentToolsAgentToolset20260401ConfigsEditPermissionPolicyDataSourceModelAuto struct {
 }
 
 type BetaAgentToolsAgentToolset20260401ConfigsDataSourceModelRead struct {
-	Enabled          types.Bool   `tfsdk:"enabled" json:"enabled,computed"`
-	PermissionPolicy types.String `tfsdk:"permission_policy" json:"permission_policy,computed,discriminator_only"`
+	Enabled          types.Bool                                                                                             `tfsdk:"enabled" json:"enabled,computed"`
+	PermissionPolicy customfield.NestedObject[BetaAgentToolsAgentToolset20260401ConfigsReadPermissionPolicyDataSourceModel] `tfsdk:"permission_policy" json:"permission_policy,computed"`
+}
+
+type BetaAgentToolsAgentToolset20260401ConfigsReadPermissionPolicyDataSourceModel struct {
+	AlwaysAllow *BetaAgentToolsAgentToolset20260401ConfigsReadPermissionPolicyDataSourceModelAlwaysAllow `tfsdk:"always_allow" json:"always_allow,computed"`
+	AlwaysAsk   *BetaAgentToolsAgentToolset20260401ConfigsReadPermissionPolicyDataSourceModelAlwaysAsk   `tfsdk:"always_ask" json:"always_ask,computed"`
+	Auto        *BetaAgentToolsAgentToolset20260401ConfigsReadPermissionPolicyDataSourceModelAuto        `tfsdk:"auto" json:"auto,computed"`
+}
+
+type BetaAgentToolsAgentToolset20260401ConfigsReadPermissionPolicyDataSourceModelAlwaysAllow struct {
+}
+
+type BetaAgentToolsAgentToolset20260401ConfigsReadPermissionPolicyDataSourceModelAlwaysAsk struct {
+}
+
+type BetaAgentToolsAgentToolset20260401ConfigsReadPermissionPolicyDataSourceModelAuto struct {
 }
 
 type BetaAgentToolsAgentToolset20260401ConfigsDataSourceModelWrite struct {
-	Enabled          types.Bool   `tfsdk:"enabled" json:"enabled,computed"`
-	PermissionPolicy types.String `tfsdk:"permission_policy" json:"permission_policy,computed,discriminator_only"`
+	Enabled          types.Bool                                                                                              `tfsdk:"enabled" json:"enabled,computed"`
+	PermissionPolicy customfield.NestedObject[BetaAgentToolsAgentToolset20260401ConfigsWritePermissionPolicyDataSourceModel] `tfsdk:"permission_policy" json:"permission_policy,computed"`
+}
+
+type BetaAgentToolsAgentToolset20260401ConfigsWritePermissionPolicyDataSourceModel struct {
+	AlwaysAllow *BetaAgentToolsAgentToolset20260401ConfigsWritePermissionPolicyDataSourceModelAlwaysAllow `tfsdk:"always_allow" json:"always_allow,computed"`
+	AlwaysAsk   *BetaAgentToolsAgentToolset20260401ConfigsWritePermissionPolicyDataSourceModelAlwaysAsk   `tfsdk:"always_ask" json:"always_ask,computed"`
+	Auto        *BetaAgentToolsAgentToolset20260401ConfigsWritePermissionPolicyDataSourceModelAuto        `tfsdk:"auto" json:"auto,computed"`
+}
+
+type BetaAgentToolsAgentToolset20260401ConfigsWritePermissionPolicyDataSourceModelAlwaysAllow struct {
+}
+
+type BetaAgentToolsAgentToolset20260401ConfigsWritePermissionPolicyDataSourceModelAlwaysAsk struct {
+}
+
+type BetaAgentToolsAgentToolset20260401ConfigsWritePermissionPolicyDataSourceModelAuto struct {
 }
 
 type BetaAgentToolsAgentToolset20260401ConfigsDataSourceModelGlob struct {
-	Enabled          types.Bool   `tfsdk:"enabled" json:"enabled,computed"`
-	PermissionPolicy types.String `tfsdk:"permission_policy" json:"permission_policy,computed,discriminator_only"`
+	Enabled          types.Bool                                                                                             `tfsdk:"enabled" json:"enabled,computed"`
+	PermissionPolicy customfield.NestedObject[BetaAgentToolsAgentToolset20260401ConfigsGlobPermissionPolicyDataSourceModel] `tfsdk:"permission_policy" json:"permission_policy,computed"`
+}
+
+type BetaAgentToolsAgentToolset20260401ConfigsGlobPermissionPolicyDataSourceModel struct {
+	AlwaysAllow *BetaAgentToolsAgentToolset20260401ConfigsGlobPermissionPolicyDataSourceModelAlwaysAllow `tfsdk:"always_allow" json:"always_allow,computed"`
+	AlwaysAsk   *BetaAgentToolsAgentToolset20260401ConfigsGlobPermissionPolicyDataSourceModelAlwaysAsk   `tfsdk:"always_ask" json:"always_ask,computed"`
+	Auto        *BetaAgentToolsAgentToolset20260401ConfigsGlobPermissionPolicyDataSourceModelAuto        `tfsdk:"auto" json:"auto,computed"`
+}
+
+type BetaAgentToolsAgentToolset20260401ConfigsGlobPermissionPolicyDataSourceModelAlwaysAllow struct {
+}
+
+type BetaAgentToolsAgentToolset20260401ConfigsGlobPermissionPolicyDataSourceModelAlwaysAsk struct {
+}
+
+type BetaAgentToolsAgentToolset20260401ConfigsGlobPermissionPolicyDataSourceModelAuto struct {
 }
 
 type BetaAgentToolsAgentToolset20260401ConfigsDataSourceModelGrep struct {
-	Enabled          types.Bool   `tfsdk:"enabled" json:"enabled,computed"`
-	PermissionPolicy types.String `tfsdk:"permission_policy" json:"permission_policy,computed,discriminator_only"`
+	Enabled          types.Bool                                                                                             `tfsdk:"enabled" json:"enabled,computed"`
+	PermissionPolicy customfield.NestedObject[BetaAgentToolsAgentToolset20260401ConfigsGrepPermissionPolicyDataSourceModel] `tfsdk:"permission_policy" json:"permission_policy,computed"`
+}
+
+type BetaAgentToolsAgentToolset20260401ConfigsGrepPermissionPolicyDataSourceModel struct {
+	AlwaysAllow *BetaAgentToolsAgentToolset20260401ConfigsGrepPermissionPolicyDataSourceModelAlwaysAllow `tfsdk:"always_allow" json:"always_allow,computed"`
+	AlwaysAsk   *BetaAgentToolsAgentToolset20260401ConfigsGrepPermissionPolicyDataSourceModelAlwaysAsk   `tfsdk:"always_ask" json:"always_ask,computed"`
+	Auto        *BetaAgentToolsAgentToolset20260401ConfigsGrepPermissionPolicyDataSourceModelAuto        `tfsdk:"auto" json:"auto,computed"`
+}
+
+type BetaAgentToolsAgentToolset20260401ConfigsGrepPermissionPolicyDataSourceModelAlwaysAllow struct {
+}
+
+type BetaAgentToolsAgentToolset20260401ConfigsGrepPermissionPolicyDataSourceModelAlwaysAsk struct {
+}
+
+type BetaAgentToolsAgentToolset20260401ConfigsGrepPermissionPolicyDataSourceModelAuto struct {
 }
 
 type BetaAgentToolsAgentToolset20260401ConfigsDataSourceModelWebFetch struct {
-	Enabled          types.Bool                                                                                           `tfsdk:"enabled" json:"enabled,computed"`
-	PermissionPolicy types.String                                                                                         `tfsdk:"permission_policy" json:"permission_policy,computed,discriminator_only"`
-	URLSources       customfield.NestedObject[BetaAgentToolsAgentToolset20260401ConfigsWebFetchURLSourcesDataSourceModel] `tfsdk:"url_sources" json:"url_sources,computed"`
-	AllowedDomains   customfield.List[customfield.DomainString]                                                           `tfsdk:"allowed_domains" json:"allowed_domains,computed"`
-	BlockedDomains   customfield.List[customfield.DomainString]                                                           `tfsdk:"blocked_domains" json:"blocked_domains,computed"`
-	MaxContentTokens types.Int64                                                                                          `tfsdk:"max_content_tokens" json:"max_content_tokens,computed"`
+	Enabled          types.Bool                                                                                                 `tfsdk:"enabled" json:"enabled,computed"`
+	PermissionPolicy customfield.NestedObject[BetaAgentToolsAgentToolset20260401ConfigsWebFetchPermissionPolicyDataSourceModel] `tfsdk:"permission_policy" json:"permission_policy,computed"`
+	URLSources       customfield.NestedObject[BetaAgentToolsAgentToolset20260401ConfigsWebFetchURLSourcesDataSourceModel]       `tfsdk:"url_sources" json:"url_sources,computed"`
+	AllowedDomains   customfield.List[customfield.DomainString]                                                                 `tfsdk:"allowed_domains" json:"allowed_domains,computed"`
+	BlockedDomains   customfield.List[customfield.DomainString]                                                                 `tfsdk:"blocked_domains" json:"blocked_domains,computed"`
+	MaxContentTokens types.Int64                                                                                                `tfsdk:"max_content_tokens" json:"max_content_tokens,computed"`
+}
+
+type BetaAgentToolsAgentToolset20260401ConfigsWebFetchPermissionPolicyDataSourceModel struct {
+	AlwaysAllow *BetaAgentToolsAgentToolset20260401ConfigsWebFetchPermissionPolicyDataSourceModelAlwaysAllow `tfsdk:"always_allow" json:"always_allow,computed"`
+	AlwaysAsk   *BetaAgentToolsAgentToolset20260401ConfigsWebFetchPermissionPolicyDataSourceModelAlwaysAsk   `tfsdk:"always_ask" json:"always_ask,computed"`
+	Auto        *BetaAgentToolsAgentToolset20260401ConfigsWebFetchPermissionPolicyDataSourceModelAuto        `tfsdk:"auto" json:"auto,computed"`
+}
+
+type BetaAgentToolsAgentToolset20260401ConfigsWebFetchPermissionPolicyDataSourceModelAlwaysAllow struct {
+}
+
+type BetaAgentToolsAgentToolset20260401ConfigsWebFetchPermissionPolicyDataSourceModelAlwaysAsk struct {
+}
+
+type BetaAgentToolsAgentToolset20260401ConfigsWebFetchPermissionPolicyDataSourceModelAuto struct {
 }
 
 type BetaAgentToolsAgentToolset20260401ConfigsWebFetchURLSourcesDataSourceModel struct {
 	ClientToolResults customfield.NestedObject[BetaAgentToolsAgentToolset20260401ConfigsWebFetchURLSourcesClientToolResultsDataSourceModel] `tfsdk:"client_tool_results" json:"client_tool_results,computed"`
 	ServerToolResults customfield.NestedObject[BetaAgentToolsAgentToolset20260401ConfigsWebFetchURLSourcesServerToolResultsDataSourceModel] `tfsdk:"server_tool_results" json:"server_tool_results,computed"`
-	UserInput         types.String                                                                                                          `tfsdk:"user_input" json:"user_input,computed,discriminator_only"`
+	UserInput         customfield.NestedObject[BetaAgentToolsAgentToolset20260401ConfigsWebFetchURLSourcesUserInputDataSourceModel]         `tfsdk:"user_input" json:"user_input,computed"`
 }
 
 type BetaAgentToolsAgentToolset20260401ConfigsWebFetchURLSourcesClientToolResultsDataSourceModel struct {
@@ -294,12 +444,38 @@ type BetaAgentToolsAgentToolset20260401ConfigsWebFetchURLSourcesServerToolResult
 	Name types.String `tfsdk:"name" json:"name,computed"`
 }
 
+type BetaAgentToolsAgentToolset20260401ConfigsWebFetchURLSourcesUserInputDataSourceModel struct {
+	All  *BetaAgentToolsAgentToolset20260401ConfigsWebFetchURLSourcesUserInputDataSourceModelAll  `tfsdk:"all" json:"all,computed"`
+	None *BetaAgentToolsAgentToolset20260401ConfigsWebFetchURLSourcesUserInputDataSourceModelNone `tfsdk:"none" json:"none,computed"`
+}
+
+type BetaAgentToolsAgentToolset20260401ConfigsWebFetchURLSourcesUserInputDataSourceModelAll struct {
+}
+
+type BetaAgentToolsAgentToolset20260401ConfigsWebFetchURLSourcesUserInputDataSourceModelNone struct {
+}
+
 type BetaAgentToolsAgentToolset20260401ConfigsDataSourceModelWebSearch struct {
-	Enabled          types.Bool                                                                                              `tfsdk:"enabled" json:"enabled,computed"`
-	PermissionPolicy types.String                                                                                            `tfsdk:"permission_policy" json:"permission_policy,computed,discriminator_only"`
-	AllowedDomains   customfield.List[customfield.DomainString]                                                              `tfsdk:"allowed_domains" json:"allowed_domains,computed"`
-	BlockedDomains   customfield.List[customfield.DomainString]                                                              `tfsdk:"blocked_domains" json:"blocked_domains,computed"`
-	UserLocation     customfield.NestedObject[BetaAgentToolsAgentToolset20260401ConfigsWebSearchUserLocationDataSourceModel] `tfsdk:"user_location" json:"user_location,computed"`
+	Enabled          types.Bool                                                                                                  `tfsdk:"enabled" json:"enabled,computed"`
+	PermissionPolicy customfield.NestedObject[BetaAgentToolsAgentToolset20260401ConfigsWebSearchPermissionPolicyDataSourceModel] `tfsdk:"permission_policy" json:"permission_policy,computed"`
+	AllowedDomains   customfield.List[customfield.DomainString]                                                                  `tfsdk:"allowed_domains" json:"allowed_domains,computed"`
+	BlockedDomains   customfield.List[customfield.DomainString]                                                                  `tfsdk:"blocked_domains" json:"blocked_domains,computed"`
+	UserLocation     customfield.NestedObject[BetaAgentToolsAgentToolset20260401ConfigsWebSearchUserLocationDataSourceModel]     `tfsdk:"user_location" json:"user_location,computed"`
+}
+
+type BetaAgentToolsAgentToolset20260401ConfigsWebSearchPermissionPolicyDataSourceModel struct {
+	AlwaysAllow *BetaAgentToolsAgentToolset20260401ConfigsWebSearchPermissionPolicyDataSourceModelAlwaysAllow `tfsdk:"always_allow" json:"always_allow,computed"`
+	AlwaysAsk   *BetaAgentToolsAgentToolset20260401ConfigsWebSearchPermissionPolicyDataSourceModelAlwaysAsk   `tfsdk:"always_ask" json:"always_ask,computed"`
+	Auto        *BetaAgentToolsAgentToolset20260401ConfigsWebSearchPermissionPolicyDataSourceModelAuto        `tfsdk:"auto" json:"auto,computed"`
+}
+
+type BetaAgentToolsAgentToolset20260401ConfigsWebSearchPermissionPolicyDataSourceModelAlwaysAllow struct {
+}
+
+type BetaAgentToolsAgentToolset20260401ConfigsWebSearchPermissionPolicyDataSourceModelAlwaysAsk struct {
+}
+
+type BetaAgentToolsAgentToolset20260401ConfigsWebSearchPermissionPolicyDataSourceModelAuto struct {
 }
 
 type BetaAgentToolsAgentToolset20260401ConfigsWebSearchUserLocationDataSourceModel struct {
@@ -310,8 +486,23 @@ type BetaAgentToolsAgentToolset20260401ConfigsWebSearchUserLocationDataSourceMod
 }
 
 type BetaAgentToolsAgentToolset20260401DefaultConfigDataSourceModel struct {
-	Enabled          types.Bool   `tfsdk:"enabled" json:"enabled,computed"`
-	PermissionPolicy types.String `tfsdk:"permission_policy" json:"permission_policy,computed,discriminator_only"`
+	Enabled          types.Bool                                                                                               `tfsdk:"enabled" json:"enabled,computed"`
+	PermissionPolicy customfield.NestedObject[BetaAgentToolsAgentToolset20260401DefaultConfigPermissionPolicyDataSourceModel] `tfsdk:"permission_policy" json:"permission_policy,computed"`
+}
+
+type BetaAgentToolsAgentToolset20260401DefaultConfigPermissionPolicyDataSourceModel struct {
+	AlwaysAllow *BetaAgentToolsAgentToolset20260401DefaultConfigPermissionPolicyDataSourceModelAlwaysAllow `tfsdk:"always_allow" json:"always_allow,computed"`
+	AlwaysAsk   *BetaAgentToolsAgentToolset20260401DefaultConfigPermissionPolicyDataSourceModelAlwaysAsk   `tfsdk:"always_ask" json:"always_ask,computed"`
+	Auto        *BetaAgentToolsAgentToolset20260401DefaultConfigPermissionPolicyDataSourceModelAuto        `tfsdk:"auto" json:"auto,computed"`
+}
+
+type BetaAgentToolsAgentToolset20260401DefaultConfigPermissionPolicyDataSourceModelAlwaysAllow struct {
+}
+
+type BetaAgentToolsAgentToolset20260401DefaultConfigPermissionPolicyDataSourceModelAlwaysAsk struct {
+}
+
+type BetaAgentToolsAgentToolset20260401DefaultConfigPermissionPolicyDataSourceModelAuto struct {
 }
 
 type BetaAgentToolsDataSourceModelMCPToolset struct {
@@ -321,20 +512,66 @@ type BetaAgentToolsDataSourceModelMCPToolset struct {
 }
 
 type BetaAgentToolsMCPToolsetConfigsDataSourceModel struct {
-	Enabled          types.Bool   `tfsdk:"enabled" json:"enabled,computed"`
-	Name             types.String `tfsdk:"name" json:"name,computed"`
-	PermissionPolicy types.String `tfsdk:"permission_policy" json:"permission_policy,computed,discriminator_only"`
+	Enabled          types.Bool                                                                               `tfsdk:"enabled" json:"enabled,computed"`
+	Name             types.String                                                                             `tfsdk:"name" json:"name,computed"`
+	PermissionPolicy customfield.NestedObject[BetaAgentToolsMCPToolsetConfigsPermissionPolicyDataSourceModel] `tfsdk:"permission_policy" json:"permission_policy,computed"`
+}
+
+type BetaAgentToolsMCPToolsetConfigsPermissionPolicyDataSourceModel struct {
+	AlwaysAllow *BetaAgentToolsMCPToolsetConfigsPermissionPolicyDataSourceModelAlwaysAllow `tfsdk:"always_allow" json:"always_allow,computed"`
+	AlwaysAsk   *BetaAgentToolsMCPToolsetConfigsPermissionPolicyDataSourceModelAlwaysAsk   `tfsdk:"always_ask" json:"always_ask,computed"`
+	Auto        *BetaAgentToolsMCPToolsetConfigsPermissionPolicyDataSourceModelAuto        `tfsdk:"auto" json:"auto,computed"`
+}
+
+type BetaAgentToolsMCPToolsetConfigsPermissionPolicyDataSourceModelAlwaysAllow struct {
+}
+
+type BetaAgentToolsMCPToolsetConfigsPermissionPolicyDataSourceModelAlwaysAsk struct {
+}
+
+type BetaAgentToolsMCPToolsetConfigsPermissionPolicyDataSourceModelAuto struct {
 }
 
 type BetaAgentToolsMCPToolsetDefaultConfigDataSourceModel struct {
-	Enabled          types.Bool   `tfsdk:"enabled" json:"enabled,computed"`
-	PermissionPolicy types.String `tfsdk:"permission_policy" json:"permission_policy,computed,discriminator_only"`
+	Enabled          types.Bool                                                                                     `tfsdk:"enabled" json:"enabled,computed"`
+	PermissionPolicy customfield.NestedObject[BetaAgentToolsMCPToolsetDefaultConfigPermissionPolicyDataSourceModel] `tfsdk:"permission_policy" json:"permission_policy,computed"`
+}
+
+type BetaAgentToolsMCPToolsetDefaultConfigPermissionPolicyDataSourceModel struct {
+	AlwaysAllow *BetaAgentToolsMCPToolsetDefaultConfigPermissionPolicyDataSourceModelAlwaysAllow `tfsdk:"always_allow" json:"always_allow,computed"`
+	AlwaysAsk   *BetaAgentToolsMCPToolsetDefaultConfigPermissionPolicyDataSourceModelAlwaysAsk   `tfsdk:"always_ask" json:"always_ask,computed"`
+	Auto        *BetaAgentToolsMCPToolsetDefaultConfigPermissionPolicyDataSourceModelAuto        `tfsdk:"auto" json:"auto,computed"`
+}
+
+type BetaAgentToolsMCPToolsetDefaultConfigPermissionPolicyDataSourceModelAlwaysAllow struct {
+}
+
+type BetaAgentToolsMCPToolsetDefaultConfigPermissionPolicyDataSourceModelAlwaysAsk struct {
+}
+
+type BetaAgentToolsMCPToolsetDefaultConfigPermissionPolicyDataSourceModelAuto struct {
 }
 
 type BetaAgentToolsDataSourceModelCustom struct {
-	Description types.String         `tfsdk:"description" json:"description,computed"`
-	InputSchema jsontypes.Normalized `tfsdk:"input_schema" json:"input_schema,computed"`
-	Name        types.String         `tfsdk:"name" json:"name,computed"`
+	Description      types.String                                                                  `tfsdk:"description" json:"description,computed"`
+	InputSchema      jsontypes.Normalized                                                          `tfsdk:"input_schema" json:"input_schema,computed"`
+	Name             types.String                                                                  `tfsdk:"name" json:"name,computed"`
+	PermissionPolicy customfield.NestedObject[BetaAgentToolsCustomPermissionPolicyDataSourceModel] `tfsdk:"permission_policy" json:"permission_policy,computed"`
+}
+
+type BetaAgentToolsCustomPermissionPolicyDataSourceModel struct {
+	AlwaysAllow *BetaAgentToolsCustomPermissionPolicyDataSourceModelAlwaysAllow `tfsdk:"always_allow" json:"always_allow,computed"`
+	AlwaysAsk   *BetaAgentToolsCustomPermissionPolicyDataSourceModelAlwaysAsk   `tfsdk:"always_ask" json:"always_ask,computed"`
+	Auto        *BetaAgentToolsCustomPermissionPolicyDataSourceModelAuto        `tfsdk:"auto" json:"auto,computed"`
+}
+
+type BetaAgentToolsCustomPermissionPolicyDataSourceModelAlwaysAllow struct {
+}
+
+type BetaAgentToolsCustomPermissionPolicyDataSourceModelAlwaysAsk struct {
+}
+
+type BetaAgentToolsCustomPermissionPolicyDataSourceModelAuto struct {
 }
 
 func (u *BetaAgentExecutionIdentityDataSourceModel) UnmarshalJSON(raw []byte) error {
@@ -428,6 +665,108 @@ func (u BetaAgentMCPServersDataSourceModel) MarshalJSONWithState(_ any, state an
 	switch {
 	case u.URL != nil:
 		return apijson.MarshalVariant(u.URL, prior, "URL", update, "type", "url")
+	}
+	// No arm set: emit nothing so the parent omits the field rather
+	// than sending an explicit null.
+	return nil, nil
+}
+
+func (u *BetaAgentModelEffortDataSourceModel) UnmarshalJSON(raw []byte) error {
+	if u == nil {
+		return nil
+	}
+
+	// Route the flat wire object into the one variant named by its
+	// discriminator. The matched arm is kept (decoded over) so fields
+	// the response omits survive; every other arm is cleared.
+	switch gjson.GetBytes(raw, "type").String() {
+	case "low":
+		u.Medium = nil
+		u.High = nil
+		u.Xhigh = nil
+		u.Max = nil
+		if u.Low == nil {
+			u.Low = new(BetaAgentModelEffortDataSourceModelLow)
+		}
+		return apijson.Unmarshal(raw, u.Low)
+	case "medium":
+		u.Low = nil
+		u.High = nil
+		u.Xhigh = nil
+		u.Max = nil
+		if u.Medium == nil {
+			u.Medium = new(BetaAgentModelEffortDataSourceModelMedium)
+		}
+		return apijson.Unmarshal(raw, u.Medium)
+	case "high":
+		u.Low = nil
+		u.Medium = nil
+		u.Xhigh = nil
+		u.Max = nil
+		if u.High == nil {
+			u.High = new(BetaAgentModelEffortDataSourceModelHigh)
+		}
+		return apijson.Unmarshal(raw, u.High)
+	case "xhigh":
+		u.Low = nil
+		u.Medium = nil
+		u.High = nil
+		u.Max = nil
+		if u.Xhigh == nil {
+			u.Xhigh = new(BetaAgentModelEffortDataSourceModelXhigh)
+		}
+		return apijson.Unmarshal(raw, u.Xhigh)
+	case "max":
+		u.Low = nil
+		u.Medium = nil
+		u.High = nil
+		u.Xhigh = nil
+		if u.Max == nil {
+			u.Max = new(BetaAgentModelEffortDataSourceModelMax)
+		}
+		return apijson.Unmarshal(raw, u.Max)
+	default:
+		u.Low = nil
+		u.Medium = nil
+		u.High = nil
+		u.Xhigh = nil
+		u.Max = nil
+	}
+	return nil
+}
+
+func (u *BetaAgentModelEffortDataSourceModel) UnmarshalComputedJSON(raw []byte) error {
+	if u == nil {
+		return nil
+	}
+	switch {
+	case u.Low != nil:
+		return apijson.UnmarshalComputed(raw, u.Low)
+	case u.Medium != nil:
+		return apijson.UnmarshalComputed(raw, u.Medium)
+	case u.High != nil:
+		return apijson.UnmarshalComputed(raw, u.High)
+	case u.Xhigh != nil:
+		return apijson.UnmarshalComputed(raw, u.Xhigh)
+	case u.Max != nil:
+		return apijson.UnmarshalComputed(raw, u.Max)
+	}
+	return u.UnmarshalJSON(raw)
+}
+
+func (u BetaAgentModelEffortDataSourceModel) MarshalJSONWithState(_ any, state any) ([]byte, error) {
+	prior, update := apijson.UnionPrior[BetaAgentModelEffortDataSourceModel](state)
+	switch {
+	case u.Low != nil:
+		return apijson.MarshalVariant(u.Low, prior, "Low", update, "type", "low")
+	case u.Medium != nil:
+		return apijson.MarshalVariant(u.Medium, prior, "Medium", update, "type", "medium")
+	case u.High != nil:
+		return apijson.MarshalVariant(u.High, prior, "High", update, "type", "high")
+	case u.Xhigh != nil:
+		return apijson.MarshalVariant(u.Xhigh, prior, "Xhigh", update, "type", "xhigh")
+	case u.Max != nil:
+		return apijson.MarshalVariant(u.Max, prior, "Max", update, "type", "max")
 	}
 	// No arm set: emit nothing so the parent omits the field rather
 	// than sending an explicit null.
@@ -650,6 +989,60 @@ func (u BetaAgentMultiagentMultiagent20261001SubagentsDataSourceModel) MarshalJS
 	return nil, nil
 }
 
+func (u *BetaAgentMultiagentMultiagent20261001SubagentsEnabledInlineAgentsDataSourceModel) UnmarshalJSON(raw []byte) error {
+	if u == nil {
+		return nil
+	}
+
+	// Route the flat wire object into the one variant named by its
+	// discriminator. The matched arm is kept (decoded over) so fields
+	// the response omits survive; every other arm is cleared.
+	switch gjson.GetBytes(raw, "type").String() {
+	case "enabled":
+		u.Disabled = nil
+		if u.Enabled == nil {
+			u.Enabled = new(BetaAgentMultiagentMultiagent20261001SubagentsEnabledInlineAgentsDataSourceModelEnabled)
+		}
+		return apijson.Unmarshal(raw, u.Enabled)
+	case "disabled":
+		u.Enabled = nil
+		if u.Disabled == nil {
+			u.Disabled = new(BetaAgentMultiagentMultiagent20261001SubagentsEnabledInlineAgentsDataSourceModelDisabled)
+		}
+		return apijson.Unmarshal(raw, u.Disabled)
+	default:
+		u.Enabled = nil
+		u.Disabled = nil
+	}
+	return nil
+}
+
+func (u *BetaAgentMultiagentMultiagent20261001SubagentsEnabledInlineAgentsDataSourceModel) UnmarshalComputedJSON(raw []byte) error {
+	if u == nil {
+		return nil
+	}
+	switch {
+	case u.Enabled != nil:
+		return apijson.UnmarshalComputed(raw, u.Enabled)
+	case u.Disabled != nil:
+		return apijson.UnmarshalComputed(raw, u.Disabled)
+	}
+	return u.UnmarshalJSON(raw)
+}
+
+func (u BetaAgentMultiagentMultiagent20261001SubagentsEnabledInlineAgentsDataSourceModel) MarshalJSONWithState(_ any, state any) ([]byte, error) {
+	prior, update := apijson.UnionPrior[BetaAgentMultiagentMultiagent20261001SubagentsEnabledInlineAgentsDataSourceModel](state)
+	switch {
+	case u.Enabled != nil:
+		return apijson.MarshalVariant(u.Enabled, prior, "Enabled", update, "type", "enabled")
+	case u.Disabled != nil:
+		return apijson.MarshalVariant(u.Disabled, prior, "Disabled", update, "type", "disabled")
+	}
+	// No arm set: emit nothing so the parent omits the field rather
+	// than sending an explicit null.
+	return nil, nil
+}
+
 func (u *BetaAgentMultiagentMultiagent20261001WorkflowsDataSourceModel) UnmarshalJSON(raw []byte) error {
 	if u == nil {
 		return nil
@@ -693,6 +1086,60 @@ func (u *BetaAgentMultiagentMultiagent20261001WorkflowsDataSourceModel) Unmarsha
 
 func (u BetaAgentMultiagentMultiagent20261001WorkflowsDataSourceModel) MarshalJSONWithState(_ any, state any) ([]byte, error) {
 	prior, update := apijson.UnionPrior[BetaAgentMultiagentMultiagent20261001WorkflowsDataSourceModel](state)
+	switch {
+	case u.Enabled != nil:
+		return apijson.MarshalVariant(u.Enabled, prior, "Enabled", update, "type", "enabled")
+	case u.Disabled != nil:
+		return apijson.MarshalVariant(u.Disabled, prior, "Disabled", update, "type", "disabled")
+	}
+	// No arm set: emit nothing so the parent omits the field rather
+	// than sending an explicit null.
+	return nil, nil
+}
+
+func (u *BetaAgentMultiagentMultiagent20261001WorkflowsEnabledInlineAgentsDataSourceModel) UnmarshalJSON(raw []byte) error {
+	if u == nil {
+		return nil
+	}
+
+	// Route the flat wire object into the one variant named by its
+	// discriminator. The matched arm is kept (decoded over) so fields
+	// the response omits survive; every other arm is cleared.
+	switch gjson.GetBytes(raw, "type").String() {
+	case "enabled":
+		u.Disabled = nil
+		if u.Enabled == nil {
+			u.Enabled = new(BetaAgentMultiagentMultiagent20261001WorkflowsEnabledInlineAgentsDataSourceModelEnabled)
+		}
+		return apijson.Unmarshal(raw, u.Enabled)
+	case "disabled":
+		u.Enabled = nil
+		if u.Disabled == nil {
+			u.Disabled = new(BetaAgentMultiagentMultiagent20261001WorkflowsEnabledInlineAgentsDataSourceModelDisabled)
+		}
+		return apijson.Unmarshal(raw, u.Disabled)
+	default:
+		u.Enabled = nil
+		u.Disabled = nil
+	}
+	return nil
+}
+
+func (u *BetaAgentMultiagentMultiagent20261001WorkflowsEnabledInlineAgentsDataSourceModel) UnmarshalComputedJSON(raw []byte) error {
+	if u == nil {
+		return nil
+	}
+	switch {
+	case u.Enabled != nil:
+		return apijson.UnmarshalComputed(raw, u.Enabled)
+	case u.Disabled != nil:
+		return apijson.UnmarshalComputed(raw, u.Disabled)
+	}
+	return u.UnmarshalJSON(raw)
+}
+
+func (u BetaAgentMultiagentMultiagent20261001WorkflowsEnabledInlineAgentsDataSourceModel) MarshalJSONWithState(_ any, state any) ([]byte, error) {
+	prior, update := apijson.UnionPrior[BetaAgentMultiagentMultiagent20261001WorkflowsEnabledInlineAgentsDataSourceModel](state)
 	switch {
 	case u.Enabled != nil:
 		return apijson.MarshalVariant(u.Enabled, prior, "Enabled", update, "type", "enabled")
@@ -994,6 +1441,482 @@ func (u BetaAgentToolsAgentToolset20260401ConfigsDataSourceModel) MarshalJSONWit
 	return nil, nil
 }
 
+func (u *BetaAgentToolsAgentToolset20260401ConfigsBashPermissionPolicyDataSourceModel) UnmarshalJSON(raw []byte) error {
+	if u == nil {
+		return nil
+	}
+
+	// Route the flat wire object into the one variant named by its
+	// discriminator. The matched arm is kept (decoded over) so fields
+	// the response omits survive; every other arm is cleared.
+	switch gjson.GetBytes(raw, "type").String() {
+	case "always_allow":
+		u.AlwaysAsk = nil
+		u.Auto = nil
+		if u.AlwaysAllow == nil {
+			u.AlwaysAllow = new(BetaAgentToolsAgentToolset20260401ConfigsBashPermissionPolicyDataSourceModelAlwaysAllow)
+		}
+		return apijson.Unmarshal(raw, u.AlwaysAllow)
+	case "always_ask":
+		u.AlwaysAllow = nil
+		u.Auto = nil
+		if u.AlwaysAsk == nil {
+			u.AlwaysAsk = new(BetaAgentToolsAgentToolset20260401ConfigsBashPermissionPolicyDataSourceModelAlwaysAsk)
+		}
+		return apijson.Unmarshal(raw, u.AlwaysAsk)
+	case "auto":
+		u.AlwaysAllow = nil
+		u.AlwaysAsk = nil
+		if u.Auto == nil {
+			u.Auto = new(BetaAgentToolsAgentToolset20260401ConfigsBashPermissionPolicyDataSourceModelAuto)
+		}
+		return apijson.Unmarshal(raw, u.Auto)
+	default:
+		u.AlwaysAllow = nil
+		u.AlwaysAsk = nil
+		u.Auto = nil
+	}
+	return nil
+}
+
+func (u *BetaAgentToolsAgentToolset20260401ConfigsBashPermissionPolicyDataSourceModel) UnmarshalComputedJSON(raw []byte) error {
+	if u == nil {
+		return nil
+	}
+	switch {
+	case u.AlwaysAllow != nil:
+		return apijson.UnmarshalComputed(raw, u.AlwaysAllow)
+	case u.AlwaysAsk != nil:
+		return apijson.UnmarshalComputed(raw, u.AlwaysAsk)
+	case u.Auto != nil:
+		return apijson.UnmarshalComputed(raw, u.Auto)
+	}
+	return u.UnmarshalJSON(raw)
+}
+
+func (u BetaAgentToolsAgentToolset20260401ConfigsBashPermissionPolicyDataSourceModel) MarshalJSONWithState(_ any, state any) ([]byte, error) {
+	prior, update := apijson.UnionPrior[BetaAgentToolsAgentToolset20260401ConfigsBashPermissionPolicyDataSourceModel](state)
+	switch {
+	case u.AlwaysAllow != nil:
+		return apijson.MarshalVariant(u.AlwaysAllow, prior, "AlwaysAllow", update, "type", "always_allow")
+	case u.AlwaysAsk != nil:
+		return apijson.MarshalVariant(u.AlwaysAsk, prior, "AlwaysAsk", update, "type", "always_ask")
+	case u.Auto != nil:
+		return apijson.MarshalVariant(u.Auto, prior, "Auto", update, "type", "auto")
+	}
+	// No arm set: emit nothing so the parent omits the field rather
+	// than sending an explicit null.
+	return nil, nil
+}
+
+func (u *BetaAgentToolsAgentToolset20260401ConfigsEditPermissionPolicyDataSourceModel) UnmarshalJSON(raw []byte) error {
+	if u == nil {
+		return nil
+	}
+
+	// Route the flat wire object into the one variant named by its
+	// discriminator. The matched arm is kept (decoded over) so fields
+	// the response omits survive; every other arm is cleared.
+	switch gjson.GetBytes(raw, "type").String() {
+	case "always_allow":
+		u.AlwaysAsk = nil
+		u.Auto = nil
+		if u.AlwaysAllow == nil {
+			u.AlwaysAllow = new(BetaAgentToolsAgentToolset20260401ConfigsEditPermissionPolicyDataSourceModelAlwaysAllow)
+		}
+		return apijson.Unmarshal(raw, u.AlwaysAllow)
+	case "always_ask":
+		u.AlwaysAllow = nil
+		u.Auto = nil
+		if u.AlwaysAsk == nil {
+			u.AlwaysAsk = new(BetaAgentToolsAgentToolset20260401ConfigsEditPermissionPolicyDataSourceModelAlwaysAsk)
+		}
+		return apijson.Unmarshal(raw, u.AlwaysAsk)
+	case "auto":
+		u.AlwaysAllow = nil
+		u.AlwaysAsk = nil
+		if u.Auto == nil {
+			u.Auto = new(BetaAgentToolsAgentToolset20260401ConfigsEditPermissionPolicyDataSourceModelAuto)
+		}
+		return apijson.Unmarshal(raw, u.Auto)
+	default:
+		u.AlwaysAllow = nil
+		u.AlwaysAsk = nil
+		u.Auto = nil
+	}
+	return nil
+}
+
+func (u *BetaAgentToolsAgentToolset20260401ConfigsEditPermissionPolicyDataSourceModel) UnmarshalComputedJSON(raw []byte) error {
+	if u == nil {
+		return nil
+	}
+	switch {
+	case u.AlwaysAllow != nil:
+		return apijson.UnmarshalComputed(raw, u.AlwaysAllow)
+	case u.AlwaysAsk != nil:
+		return apijson.UnmarshalComputed(raw, u.AlwaysAsk)
+	case u.Auto != nil:
+		return apijson.UnmarshalComputed(raw, u.Auto)
+	}
+	return u.UnmarshalJSON(raw)
+}
+
+func (u BetaAgentToolsAgentToolset20260401ConfigsEditPermissionPolicyDataSourceModel) MarshalJSONWithState(_ any, state any) ([]byte, error) {
+	prior, update := apijson.UnionPrior[BetaAgentToolsAgentToolset20260401ConfigsEditPermissionPolicyDataSourceModel](state)
+	switch {
+	case u.AlwaysAllow != nil:
+		return apijson.MarshalVariant(u.AlwaysAllow, prior, "AlwaysAllow", update, "type", "always_allow")
+	case u.AlwaysAsk != nil:
+		return apijson.MarshalVariant(u.AlwaysAsk, prior, "AlwaysAsk", update, "type", "always_ask")
+	case u.Auto != nil:
+		return apijson.MarshalVariant(u.Auto, prior, "Auto", update, "type", "auto")
+	}
+	// No arm set: emit nothing so the parent omits the field rather
+	// than sending an explicit null.
+	return nil, nil
+}
+
+func (u *BetaAgentToolsAgentToolset20260401ConfigsReadPermissionPolicyDataSourceModel) UnmarshalJSON(raw []byte) error {
+	if u == nil {
+		return nil
+	}
+
+	// Route the flat wire object into the one variant named by its
+	// discriminator. The matched arm is kept (decoded over) so fields
+	// the response omits survive; every other arm is cleared.
+	switch gjson.GetBytes(raw, "type").String() {
+	case "always_allow":
+		u.AlwaysAsk = nil
+		u.Auto = nil
+		if u.AlwaysAllow == nil {
+			u.AlwaysAllow = new(BetaAgentToolsAgentToolset20260401ConfigsReadPermissionPolicyDataSourceModelAlwaysAllow)
+		}
+		return apijson.Unmarshal(raw, u.AlwaysAllow)
+	case "always_ask":
+		u.AlwaysAllow = nil
+		u.Auto = nil
+		if u.AlwaysAsk == nil {
+			u.AlwaysAsk = new(BetaAgentToolsAgentToolset20260401ConfigsReadPermissionPolicyDataSourceModelAlwaysAsk)
+		}
+		return apijson.Unmarshal(raw, u.AlwaysAsk)
+	case "auto":
+		u.AlwaysAllow = nil
+		u.AlwaysAsk = nil
+		if u.Auto == nil {
+			u.Auto = new(BetaAgentToolsAgentToolset20260401ConfigsReadPermissionPolicyDataSourceModelAuto)
+		}
+		return apijson.Unmarshal(raw, u.Auto)
+	default:
+		u.AlwaysAllow = nil
+		u.AlwaysAsk = nil
+		u.Auto = nil
+	}
+	return nil
+}
+
+func (u *BetaAgentToolsAgentToolset20260401ConfigsReadPermissionPolicyDataSourceModel) UnmarshalComputedJSON(raw []byte) error {
+	if u == nil {
+		return nil
+	}
+	switch {
+	case u.AlwaysAllow != nil:
+		return apijson.UnmarshalComputed(raw, u.AlwaysAllow)
+	case u.AlwaysAsk != nil:
+		return apijson.UnmarshalComputed(raw, u.AlwaysAsk)
+	case u.Auto != nil:
+		return apijson.UnmarshalComputed(raw, u.Auto)
+	}
+	return u.UnmarshalJSON(raw)
+}
+
+func (u BetaAgentToolsAgentToolset20260401ConfigsReadPermissionPolicyDataSourceModel) MarshalJSONWithState(_ any, state any) ([]byte, error) {
+	prior, update := apijson.UnionPrior[BetaAgentToolsAgentToolset20260401ConfigsReadPermissionPolicyDataSourceModel](state)
+	switch {
+	case u.AlwaysAllow != nil:
+		return apijson.MarshalVariant(u.AlwaysAllow, prior, "AlwaysAllow", update, "type", "always_allow")
+	case u.AlwaysAsk != nil:
+		return apijson.MarshalVariant(u.AlwaysAsk, prior, "AlwaysAsk", update, "type", "always_ask")
+	case u.Auto != nil:
+		return apijson.MarshalVariant(u.Auto, prior, "Auto", update, "type", "auto")
+	}
+	// No arm set: emit nothing so the parent omits the field rather
+	// than sending an explicit null.
+	return nil, nil
+}
+
+func (u *BetaAgentToolsAgentToolset20260401ConfigsWritePermissionPolicyDataSourceModel) UnmarshalJSON(raw []byte) error {
+	if u == nil {
+		return nil
+	}
+
+	// Route the flat wire object into the one variant named by its
+	// discriminator. The matched arm is kept (decoded over) so fields
+	// the response omits survive; every other arm is cleared.
+	switch gjson.GetBytes(raw, "type").String() {
+	case "always_allow":
+		u.AlwaysAsk = nil
+		u.Auto = nil
+		if u.AlwaysAllow == nil {
+			u.AlwaysAllow = new(BetaAgentToolsAgentToolset20260401ConfigsWritePermissionPolicyDataSourceModelAlwaysAllow)
+		}
+		return apijson.Unmarshal(raw, u.AlwaysAllow)
+	case "always_ask":
+		u.AlwaysAllow = nil
+		u.Auto = nil
+		if u.AlwaysAsk == nil {
+			u.AlwaysAsk = new(BetaAgentToolsAgentToolset20260401ConfigsWritePermissionPolicyDataSourceModelAlwaysAsk)
+		}
+		return apijson.Unmarshal(raw, u.AlwaysAsk)
+	case "auto":
+		u.AlwaysAllow = nil
+		u.AlwaysAsk = nil
+		if u.Auto == nil {
+			u.Auto = new(BetaAgentToolsAgentToolset20260401ConfigsWritePermissionPolicyDataSourceModelAuto)
+		}
+		return apijson.Unmarshal(raw, u.Auto)
+	default:
+		u.AlwaysAllow = nil
+		u.AlwaysAsk = nil
+		u.Auto = nil
+	}
+	return nil
+}
+
+func (u *BetaAgentToolsAgentToolset20260401ConfigsWritePermissionPolicyDataSourceModel) UnmarshalComputedJSON(raw []byte) error {
+	if u == nil {
+		return nil
+	}
+	switch {
+	case u.AlwaysAllow != nil:
+		return apijson.UnmarshalComputed(raw, u.AlwaysAllow)
+	case u.AlwaysAsk != nil:
+		return apijson.UnmarshalComputed(raw, u.AlwaysAsk)
+	case u.Auto != nil:
+		return apijson.UnmarshalComputed(raw, u.Auto)
+	}
+	return u.UnmarshalJSON(raw)
+}
+
+func (u BetaAgentToolsAgentToolset20260401ConfigsWritePermissionPolicyDataSourceModel) MarshalJSONWithState(_ any, state any) ([]byte, error) {
+	prior, update := apijson.UnionPrior[BetaAgentToolsAgentToolset20260401ConfigsWritePermissionPolicyDataSourceModel](state)
+	switch {
+	case u.AlwaysAllow != nil:
+		return apijson.MarshalVariant(u.AlwaysAllow, prior, "AlwaysAllow", update, "type", "always_allow")
+	case u.AlwaysAsk != nil:
+		return apijson.MarshalVariant(u.AlwaysAsk, prior, "AlwaysAsk", update, "type", "always_ask")
+	case u.Auto != nil:
+		return apijson.MarshalVariant(u.Auto, prior, "Auto", update, "type", "auto")
+	}
+	// No arm set: emit nothing so the parent omits the field rather
+	// than sending an explicit null.
+	return nil, nil
+}
+
+func (u *BetaAgentToolsAgentToolset20260401ConfigsGlobPermissionPolicyDataSourceModel) UnmarshalJSON(raw []byte) error {
+	if u == nil {
+		return nil
+	}
+
+	// Route the flat wire object into the one variant named by its
+	// discriminator. The matched arm is kept (decoded over) so fields
+	// the response omits survive; every other arm is cleared.
+	switch gjson.GetBytes(raw, "type").String() {
+	case "always_allow":
+		u.AlwaysAsk = nil
+		u.Auto = nil
+		if u.AlwaysAllow == nil {
+			u.AlwaysAllow = new(BetaAgentToolsAgentToolset20260401ConfigsGlobPermissionPolicyDataSourceModelAlwaysAllow)
+		}
+		return apijson.Unmarshal(raw, u.AlwaysAllow)
+	case "always_ask":
+		u.AlwaysAllow = nil
+		u.Auto = nil
+		if u.AlwaysAsk == nil {
+			u.AlwaysAsk = new(BetaAgentToolsAgentToolset20260401ConfigsGlobPermissionPolicyDataSourceModelAlwaysAsk)
+		}
+		return apijson.Unmarshal(raw, u.AlwaysAsk)
+	case "auto":
+		u.AlwaysAllow = nil
+		u.AlwaysAsk = nil
+		if u.Auto == nil {
+			u.Auto = new(BetaAgentToolsAgentToolset20260401ConfigsGlobPermissionPolicyDataSourceModelAuto)
+		}
+		return apijson.Unmarshal(raw, u.Auto)
+	default:
+		u.AlwaysAllow = nil
+		u.AlwaysAsk = nil
+		u.Auto = nil
+	}
+	return nil
+}
+
+func (u *BetaAgentToolsAgentToolset20260401ConfigsGlobPermissionPolicyDataSourceModel) UnmarshalComputedJSON(raw []byte) error {
+	if u == nil {
+		return nil
+	}
+	switch {
+	case u.AlwaysAllow != nil:
+		return apijson.UnmarshalComputed(raw, u.AlwaysAllow)
+	case u.AlwaysAsk != nil:
+		return apijson.UnmarshalComputed(raw, u.AlwaysAsk)
+	case u.Auto != nil:
+		return apijson.UnmarshalComputed(raw, u.Auto)
+	}
+	return u.UnmarshalJSON(raw)
+}
+
+func (u BetaAgentToolsAgentToolset20260401ConfigsGlobPermissionPolicyDataSourceModel) MarshalJSONWithState(_ any, state any) ([]byte, error) {
+	prior, update := apijson.UnionPrior[BetaAgentToolsAgentToolset20260401ConfigsGlobPermissionPolicyDataSourceModel](state)
+	switch {
+	case u.AlwaysAllow != nil:
+		return apijson.MarshalVariant(u.AlwaysAllow, prior, "AlwaysAllow", update, "type", "always_allow")
+	case u.AlwaysAsk != nil:
+		return apijson.MarshalVariant(u.AlwaysAsk, prior, "AlwaysAsk", update, "type", "always_ask")
+	case u.Auto != nil:
+		return apijson.MarshalVariant(u.Auto, prior, "Auto", update, "type", "auto")
+	}
+	// No arm set: emit nothing so the parent omits the field rather
+	// than sending an explicit null.
+	return nil, nil
+}
+
+func (u *BetaAgentToolsAgentToolset20260401ConfigsGrepPermissionPolicyDataSourceModel) UnmarshalJSON(raw []byte) error {
+	if u == nil {
+		return nil
+	}
+
+	// Route the flat wire object into the one variant named by its
+	// discriminator. The matched arm is kept (decoded over) so fields
+	// the response omits survive; every other arm is cleared.
+	switch gjson.GetBytes(raw, "type").String() {
+	case "always_allow":
+		u.AlwaysAsk = nil
+		u.Auto = nil
+		if u.AlwaysAllow == nil {
+			u.AlwaysAllow = new(BetaAgentToolsAgentToolset20260401ConfigsGrepPermissionPolicyDataSourceModelAlwaysAllow)
+		}
+		return apijson.Unmarshal(raw, u.AlwaysAllow)
+	case "always_ask":
+		u.AlwaysAllow = nil
+		u.Auto = nil
+		if u.AlwaysAsk == nil {
+			u.AlwaysAsk = new(BetaAgentToolsAgentToolset20260401ConfigsGrepPermissionPolicyDataSourceModelAlwaysAsk)
+		}
+		return apijson.Unmarshal(raw, u.AlwaysAsk)
+	case "auto":
+		u.AlwaysAllow = nil
+		u.AlwaysAsk = nil
+		if u.Auto == nil {
+			u.Auto = new(BetaAgentToolsAgentToolset20260401ConfigsGrepPermissionPolicyDataSourceModelAuto)
+		}
+		return apijson.Unmarshal(raw, u.Auto)
+	default:
+		u.AlwaysAllow = nil
+		u.AlwaysAsk = nil
+		u.Auto = nil
+	}
+	return nil
+}
+
+func (u *BetaAgentToolsAgentToolset20260401ConfigsGrepPermissionPolicyDataSourceModel) UnmarshalComputedJSON(raw []byte) error {
+	if u == nil {
+		return nil
+	}
+	switch {
+	case u.AlwaysAllow != nil:
+		return apijson.UnmarshalComputed(raw, u.AlwaysAllow)
+	case u.AlwaysAsk != nil:
+		return apijson.UnmarshalComputed(raw, u.AlwaysAsk)
+	case u.Auto != nil:
+		return apijson.UnmarshalComputed(raw, u.Auto)
+	}
+	return u.UnmarshalJSON(raw)
+}
+
+func (u BetaAgentToolsAgentToolset20260401ConfigsGrepPermissionPolicyDataSourceModel) MarshalJSONWithState(_ any, state any) ([]byte, error) {
+	prior, update := apijson.UnionPrior[BetaAgentToolsAgentToolset20260401ConfigsGrepPermissionPolicyDataSourceModel](state)
+	switch {
+	case u.AlwaysAllow != nil:
+		return apijson.MarshalVariant(u.AlwaysAllow, prior, "AlwaysAllow", update, "type", "always_allow")
+	case u.AlwaysAsk != nil:
+		return apijson.MarshalVariant(u.AlwaysAsk, prior, "AlwaysAsk", update, "type", "always_ask")
+	case u.Auto != nil:
+		return apijson.MarshalVariant(u.Auto, prior, "Auto", update, "type", "auto")
+	}
+	// No arm set: emit nothing so the parent omits the field rather
+	// than sending an explicit null.
+	return nil, nil
+}
+
+func (u *BetaAgentToolsAgentToolset20260401ConfigsWebFetchPermissionPolicyDataSourceModel) UnmarshalJSON(raw []byte) error {
+	if u == nil {
+		return nil
+	}
+
+	// Route the flat wire object into the one variant named by its
+	// discriminator. The matched arm is kept (decoded over) so fields
+	// the response omits survive; every other arm is cleared.
+	switch gjson.GetBytes(raw, "type").String() {
+	case "always_allow":
+		u.AlwaysAsk = nil
+		u.Auto = nil
+		if u.AlwaysAllow == nil {
+			u.AlwaysAllow = new(BetaAgentToolsAgentToolset20260401ConfigsWebFetchPermissionPolicyDataSourceModelAlwaysAllow)
+		}
+		return apijson.Unmarshal(raw, u.AlwaysAllow)
+	case "always_ask":
+		u.AlwaysAllow = nil
+		u.Auto = nil
+		if u.AlwaysAsk == nil {
+			u.AlwaysAsk = new(BetaAgentToolsAgentToolset20260401ConfigsWebFetchPermissionPolicyDataSourceModelAlwaysAsk)
+		}
+		return apijson.Unmarshal(raw, u.AlwaysAsk)
+	case "auto":
+		u.AlwaysAllow = nil
+		u.AlwaysAsk = nil
+		if u.Auto == nil {
+			u.Auto = new(BetaAgentToolsAgentToolset20260401ConfigsWebFetchPermissionPolicyDataSourceModelAuto)
+		}
+		return apijson.Unmarshal(raw, u.Auto)
+	default:
+		u.AlwaysAllow = nil
+		u.AlwaysAsk = nil
+		u.Auto = nil
+	}
+	return nil
+}
+
+func (u *BetaAgentToolsAgentToolset20260401ConfigsWebFetchPermissionPolicyDataSourceModel) UnmarshalComputedJSON(raw []byte) error {
+	if u == nil {
+		return nil
+	}
+	switch {
+	case u.AlwaysAllow != nil:
+		return apijson.UnmarshalComputed(raw, u.AlwaysAllow)
+	case u.AlwaysAsk != nil:
+		return apijson.UnmarshalComputed(raw, u.AlwaysAsk)
+	case u.Auto != nil:
+		return apijson.UnmarshalComputed(raw, u.Auto)
+	}
+	return u.UnmarshalJSON(raw)
+}
+
+func (u BetaAgentToolsAgentToolset20260401ConfigsWebFetchPermissionPolicyDataSourceModel) MarshalJSONWithState(_ any, state any) ([]byte, error) {
+	prior, update := apijson.UnionPrior[BetaAgentToolsAgentToolset20260401ConfigsWebFetchPermissionPolicyDataSourceModel](state)
+	switch {
+	case u.AlwaysAllow != nil:
+		return apijson.MarshalVariant(u.AlwaysAllow, prior, "AlwaysAllow", update, "type", "always_allow")
+	case u.AlwaysAsk != nil:
+		return apijson.MarshalVariant(u.AlwaysAsk, prior, "AlwaysAsk", update, "type", "always_ask")
+	case u.Auto != nil:
+		return apijson.MarshalVariant(u.Auto, prior, "Auto", update, "type", "auto")
+	}
+	// No arm set: emit nothing so the parent omits the field rather
+	// than sending an explicit null.
+	return nil, nil
+}
+
 func (u *BetaAgentToolsAgentToolset20260401ConfigsWebFetchURLSourcesClientToolResultsDataSourceModel) UnmarshalJSON(raw []byte) error {
 	if u == nil {
 		return nil
@@ -1156,6 +2079,400 @@ func (u BetaAgentToolsAgentToolset20260401ConfigsWebFetchURLSourcesServerToolRes
 		return apijson.MarshalVariant(u.Only, prior, "Only", update, "type", "only")
 	case u.Except != nil:
 		return apijson.MarshalVariant(u.Except, prior, "Except", update, "type", "except")
+	}
+	// No arm set: emit nothing so the parent omits the field rather
+	// than sending an explicit null.
+	return nil, nil
+}
+
+func (u *BetaAgentToolsAgentToolset20260401ConfigsWebFetchURLSourcesUserInputDataSourceModel) UnmarshalJSON(raw []byte) error {
+	if u == nil {
+		return nil
+	}
+
+	// Route the flat wire object into the one variant named by its
+	// discriminator. The matched arm is kept (decoded over) so fields
+	// the response omits survive; every other arm is cleared.
+	switch gjson.GetBytes(raw, "type").String() {
+	case "all":
+		u.None = nil
+		if u.All == nil {
+			u.All = new(BetaAgentToolsAgentToolset20260401ConfigsWebFetchURLSourcesUserInputDataSourceModelAll)
+		}
+		return apijson.Unmarshal(raw, u.All)
+	case "none":
+		u.All = nil
+		if u.None == nil {
+			u.None = new(BetaAgentToolsAgentToolset20260401ConfigsWebFetchURLSourcesUserInputDataSourceModelNone)
+		}
+		return apijson.Unmarshal(raw, u.None)
+	default:
+		u.All = nil
+		u.None = nil
+	}
+	return nil
+}
+
+func (u *BetaAgentToolsAgentToolset20260401ConfigsWebFetchURLSourcesUserInputDataSourceModel) UnmarshalComputedJSON(raw []byte) error {
+	if u == nil {
+		return nil
+	}
+	switch {
+	case u.All != nil:
+		return apijson.UnmarshalComputed(raw, u.All)
+	case u.None != nil:
+		return apijson.UnmarshalComputed(raw, u.None)
+	}
+	return u.UnmarshalJSON(raw)
+}
+
+func (u BetaAgentToolsAgentToolset20260401ConfigsWebFetchURLSourcesUserInputDataSourceModel) MarshalJSONWithState(_ any, state any) ([]byte, error) {
+	prior, update := apijson.UnionPrior[BetaAgentToolsAgentToolset20260401ConfigsWebFetchURLSourcesUserInputDataSourceModel](state)
+	switch {
+	case u.All != nil:
+		return apijson.MarshalVariant(u.All, prior, "All", update, "type", "all")
+	case u.None != nil:
+		return apijson.MarshalVariant(u.None, prior, "None", update, "type", "none")
+	}
+	// No arm set: emit nothing so the parent omits the field rather
+	// than sending an explicit null.
+	return nil, nil
+}
+
+func (u *BetaAgentToolsAgentToolset20260401ConfigsWebSearchPermissionPolicyDataSourceModel) UnmarshalJSON(raw []byte) error {
+	if u == nil {
+		return nil
+	}
+
+	// Route the flat wire object into the one variant named by its
+	// discriminator. The matched arm is kept (decoded over) so fields
+	// the response omits survive; every other arm is cleared.
+	switch gjson.GetBytes(raw, "type").String() {
+	case "always_allow":
+		u.AlwaysAsk = nil
+		u.Auto = nil
+		if u.AlwaysAllow == nil {
+			u.AlwaysAllow = new(BetaAgentToolsAgentToolset20260401ConfigsWebSearchPermissionPolicyDataSourceModelAlwaysAllow)
+		}
+		return apijson.Unmarshal(raw, u.AlwaysAllow)
+	case "always_ask":
+		u.AlwaysAllow = nil
+		u.Auto = nil
+		if u.AlwaysAsk == nil {
+			u.AlwaysAsk = new(BetaAgentToolsAgentToolset20260401ConfigsWebSearchPermissionPolicyDataSourceModelAlwaysAsk)
+		}
+		return apijson.Unmarshal(raw, u.AlwaysAsk)
+	case "auto":
+		u.AlwaysAllow = nil
+		u.AlwaysAsk = nil
+		if u.Auto == nil {
+			u.Auto = new(BetaAgentToolsAgentToolset20260401ConfigsWebSearchPermissionPolicyDataSourceModelAuto)
+		}
+		return apijson.Unmarshal(raw, u.Auto)
+	default:
+		u.AlwaysAllow = nil
+		u.AlwaysAsk = nil
+		u.Auto = nil
+	}
+	return nil
+}
+
+func (u *BetaAgentToolsAgentToolset20260401ConfigsWebSearchPermissionPolicyDataSourceModel) UnmarshalComputedJSON(raw []byte) error {
+	if u == nil {
+		return nil
+	}
+	switch {
+	case u.AlwaysAllow != nil:
+		return apijson.UnmarshalComputed(raw, u.AlwaysAllow)
+	case u.AlwaysAsk != nil:
+		return apijson.UnmarshalComputed(raw, u.AlwaysAsk)
+	case u.Auto != nil:
+		return apijson.UnmarshalComputed(raw, u.Auto)
+	}
+	return u.UnmarshalJSON(raw)
+}
+
+func (u BetaAgentToolsAgentToolset20260401ConfigsWebSearchPermissionPolicyDataSourceModel) MarshalJSONWithState(_ any, state any) ([]byte, error) {
+	prior, update := apijson.UnionPrior[BetaAgentToolsAgentToolset20260401ConfigsWebSearchPermissionPolicyDataSourceModel](state)
+	switch {
+	case u.AlwaysAllow != nil:
+		return apijson.MarshalVariant(u.AlwaysAllow, prior, "AlwaysAllow", update, "type", "always_allow")
+	case u.AlwaysAsk != nil:
+		return apijson.MarshalVariant(u.AlwaysAsk, prior, "AlwaysAsk", update, "type", "always_ask")
+	case u.Auto != nil:
+		return apijson.MarshalVariant(u.Auto, prior, "Auto", update, "type", "auto")
+	}
+	// No arm set: emit nothing so the parent omits the field rather
+	// than sending an explicit null.
+	return nil, nil
+}
+
+func (u *BetaAgentToolsAgentToolset20260401DefaultConfigPermissionPolicyDataSourceModel) UnmarshalJSON(raw []byte) error {
+	if u == nil {
+		return nil
+	}
+
+	// Route the flat wire object into the one variant named by its
+	// discriminator. The matched arm is kept (decoded over) so fields
+	// the response omits survive; every other arm is cleared.
+	switch gjson.GetBytes(raw, "type").String() {
+	case "always_allow":
+		u.AlwaysAsk = nil
+		u.Auto = nil
+		if u.AlwaysAllow == nil {
+			u.AlwaysAllow = new(BetaAgentToolsAgentToolset20260401DefaultConfigPermissionPolicyDataSourceModelAlwaysAllow)
+		}
+		return apijson.Unmarshal(raw, u.AlwaysAllow)
+	case "always_ask":
+		u.AlwaysAllow = nil
+		u.Auto = nil
+		if u.AlwaysAsk == nil {
+			u.AlwaysAsk = new(BetaAgentToolsAgentToolset20260401DefaultConfigPermissionPolicyDataSourceModelAlwaysAsk)
+		}
+		return apijson.Unmarshal(raw, u.AlwaysAsk)
+	case "auto":
+		u.AlwaysAllow = nil
+		u.AlwaysAsk = nil
+		if u.Auto == nil {
+			u.Auto = new(BetaAgentToolsAgentToolset20260401DefaultConfigPermissionPolicyDataSourceModelAuto)
+		}
+		return apijson.Unmarshal(raw, u.Auto)
+	default:
+		u.AlwaysAllow = nil
+		u.AlwaysAsk = nil
+		u.Auto = nil
+	}
+	return nil
+}
+
+func (u *BetaAgentToolsAgentToolset20260401DefaultConfigPermissionPolicyDataSourceModel) UnmarshalComputedJSON(raw []byte) error {
+	if u == nil {
+		return nil
+	}
+	switch {
+	case u.AlwaysAllow != nil:
+		return apijson.UnmarshalComputed(raw, u.AlwaysAllow)
+	case u.AlwaysAsk != nil:
+		return apijson.UnmarshalComputed(raw, u.AlwaysAsk)
+	case u.Auto != nil:
+		return apijson.UnmarshalComputed(raw, u.Auto)
+	}
+	return u.UnmarshalJSON(raw)
+}
+
+func (u BetaAgentToolsAgentToolset20260401DefaultConfigPermissionPolicyDataSourceModel) MarshalJSONWithState(_ any, state any) ([]byte, error) {
+	prior, update := apijson.UnionPrior[BetaAgentToolsAgentToolset20260401DefaultConfigPermissionPolicyDataSourceModel](state)
+	switch {
+	case u.AlwaysAllow != nil:
+		return apijson.MarshalVariant(u.AlwaysAllow, prior, "AlwaysAllow", update, "type", "always_allow")
+	case u.AlwaysAsk != nil:
+		return apijson.MarshalVariant(u.AlwaysAsk, prior, "AlwaysAsk", update, "type", "always_ask")
+	case u.Auto != nil:
+		return apijson.MarshalVariant(u.Auto, prior, "Auto", update, "type", "auto")
+	}
+	// No arm set: emit nothing so the parent omits the field rather
+	// than sending an explicit null.
+	return nil, nil
+}
+
+func (u *BetaAgentToolsMCPToolsetConfigsPermissionPolicyDataSourceModel) UnmarshalJSON(raw []byte) error {
+	if u == nil {
+		return nil
+	}
+
+	// Route the flat wire object into the one variant named by its
+	// discriminator. The matched arm is kept (decoded over) so fields
+	// the response omits survive; every other arm is cleared.
+	switch gjson.GetBytes(raw, "type").String() {
+	case "always_allow":
+		u.AlwaysAsk = nil
+		u.Auto = nil
+		if u.AlwaysAllow == nil {
+			u.AlwaysAllow = new(BetaAgentToolsMCPToolsetConfigsPermissionPolicyDataSourceModelAlwaysAllow)
+		}
+		return apijson.Unmarshal(raw, u.AlwaysAllow)
+	case "always_ask":
+		u.AlwaysAllow = nil
+		u.Auto = nil
+		if u.AlwaysAsk == nil {
+			u.AlwaysAsk = new(BetaAgentToolsMCPToolsetConfigsPermissionPolicyDataSourceModelAlwaysAsk)
+		}
+		return apijson.Unmarshal(raw, u.AlwaysAsk)
+	case "auto":
+		u.AlwaysAllow = nil
+		u.AlwaysAsk = nil
+		if u.Auto == nil {
+			u.Auto = new(BetaAgentToolsMCPToolsetConfigsPermissionPolicyDataSourceModelAuto)
+		}
+		return apijson.Unmarshal(raw, u.Auto)
+	default:
+		u.AlwaysAllow = nil
+		u.AlwaysAsk = nil
+		u.Auto = nil
+	}
+	return nil
+}
+
+func (u *BetaAgentToolsMCPToolsetConfigsPermissionPolicyDataSourceModel) UnmarshalComputedJSON(raw []byte) error {
+	if u == nil {
+		return nil
+	}
+	switch {
+	case u.AlwaysAllow != nil:
+		return apijson.UnmarshalComputed(raw, u.AlwaysAllow)
+	case u.AlwaysAsk != nil:
+		return apijson.UnmarshalComputed(raw, u.AlwaysAsk)
+	case u.Auto != nil:
+		return apijson.UnmarshalComputed(raw, u.Auto)
+	}
+	return u.UnmarshalJSON(raw)
+}
+
+func (u BetaAgentToolsMCPToolsetConfigsPermissionPolicyDataSourceModel) MarshalJSONWithState(_ any, state any) ([]byte, error) {
+	prior, update := apijson.UnionPrior[BetaAgentToolsMCPToolsetConfigsPermissionPolicyDataSourceModel](state)
+	switch {
+	case u.AlwaysAllow != nil:
+		return apijson.MarshalVariant(u.AlwaysAllow, prior, "AlwaysAllow", update, "type", "always_allow")
+	case u.AlwaysAsk != nil:
+		return apijson.MarshalVariant(u.AlwaysAsk, prior, "AlwaysAsk", update, "type", "always_ask")
+	case u.Auto != nil:
+		return apijson.MarshalVariant(u.Auto, prior, "Auto", update, "type", "auto")
+	}
+	// No arm set: emit nothing so the parent omits the field rather
+	// than sending an explicit null.
+	return nil, nil
+}
+
+func (u *BetaAgentToolsMCPToolsetDefaultConfigPermissionPolicyDataSourceModel) UnmarshalJSON(raw []byte) error {
+	if u == nil {
+		return nil
+	}
+
+	// Route the flat wire object into the one variant named by its
+	// discriminator. The matched arm is kept (decoded over) so fields
+	// the response omits survive; every other arm is cleared.
+	switch gjson.GetBytes(raw, "type").String() {
+	case "always_allow":
+		u.AlwaysAsk = nil
+		u.Auto = nil
+		if u.AlwaysAllow == nil {
+			u.AlwaysAllow = new(BetaAgentToolsMCPToolsetDefaultConfigPermissionPolicyDataSourceModelAlwaysAllow)
+		}
+		return apijson.Unmarshal(raw, u.AlwaysAllow)
+	case "always_ask":
+		u.AlwaysAllow = nil
+		u.Auto = nil
+		if u.AlwaysAsk == nil {
+			u.AlwaysAsk = new(BetaAgentToolsMCPToolsetDefaultConfigPermissionPolicyDataSourceModelAlwaysAsk)
+		}
+		return apijson.Unmarshal(raw, u.AlwaysAsk)
+	case "auto":
+		u.AlwaysAllow = nil
+		u.AlwaysAsk = nil
+		if u.Auto == nil {
+			u.Auto = new(BetaAgentToolsMCPToolsetDefaultConfigPermissionPolicyDataSourceModelAuto)
+		}
+		return apijson.Unmarshal(raw, u.Auto)
+	default:
+		u.AlwaysAllow = nil
+		u.AlwaysAsk = nil
+		u.Auto = nil
+	}
+	return nil
+}
+
+func (u *BetaAgentToolsMCPToolsetDefaultConfigPermissionPolicyDataSourceModel) UnmarshalComputedJSON(raw []byte) error {
+	if u == nil {
+		return nil
+	}
+	switch {
+	case u.AlwaysAllow != nil:
+		return apijson.UnmarshalComputed(raw, u.AlwaysAllow)
+	case u.AlwaysAsk != nil:
+		return apijson.UnmarshalComputed(raw, u.AlwaysAsk)
+	case u.Auto != nil:
+		return apijson.UnmarshalComputed(raw, u.Auto)
+	}
+	return u.UnmarshalJSON(raw)
+}
+
+func (u BetaAgentToolsMCPToolsetDefaultConfigPermissionPolicyDataSourceModel) MarshalJSONWithState(_ any, state any) ([]byte, error) {
+	prior, update := apijson.UnionPrior[BetaAgentToolsMCPToolsetDefaultConfigPermissionPolicyDataSourceModel](state)
+	switch {
+	case u.AlwaysAllow != nil:
+		return apijson.MarshalVariant(u.AlwaysAllow, prior, "AlwaysAllow", update, "type", "always_allow")
+	case u.AlwaysAsk != nil:
+		return apijson.MarshalVariant(u.AlwaysAsk, prior, "AlwaysAsk", update, "type", "always_ask")
+	case u.Auto != nil:
+		return apijson.MarshalVariant(u.Auto, prior, "Auto", update, "type", "auto")
+	}
+	// No arm set: emit nothing so the parent omits the field rather
+	// than sending an explicit null.
+	return nil, nil
+}
+
+func (u *BetaAgentToolsCustomPermissionPolicyDataSourceModel) UnmarshalJSON(raw []byte) error {
+	if u == nil {
+		return nil
+	}
+
+	// Route the flat wire object into the one variant named by its
+	// discriminator. The matched arm is kept (decoded over) so fields
+	// the response omits survive; every other arm is cleared.
+	switch gjson.GetBytes(raw, "type").String() {
+	case "always_allow":
+		u.AlwaysAsk = nil
+		u.Auto = nil
+		if u.AlwaysAllow == nil {
+			u.AlwaysAllow = new(BetaAgentToolsCustomPermissionPolicyDataSourceModelAlwaysAllow)
+		}
+		return apijson.Unmarshal(raw, u.AlwaysAllow)
+	case "always_ask":
+		u.AlwaysAllow = nil
+		u.Auto = nil
+		if u.AlwaysAsk == nil {
+			u.AlwaysAsk = new(BetaAgentToolsCustomPermissionPolicyDataSourceModelAlwaysAsk)
+		}
+		return apijson.Unmarshal(raw, u.AlwaysAsk)
+	case "auto":
+		u.AlwaysAllow = nil
+		u.AlwaysAsk = nil
+		if u.Auto == nil {
+			u.Auto = new(BetaAgentToolsCustomPermissionPolicyDataSourceModelAuto)
+		}
+		return apijson.Unmarshal(raw, u.Auto)
+	default:
+		u.AlwaysAllow = nil
+		u.AlwaysAsk = nil
+		u.Auto = nil
+	}
+	return nil
+}
+
+func (u *BetaAgentToolsCustomPermissionPolicyDataSourceModel) UnmarshalComputedJSON(raw []byte) error {
+	if u == nil {
+		return nil
+	}
+	switch {
+	case u.AlwaysAllow != nil:
+		return apijson.UnmarshalComputed(raw, u.AlwaysAllow)
+	case u.AlwaysAsk != nil:
+		return apijson.UnmarshalComputed(raw, u.AlwaysAsk)
+	case u.Auto != nil:
+		return apijson.UnmarshalComputed(raw, u.Auto)
+	}
+	return u.UnmarshalJSON(raw)
+}
+
+func (u BetaAgentToolsCustomPermissionPolicyDataSourceModel) MarshalJSONWithState(_ any, state any) ([]byte, error) {
+	prior, update := apijson.UnionPrior[BetaAgentToolsCustomPermissionPolicyDataSourceModel](state)
+	switch {
+	case u.AlwaysAllow != nil:
+		return apijson.MarshalVariant(u.AlwaysAllow, prior, "AlwaysAllow", update, "type", "always_allow")
+	case u.AlwaysAsk != nil:
+		return apijson.MarshalVariant(u.AlwaysAsk, prior, "AlwaysAsk", update, "type", "always_ask")
+	case u.Auto != nil:
+		return apijson.MarshalVariant(u.Auto, prior, "Auto", update, "type", "auto")
 	}
 	// No arm set: emit nothing so the parent omits the field rather
 	// than sending an explicit null.

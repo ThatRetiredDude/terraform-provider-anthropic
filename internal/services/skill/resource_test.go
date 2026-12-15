@@ -724,3 +724,47 @@ func TestPublishedNameIsRecorded(t *testing.T) {
 		t.Errorf("name from state's text = %q, %v", name, status)
 	}
 }
+
+func TestVersionStandsOnlyForTheFilesThatTheImportFound(t *testing.T) {
+	ctx := context.Background()
+	content := func(p, text string) SkillFileModel {
+		return SkillFileModel{Path: types.StringValue(p), Content: types.StringValue(text)}
+	}
+	source := func(p string) SkillFileModel {
+		return SkillFileModel{Path: types.StringValue(p), Source: types.StringValue("on-disk")}
+	}
+	md, sum := manifest("notes"), func(text string) string { return hexSHA256([]byte(text)) }
+	imported := fakePrivate{importedKey: []byte(`{"SKILL.md":"` + sum(md) + `","a/data.bin":"` + sum("data") + `"}`)}
+	same := []SkillFileModel{content("notes/SKILL.md", md), content("notes/a/data.bin", "data")}
+	cases := map[string]struct {
+		private fakePrivate
+		state   []SkillFileModel
+		plan    []SkillFileModel
+		hashes  map[string]string
+		want    bool
+	}{
+		"as content":        {imported, nil, same, nil, true},
+		"another directory": {imported, nil, []SkillFileModel{content("x/SKILL.md", md), content("x/a/data.bin", "data")}, nil, true},
+		"from source": {imported, nil, []SkillFileModel{source("notes/SKILL.md"), source("notes/a/data.bin")},
+			map[string]string{"notes/SKILL.md": sum(md), "notes/a/data.bin": sum("data")}, true},
+		"a source file differs": {imported, nil, []SkillFileModel{content("notes/SKILL.md", md), source("notes/a/data.bin")},
+			map[string]string{"notes/a/data.bin": sum("other")}, false},
+		"content differs": {imported, nil, []SkillFileModel{content("notes/SKILL.md", md), content("notes/a/data.bin", "Data")}, nil, false},
+		"a file fewer":    {imported, nil, same[:1], nil, false},
+		"a file more":     {imported, nil, append(slices.Clone(same), content("notes/c", "")), nil, false},
+		"a file moved":    {imported, nil, []SkillFileModel{content("notes/SKILL.md", md), content("notes/data.bin", "data")}, nil, false},
+		"no files":        {imported, nil, nil, nil, false},
+		"content not known yet": {imported, nil,
+			[]SkillFileModel{content("notes/SKILL.md", md), {Path: types.StringValue("notes/a/data.bin"), Content: types.StringUnknown()}}, nil, false},
+		"a path not known yet": {imported, nil,
+			[]SkillFileModel{content("notes/SKILL.md", md), {Path: types.StringUnknown(), Content: types.StringValue("data")}}, nil, false},
+		"source hashes not known yet": {imported, nil, []SkillFileModel{content("notes/SKILL.md", md), source("notes/a/data.bin")}, nil, false},
+		"state records files":         {imported, same, same, nil, false},
+		"no hashes from an import":    {fakePrivate{}, nil, same, nil, false},
+	}
+	for name, tc := range cases {
+		if got := versionStands(ctx, tc.private, &SkillModel{Files: tc.state}, &SkillModel{Files: tc.plan}, tc.hashes); got != tc.want {
+			t.Errorf("%s: versionStands = %v, want %v", name, got, tc.want)
+		}
+	}
+}
