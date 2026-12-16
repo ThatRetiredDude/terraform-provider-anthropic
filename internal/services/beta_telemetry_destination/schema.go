@@ -115,7 +115,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				PlanModifiers: []planmodifier.Object{objectplanmodifier.UseStateForUnknown()},
 			},
 			"betas": schema.ListAttribute{
-				Description: "Values to send in the `anthropic-beta` header, in addition to `telemetry-destinations-2026-08-11` (always sent) and the provider's `betas`. Changing only this list updates the resource in place. If the API stops accepting a value, correct the list and run `terraform apply -refresh=false`.",
+				Description: "Values to send in the `anthropic-beta` header, in addition to the provider's `betas`. Changing only this list updates the resource in place. If the API stops accepting a value, correct the list and run `terraform apply -refresh=false`.",
 				Optional:    true,
 				CustomType:  customfield.NewListType[types.String](ctx),
 				ElementType: types.StringType,
@@ -144,23 +144,6 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				Computed:    true,
 				CustomType:  customfield.NewNestedObjectType[BetaTelemetryDestinationDeliveryHealthModel](ctx),
 				Attributes: map[string]schema.Attribute{
-					"last_error": schema.StringAttribute{
-						Description:        "A message that describes the most recent failed delivery to the destination, or `null` if no delivery has failed yet.\n\nExamples are `temporary DNS failure`, `TLS failure`, `timeout`, `connection failure`, `invalid address`, `HTTP error (status 503)`, and `redirect (status 301)`. The message is `invalid address` both for a hostname that doesn't exist and for an address that isn't publicly routable. It never contains the endpoint's response body, a header value, a network address, or TLS details.\n\n`last_error` and `last_error_at` always change together. A later successful delivery doesn't clear them. If `last_success_at` is later than `last_error_at`, a delivery has succeeded since this failure.\n\nSee the [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#delivery-errors) to learn the likely cause of each error.",
-						Computed:           true,
-						DeprecationMessage: "Read `delivery_health.traces.last_error` instead.",
-					},
-					"last_error_at": schema.StringAttribute{
-						Description:        "Time of the failure that `last_error` describes. Changes together with `last_error`. Null until a delivery first fails.",
-						Computed:           true,
-						DeprecationMessage: "Read `delivery_health.traces.last_error_at` instead.",
-						CustomType:         timetypes.RFC3339Type{},
-					},
-					"last_success_at": schema.StringAttribute{
-						Description:        "Time of the most recent successful delivery to the destination, or `null` if no delivery has succeeded yet.",
-						Computed:           true,
-						DeprecationMessage: "Read `delivery_health.traces.last_success_at` instead.",
-						CustomType:         timetypes.RFC3339Type{},
-					},
 					"traces": schema.SingleNestedAttribute{
 						Description: "The most recent results of the deliveries of spans to this destination.",
 						Computed:    true,

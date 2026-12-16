@@ -120,7 +120,12 @@ func disabledValue(reason string) tftypes.Value {
 }
 
 func healthValue(lastSuccessAt string) tftypes.Value {
-	return partial("delivery_health", map[string]tftypes.Value{"last_success_at": stringValue(lastSuccessAt)})
+	tracesT := objectType().AttributeTypes["delivery_health"].(tftypes.Object).AttributeTypes["traces"]
+	return partial("delivery_health", map[string]tftypes.Value{"traces": tftypes.NewValue(tracesT, map[string]tftypes.Value{
+		"last_success_at": stringValue(lastSuccessAt),
+		"last_error":      tftypes.NewValue(tftypes.String, nil),
+		"last_error_at":   tftypes.NewValue(tftypes.String, nil),
+	})})
 }
 
 func unknownOf(name string) tftypes.Value {
@@ -451,7 +456,7 @@ func answer(headerNames, state, lastSuccessAt string) string {
 		"type": "telemetry_destination", "id": "tdst_1", "display_name": "new", "endpoint_url": "` + oldURL + `",
 		"header_names": ` + headerNames + `, "state": ` + state + `, "workspaces": {"type": "all"},
 		"traces": {"enabled": true, "endpoint_url": null, "content_mode": "metadata_only", "max_content_bytes": null},
-		"delivery_health": {"last_success_at": "` + lastSuccessAt + `", "last_error": null, "last_error_at": null},
+		"delivery_health": {"traces": {"last_success_at": "` + lastSuccessAt + `", "last_error": null, "last_error_at": null}},
 		"created_at": "2026-11-01T00:00:00Z", "updated_at": "2026-11-03T00:00:00Z"
 	}`
 }
