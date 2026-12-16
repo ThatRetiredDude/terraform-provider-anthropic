@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.3.0](https://github.com/anthropics/terraform-provider-anthropic/compare/v0.2.0...v0.3.0) (2026-12-16)
+
+### ⚠ BREAKING CHANGES
+
+* **api:** remove deprecated fields from beta telemetry destinations
+
+  The beta telemetry destinations resource no longer sends a beta value by default and has the same fields as the generally available API.
+
+  Read `last_error`, `last_error_at` and `last_success_at` under `delivery_health.traces` instead of directly under `delivery_health`. The API's response to a delete has `telemetry_destination_id` instead of `id`.
+
+### Features
+
+* **api:** add anthropic_telemetry_destination and its data sources
+
+  To switch from `anthropic_beta_telemetry_destination` and keep the destination, change the type in the block and its references, remove `betas`, and add a `moved` block from the old address to the new one, which needs Terraform 1.8 or later. Without that block, Terraform plans to destroy the destination and create another. The beta type stays available.
+
+* **api:** remove deprecated fields from beta telemetry destinations
+
+
+### Bug Fixes
+
+* **provider:** send the provider's betas when signed in with a saved login or workload identity federation
+
+
+### Chores
+
+* bump go sdk to v2.23.0
+* bump go sdk to v2.24.0
+* **docs:** use us-east-1 in the External Storage region examples
+
 ## [0.2.0](https://github.com/anthropics/terraform-provider-anthropic/compare/v0.1.0...v0.2.0) (2026-12-15)
 
 ### ⚠ BREAKING CHANGES
