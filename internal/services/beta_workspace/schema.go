@@ -106,7 +106,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				PlanModifiers: []planmodifier.Object{objectplanmodifier.UseStateForUnknown()},
 			},
 			"inference_data_privacy": schema.SingleNestedAttribute{
-				Description: "Where the Workspace's retained inference data and transcript copies go, and whether Anthropic's human review applies.\n\nTo use this argument, put `efs-2026-10-01` in `betas`. Without it, an apply that sets this argument fails, and Terraform reads no value for it.\n\nAnthropic must have enabled your organization for External Storage before you set a storage member, and for human review control before you set `human_review`. Otherwise the apply fails with a 400 that says the field isn't valid.\n\nAn Admin API key can't set this field, because it doesn't belong to a user or a service account. Use an API key that belongs to one, or an OAuth token.\n\nTo attach External Storage, write `safeguards_storage = { external = { external_storage_id = \"estrg_...\" } }`. `transcripts_storage` takes the same form, and you can set either alone. To detach, set the member to `{ internal = {} }`. With zero data retention, set `safeguards_storage` to `{ none = {} }` instead. An attach or a detach takes effect some time after the apply.\n\nTerraform manages only the members that you set. If you take a member or the whole block out of the configuration, the workspace keeps the values it has, and Terraform plans no change.",
+				Description: "Where the Workspace's retained inference data and transcript copies go, and whether Anthropic's human review applies.\n\nTo use this argument, put `efs-2026-10-01` in `betas`. Without it, an apply that sets this argument fails, and Terraform reads no value for it.\n\nAnthropic must have enabled your organization for External Storage before you set a storage member, and for human review control before you set `human_review`. Otherwise the apply fails with a 400 that says the field isn't valid.\n\nAn Admin API key can't set this field, because it doesn't belong to a user or a service account. Use an API key that belongs to one, or an OAuth token.\n\nTo attach External Storage, write `safeguards_storage = { external = { external_storage_id = \"estrg_...\" } }`. `transcripts_storage` takes the same form, and you can set either alone. To detach, set the member to `{ internal = {} }`. An attach or a detach takes effect some time after the apply.\n\nTerraform manages only the members that you set. If you take a member or the whole block out of the configuration, the workspace keeps the values it has, and Terraform plans no change.",
 				Computed:    true,
 				Optional:    true,
 				CustomType:  customfield.NewNestedObjectType[BetaWorkspaceInferenceDataPrivacyModel](ctx),
@@ -128,7 +128,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						},
 					},
 					"safeguards_storage": schema.SingleNestedAttribute{
-						Description: "Where the data Anthropic's safeguards systems retain for the Workspace goes. `external` sends it, once the attach takes effect, to the External Storage that `external_storage_id` names. `internal` means no External Storage: it goes to Anthropic's storage or, on a cloud provider's platform, to that provider's storage. In an organization with zero data retention, `none` keeps the Workspace on it, a change to `external` turns retention on, and a change to `internal` is made in the Console. If you leave this argument out, a new workspace gets `internal` (`none` with zero data retention) and an existing workspace keeps the value it has.",
+						Description: "Where the data Anthropic's safeguards systems retain for the Workspace goes. `external` sends it, once the attach takes effect, to the External Storage that `external_storage_id` names. `internal` means no External Storage: it goes to Anthropic's storage or, on a cloud provider's platform, to that provider's storage. If you leave this argument out, a new workspace gets `internal` and an existing workspace keeps the value it has.",
 						Computed:    true,
 						Optional:    true,
 						CustomType:  customfield.NewNestedObjectType[BetaWorkspaceInferenceDataPrivacySafeguardsStorageModel](ctx),
@@ -136,7 +136,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 							"internal": schema.SingleNestedAttribute{
 								Optional: true,
 								Validators: []validator.Object{
-									objectvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("external"), path.MatchRelative().AtParent().AtName("none")),
+									objectvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("external")),
 								},
 								Attributes: map[string]schema.Attribute{},
 							},
@@ -151,10 +151,6 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 										Optional:    true,
 									},
 								},
-							},
-							"none": schema.SingleNestedAttribute{
-								Optional:   true,
-								Attributes: map[string]schema.Attribute{},
 							},
 						},
 					},
@@ -167,7 +163,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 							"internal": schema.SingleNestedAttribute{
 								Optional: true,
 								Validators: []validator.Object{
-									objectvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("external"), path.MatchRelative().AtParent().AtName("none")),
+									objectvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("external")),
 								},
 								Attributes: map[string]schema.Attribute{},
 							},
@@ -182,10 +178,6 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 										Optional:    true,
 									},
 								},
-							},
-							"none": schema.SingleNestedAttribute{
-								Optional:   true,
-								Attributes: map[string]schema.Attribute{},
 							},
 						},
 					},

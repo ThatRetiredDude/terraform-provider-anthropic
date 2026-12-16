@@ -132,14 +132,14 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 						},
 					},
 					"safeguards_storage": schema.SingleNestedAttribute{
-						Description: "Where the data Anthropic's safeguards systems retain for the Workspace goes. `external` sends it to the External Storage that `external_storage_id` names. `internal` means no External Storage: it goes to Anthropic's storage or, on a cloud provider's platform, to that provider's storage. `none` means that the organization's zero data retention applies. A recent change may not have taken effect yet.",
+						Description: "Where the data Anthropic's safeguards systems retain for the Workspace goes. `external` sends it to the External Storage that `external_storage_id` names. `internal` means no External Storage: it goes to Anthropic's storage or, on a cloud provider's platform, to that provider's storage. A recent change may not have taken effect yet.",
 						Computed:    true,
 						CustomType:  customfield.NewNestedObjectType[BetaWorkspaceInferenceDataPrivacySafeguardsStorageDataSourceModel](ctx),
 						Attributes: map[string]schema.Attribute{
 							"internal": schema.SingleNestedAttribute{
 								Computed: true,
 								Validators: []validator.Object{
-									objectvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("external"), path.MatchRelative().AtParent().AtName("none")),
+									objectvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("external")),
 								},
 								CustomType: customfield.NewNestedObjectType[BetaWorkspaceInferenceDataPrivacySafeguardsStorageDataSourceModelInternal](ctx),
 								Attributes: map[string]schema.Attribute{},
@@ -157,11 +157,6 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 									},
 								},
 							},
-							"none": schema.SingleNestedAttribute{
-								Computed:   true,
-								CustomType: customfield.NewNestedObjectType[BetaWorkspaceInferenceDataPrivacySafeguardsStorageDataSourceModelNone](ctx),
-								Attributes: map[string]schema.Attribute{},
-							},
 						},
 					},
 					"transcripts_storage": schema.SingleNestedAttribute{
@@ -172,7 +167,7 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 							"internal": schema.SingleNestedAttribute{
 								Computed: true,
 								Validators: []validator.Object{
-									objectvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("external"), path.MatchRelative().AtParent().AtName("none")),
+									objectvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("external")),
 								},
 								CustomType: customfield.NewNestedObjectType[BetaWorkspaceInferenceDataPrivacyTranscriptsStorageDataSourceModelInternal](ctx),
 								Attributes: map[string]schema.Attribute{},
@@ -189,11 +184,6 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 										Computed:    true,
 									},
 								},
-							},
-							"none": schema.SingleNestedAttribute{
-								Computed:   true,
-								CustomType: customfield.NewNestedObjectType[BetaWorkspaceInferenceDataPrivacyTranscriptsStorageDataSourceModelNone](ctx),
-								Attributes: map[string]schema.Attribute{},
 							},
 						},
 					},

@@ -365,7 +365,6 @@ func TestTheFirstApplyAfterAnImportSendsOnlyThePrivacyThatDiffers(t *testing.T) 
 					"transcripts_storage": tftypes.NewValue(privacy.AttributeTypes["transcripts_storage"], nil),
 					"safeguards_storage": tftypes.NewValue(safeguards, map[string]tftypes.Value{
 						"internal": tftypes.NewValue(safeguards.AttributeTypes["internal"], nil),
-						"none":     tftypes.NewValue(safeguards.AttributeTypes["none"], nil),
 						"external": tftypes.NewValue(safeguards.AttributeTypes["external"], map[string]tftypes.Value{"external_storage_id": tftypes.NewValue(tftypes.String, storage)}),
 					}),
 				}),

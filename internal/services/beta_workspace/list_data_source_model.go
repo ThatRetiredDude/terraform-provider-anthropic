@@ -92,7 +92,6 @@ type BetaWorkspacesInferenceDataPrivacyHumanReviewDataSourceModel struct {
 type BetaWorkspacesInferenceDataPrivacySafeguardsStorageDataSourceModel struct {
 	Internal *BetaWorkspacesInferenceDataPrivacySafeguardsStorageDataSourceModelInternal `tfsdk:"internal" json:"internal,computed"`
 	External *BetaWorkspacesInferenceDataPrivacySafeguardsStorageDataSourceModelExternal `tfsdk:"external" json:"external,computed"`
-	None     *BetaWorkspacesInferenceDataPrivacySafeguardsStorageDataSourceModelNone     `tfsdk:"none" json:"none,computed"`
 }
 
 type BetaWorkspacesInferenceDataPrivacySafeguardsStorageDataSourceModelInternal struct {
@@ -102,13 +101,9 @@ type BetaWorkspacesInferenceDataPrivacySafeguardsStorageDataSourceModelExternal 
 	ExternalStorageID types.String `tfsdk:"external_storage_id" json:"external_storage_id,computed"`
 }
 
-type BetaWorkspacesInferenceDataPrivacySafeguardsStorageDataSourceModelNone struct {
-}
-
 type BetaWorkspacesInferenceDataPrivacyTranscriptsStorageDataSourceModel struct {
 	Internal *BetaWorkspacesInferenceDataPrivacyTranscriptsStorageDataSourceModelInternal `tfsdk:"internal" json:"internal,computed"`
 	External *BetaWorkspacesInferenceDataPrivacyTranscriptsStorageDataSourceModelExternal `tfsdk:"external" json:"external,computed"`
-	None     *BetaWorkspacesInferenceDataPrivacyTranscriptsStorageDataSourceModelNone     `tfsdk:"none" json:"none,computed"`
 }
 
 type BetaWorkspacesInferenceDataPrivacyTranscriptsStorageDataSourceModelInternal struct {
@@ -116,9 +111,6 @@ type BetaWorkspacesInferenceDataPrivacyTranscriptsStorageDataSourceModelInternal
 
 type BetaWorkspacesInferenceDataPrivacyTranscriptsStorageDataSourceModelExternal struct {
 	ExternalStorageID types.String `tfsdk:"external_storage_id" json:"external_storage_id,computed"`
-}
-
-type BetaWorkspacesInferenceDataPrivacyTranscriptsStorageDataSourceModelNone struct {
 }
 
 func (u *BetaWorkspacesInferenceDataPrivacySafeguardsStorageDataSourceModel) UnmarshalJSON(raw []byte) error {
@@ -132,29 +124,19 @@ func (u *BetaWorkspacesInferenceDataPrivacySafeguardsStorageDataSourceModel) Unm
 	switch gjson.GetBytes(raw, "type").String() {
 	case "internal":
 		u.External = nil
-		u.None = nil
 		if u.Internal == nil {
 			u.Internal = new(BetaWorkspacesInferenceDataPrivacySafeguardsStorageDataSourceModelInternal)
 		}
 		return apijson.Unmarshal(raw, u.Internal)
 	case "external":
 		u.Internal = nil
-		u.None = nil
 		if u.External == nil {
 			u.External = new(BetaWorkspacesInferenceDataPrivacySafeguardsStorageDataSourceModelExternal)
 		}
 		return apijson.Unmarshal(raw, u.External)
-	case "none":
-		u.Internal = nil
-		u.External = nil
-		if u.None == nil {
-			u.None = new(BetaWorkspacesInferenceDataPrivacySafeguardsStorageDataSourceModelNone)
-		}
-		return apijson.Unmarshal(raw, u.None)
 	default:
 		u.Internal = nil
 		u.External = nil
-		u.None = nil
 	}
 	return nil
 }
@@ -168,8 +150,6 @@ func (u *BetaWorkspacesInferenceDataPrivacySafeguardsStorageDataSourceModel) Unm
 		return apijson.UnmarshalComputed(raw, u.Internal)
 	case u.External != nil:
 		return apijson.UnmarshalComputed(raw, u.External)
-	case u.None != nil:
-		return apijson.UnmarshalComputed(raw, u.None)
 	}
 	return u.UnmarshalJSON(raw)
 }
@@ -181,8 +161,6 @@ func (u BetaWorkspacesInferenceDataPrivacySafeguardsStorageDataSourceModel) Mars
 		return apijson.MarshalVariant(u.Internal, prior, "Internal", update, "type", "internal")
 	case u.External != nil:
 		return apijson.MarshalVariant(u.External, prior, "External", update, "type", "external")
-	case u.None != nil:
-		return apijson.MarshalVariant(u.None, prior, "None", update, "type", "none")
 	}
 	// No arm set: emit nothing so the parent omits the field rather
 	// than sending an explicit null.
@@ -200,29 +178,19 @@ func (u *BetaWorkspacesInferenceDataPrivacyTranscriptsStorageDataSourceModel) Un
 	switch gjson.GetBytes(raw, "type").String() {
 	case "internal":
 		u.External = nil
-		u.None = nil
 		if u.Internal == nil {
 			u.Internal = new(BetaWorkspacesInferenceDataPrivacyTranscriptsStorageDataSourceModelInternal)
 		}
 		return apijson.Unmarshal(raw, u.Internal)
 	case "external":
 		u.Internal = nil
-		u.None = nil
 		if u.External == nil {
 			u.External = new(BetaWorkspacesInferenceDataPrivacyTranscriptsStorageDataSourceModelExternal)
 		}
 		return apijson.Unmarshal(raw, u.External)
-	case "none":
-		u.Internal = nil
-		u.External = nil
-		if u.None == nil {
-			u.None = new(BetaWorkspacesInferenceDataPrivacyTranscriptsStorageDataSourceModelNone)
-		}
-		return apijson.Unmarshal(raw, u.None)
 	default:
 		u.Internal = nil
 		u.External = nil
-		u.None = nil
 	}
 	return nil
 }
@@ -236,8 +204,6 @@ func (u *BetaWorkspacesInferenceDataPrivacyTranscriptsStorageDataSourceModel) Un
 		return apijson.UnmarshalComputed(raw, u.Internal)
 	case u.External != nil:
 		return apijson.UnmarshalComputed(raw, u.External)
-	case u.None != nil:
-		return apijson.UnmarshalComputed(raw, u.None)
 	}
 	return u.UnmarshalJSON(raw)
 }
@@ -249,8 +215,6 @@ func (u BetaWorkspacesInferenceDataPrivacyTranscriptsStorageDataSourceModel) Mar
 		return apijson.MarshalVariant(u.Internal, prior, "Internal", update, "type", "internal")
 	case u.External != nil:
 		return apijson.MarshalVariant(u.External, prior, "External", update, "type", "external")
-	case u.None != nil:
-		return apijson.MarshalVariant(u.None, prior, "None", update, "type", "none")
 	}
 	// No arm set: emit nothing so the parent omits the field rather
 	// than sending an explicit null.
