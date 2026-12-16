@@ -72,7 +72,7 @@ Anthropic must have enabled your organization for External Storage before you se
 
 An Admin API key can't set this field, because it doesn't belong to a user or a service account. Use an API key that belongs to one, or an OAuth token.
 
-To attach External Storage, write `safeguards_storage = { external = { external_storage_id = "estrg_..." } }`. `transcripts_storage` takes the same form, and you can set either alone. To detach, set the member to `{ internal = {} }`. An attach or a detach takes effect some time after the apply.
+To attach External Storage, write `safeguards_storage = { external = { external_storage_id = "estrg_..." } }`. `transcripts_storage` takes the same form, and you can set either alone. To detach, set the member to `{ internal = {} }`. With zero data retention, set `safeguards_storage` to `{ none = {} }` instead. An attach or a detach takes effect some time after the apply.
 
 Terraform manages only the members that you set. If you take a member or the whole block out of the configuration, the workspace keeps the values it has, and Terraform plans no change. (see [below for nested schema](#nestedatt--inference_data_privacy))
 - `tags` (Map of String) User-defined tags as string key-value pairs. Keys may not begin with `anthropic`.
@@ -120,7 +120,7 @@ This value can only be set when the resource is created: a plan that changes it 
 Optional:
 
 - `human_review` (Attributes) Whether Anthropic's human review applies to the Workspace. `disabled` needs Anthropic's approval. If you leave this argument out, a new workspace gets `enabled` and an existing workspace keeps the value it has. (see [below for nested schema](#nestedatt--inference_data_privacy--human_review))
-- `safeguards_storage` (Attributes) Where the data Anthropic's safeguards systems retain for the Workspace goes. `external` sends it, once the attach takes effect, to the External Storage that `external_storage_id` names. `internal` means no External Storage: it goes to Anthropic's storage or, on a cloud provider's platform, to that provider's storage. If you leave this argument out, a new workspace gets `internal` and an existing workspace keeps the value it has. (see [below for nested schema](#nestedatt--inference_data_privacy--safeguards_storage))
+- `safeguards_storage` (Attributes) Where the data Anthropic's safeguards systems retain for the Workspace goes. `external` sends it, once the attach takes effect, to the External Storage that `external_storage_id` names. `internal` means no External Storage: it goes to Anthropic's storage or, on a cloud provider's platform, to that provider's storage. In an organization with zero data retention, `none` applies it to the Workspace: changing to `none` turns retention off and detaches this field's External Storage. Such an organization must use the Console to turn retention on with `external` or to change to `internal`. If you leave this argument out, a new workspace gets `internal` (`none` with zero data retention) and an existing workspace keeps the value it has. (see [below for nested schema](#nestedatt--inference_data_privacy--safeguards_storage))
 - `transcripts_storage` (Attributes) Where copies of the Workspace's transcripts and its cases (Anthropic's safety findings about those transcripts) go. `external` sends them, once the attach takes effect, to the External Storage that `external_storage_id` names. `internal` means no External Storage, so no copies are made. If you leave this argument out, a new workspace gets `internal` and an existing workspace keeps the value it has. (see [below for nested schema](#nestedatt--inference_data_privacy--transcripts_storage))
 
 <a id="nestedatt--inference_data_privacy--human_review"></a>
@@ -138,6 +138,7 @@ Optional:
 
 - `external` (Attributes) (see [below for nested schema](#nestedatt--inference_data_privacy--safeguards_storage--external))
 - `internal` (Attributes) (see [below for nested schema](#nestedatt--inference_data_privacy--safeguards_storage--internal))
+- `none` (Attributes) (see [below for nested schema](#nestedatt--inference_data_privacy--safeguards_storage--none))
 
 <a id="nestedatt--inference_data_privacy--safeguards_storage--external"></a>
 ### Nested Schema for `inference_data_privacy.safeguards_storage.external`
@@ -151,6 +152,10 @@ Optional:
 ### Nested Schema for `inference_data_privacy.safeguards_storage.internal`
 
 
+<a id="nestedatt--inference_data_privacy--safeguards_storage--none"></a>
+### Nested Schema for `inference_data_privacy.safeguards_storage.none`
+
+
 
 <a id="nestedatt--inference_data_privacy--transcripts_storage"></a>
 ### Nested Schema for `inference_data_privacy.transcripts_storage`
@@ -159,6 +164,7 @@ Optional:
 
 - `external` (Attributes) (see [below for nested schema](#nestedatt--inference_data_privacy--transcripts_storage--external))
 - `internal` (Attributes) (see [below for nested schema](#nestedatt--inference_data_privacy--transcripts_storage--internal))
+- `none` (Attributes) (see [below for nested schema](#nestedatt--inference_data_privacy--transcripts_storage--none))
 
 <a id="nestedatt--inference_data_privacy--transcripts_storage--external"></a>
 ### Nested Schema for `inference_data_privacy.transcripts_storage.external`
@@ -170,6 +176,10 @@ Optional:
 
 <a id="nestedatt--inference_data_privacy--transcripts_storage--internal"></a>
 ### Nested Schema for `inference_data_privacy.transcripts_storage.internal`
+
+
+<a id="nestedatt--inference_data_privacy--transcripts_storage--none"></a>
+### Nested Schema for `inference_data_privacy.transcripts_storage.none`
 
 ## Import
 
