@@ -1,0 +1,205 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+package telemetry_destination
+
+import (
+	"context"
+
+	"github.com/anthropics/terraform-provider-anthropic/internal/customfield"
+	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
+	"github.com/hashicorp/terraform-plugin-framework-validators/objectvalidator"
+	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
+	"github.com/hashicorp/terraform-plugin-framework/datasource"
+	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/path"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
+	"github.com/hashicorp/terraform-plugin-framework/types"
+)
+
+var _ datasource.DataSourceWithConfigValidators = (*TelemetryDestinationDataSource)(nil)
+
+func DataSourceSchema(ctx context.Context) schema.Schema {
+	return schema.Schema{
+		MarkdownDescription: "An OpenTelemetry destination: an OTLP/HTTP endpoint, the request headers sent with every delivery to it, what the exported spans contain, and which workspaces it covers. A destination belongs to an organization. A workspace's spans go to every enabled destination that covers it.",
+		Attributes: map[string]schema.Attribute{
+			"id": schema.StringAttribute{
+				Description: "ID of the destination (`tdst_...`).",
+				Computed:    true,
+			},
+			"destination_id": schema.StringAttribute{
+				Description: "ID of the destination (`tdst_...`).",
+				Required:    true,
+			},
+			"created_at": schema.StringAttribute{
+				Description: "Time the destination was created.",
+				Computed:    true,
+				CustomType:  timetypes.RFC3339Type{},
+			},
+			"display_name": schema.StringAttribute{
+				Description: "Human-readable name for the destination. Null when none was set.",
+				Computed:    true,
+			},
+			"endpoint_url": schema.StringAttribute{
+				Description: "The base URL of the destination's OTLP/HTTP endpoint, exactly as registered.\n\nThe API appends the per-signal path, such as `/v1/traces`, on delivery, unless `traces.endpoint_url` is set.",
+				Computed:    true,
+			},
+			"updated_at": schema.StringAttribute{
+				Description: "Time of the last change to the destination's configuration or state. Changes to `delivery_health` don't change it.\n\nAn update that sets a header value always changes it, even when the value is the same as before. Adding or removing a single workspace on the destination's list doesn't change it. An update that changes the list does.",
+				Computed:    true,
+				CustomType:  timetypes.RFC3339Type{},
+			},
+			"header_names": schema.ListAttribute{
+				Description: "Names of the registered request headers. Header values are write-only and are never returned.",
+				Computed:    true,
+				CustomType:  customfield.NewListType[types.String](ctx),
+				ElementType: types.StringType,
+			},
+			"delivery_health": schema.SingleNestedAttribute{
+				Description: "The most recent delivery results for this destination.",
+				Computed:    true,
+				CustomType:  customfield.NewNestedObjectType[TelemetryDestinationDeliveryHealthDataSourceModel](ctx),
+				Attributes: map[string]schema.Attribute{
+					"traces": schema.SingleNestedAttribute{
+						Description: "The most recent results of the deliveries of spans to this destination.",
+						Computed:    true,
+						CustomType:  customfield.NewNestedObjectType[TelemetryDestinationDeliveryHealthTracesDataSourceModel](ctx),
+						Attributes: map[string]schema.Attribute{
+							"last_error": schema.StringAttribute{
+								Description: "A message that describes the most recent failed delivery to the destination, or `null` if no delivery has failed yet.\n\nExamples are `temporary DNS failure`, `TLS failure`, `timeout`, `connection failure`, `invalid address`, `HTTP error (status 503)`, and `redirect (status 301)`. The message is `invalid address` both for a hostname that doesn't exist and for an address that isn't publicly routable. It never contains the endpoint's response body, a header value, a network address, or TLS details.\n\n`last_error` and `last_error_at` always change together. A later successful delivery doesn't clear them. If `last_success_at` is later than `last_error_at`, a delivery has succeeded since this failure.\n\nSee the [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#delivery-errors) to learn the likely cause of each error.",
+								Computed:    true,
+							},
+							"last_error_at": schema.StringAttribute{
+								Description: "Time of the failure that `last_error` describes. Changes together with `last_error`. Null until a delivery first fails.",
+								Computed:    true,
+								CustomType:  timetypes.RFC3339Type{},
+							},
+							"last_success_at": schema.StringAttribute{
+								Description: "Time of the most recent successful delivery to the destination, or `null` if no delivery has succeeded yet.",
+								Computed:    true,
+								CustomType:  timetypes.RFC3339Type{},
+							},
+						},
+					},
+				},
+			},
+			"state": schema.SingleNestedAttribute{
+				Description: "Whether the destination receives deliveries.\n\nTerraform does not change `state`. To enable a destination again after the API disables it, use the Console or the API. `terraform apply -replace` also gives an enabled destination, but it deletes the old one first, so export stops if the API refuses the new one.",
+				Computed:    true,
+				CustomType:  customfield.NewNestedObjectType[TelemetryDestinationStateDataSourceModel](ctx),
+				Attributes: map[string]schema.Attribute{
+					"enabled": schema.SingleNestedAttribute{
+						Computed: true,
+						Validators: []validator.Object{
+							objectvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("disabled")),
+						},
+						CustomType: customfield.NewNestedObjectType[TelemetryDestinationStateDataSourceModelEnabled](ctx),
+						Attributes: map[string]schema.Attribute{},
+					},
+					"disabled": schema.SingleNestedAttribute{
+						Computed: true,
+						Validators: []validator.Object{
+							objectvalidator.AlsoRequires(path.MatchRelative().AtName("reason")),
+						},
+						CustomType: customfield.NewNestedObjectType[TelemetryDestinationStateDataSourceModelDisabled](ctx),
+						Attributes: map[string]schema.Attribute{
+							"reason": schema.SingleNestedAttribute{
+								Description: "Whether a caller or the API disabled the destination and, when the API did, why. Read-only.",
+								Computed:    true,
+								CustomType:  customfield.NewNestedObjectType[TelemetryDestinationStateDisabledReasonDataSourceModel](ctx),
+								Attributes: map[string]schema.Attribute{
+									"caller": schema.SingleNestedAttribute{
+										Computed: true,
+										Validators: []validator.Object{
+											objectvalidator.ExactlyOneOf(
+												path.MatchRelative().AtParent().AtName("sustained_failure"),
+												path.MatchRelative().AtParent().AtName("invalid_address"),
+												path.MatchRelative().AtParent().AtName("redirect"),
+											),
+										},
+										CustomType: customfield.NewNestedObjectType[TelemetryDestinationStateDisabledReasonDataSourceModelCaller](ctx),
+										Attributes: map[string]schema.Attribute{},
+									},
+									"sustained_failure": schema.SingleNestedAttribute{
+										Computed:   true,
+										CustomType: customfield.NewNestedObjectType[TelemetryDestinationStateDisabledReasonDataSourceModelSustainedFailure](ctx),
+										Attributes: map[string]schema.Attribute{},
+									},
+									"invalid_address": schema.SingleNestedAttribute{
+										Computed:   true,
+										CustomType: customfield.NewNestedObjectType[TelemetryDestinationStateDisabledReasonDataSourceModelInvalidAddress](ctx),
+										Attributes: map[string]schema.Attribute{},
+									},
+									"redirect": schema.SingleNestedAttribute{
+										Computed:   true,
+										CustomType: customfield.NewNestedObjectType[TelemetryDestinationStateDisabledReasonDataSourceModelRedirect](ctx),
+										Attributes: map[string]schema.Attribute{},
+									},
+								},
+							},
+						},
+					},
+				},
+			},
+			"traces": schema.SingleNestedAttribute{
+				Description: "The destination's settings for the traces it receives.",
+				Computed:    true,
+				CustomType:  customfield.NewNestedObjectType[TelemetryDestinationTracesDataSourceModel](ctx),
+				Attributes: map[string]schema.Attribute{
+					"content_mode": schema.StringAttribute{
+						Description: "What the exported spans contain.\nAvailable values: \"metadata_only\", \"content\".",
+						Computed:    true,
+						Validators: []validator.String{
+							stringvalidator.OneOfCaseInsensitive("metadata_only", "content"),
+						},
+					},
+					"enabled": schema.BoolAttribute{
+						Description: "Whether the destination receives traces. A destination whose `enabled` is false keeps its other settings.",
+						Computed:    true,
+					},
+					"endpoint_url": schema.StringAttribute{
+						Description: "The full URL that the API posts traces to, exactly as registered, or `null` if the destination doesn't have one.\n\nWhen it is `null`, the API posts traces to the destination's `endpoint_url` with `/v1/traces` appended.",
+						Computed:    true,
+					},
+					"max_content_bytes": schema.Int64Attribute{
+						Description: "The most bytes of content that one exported span can contain, or `null` if only the API's maximum applies.\n\nContent means model prompts and responses, and tool inputs and outputs. The API shortens longer content to this size before it delivers the span. A destination whose `content_mode` is `metadata_only` keeps this value. It applies once `content_mode` is `content`.",
+						Computed:    true,
+					},
+				},
+			},
+			"workspaces": schema.SingleNestedAttribute{
+				Description: "Which of the organization's workspaces the destination covers.",
+				Computed:    true,
+				CustomType:  customfield.NewNestedObjectType[TelemetryDestinationWorkspacesDataSourceModel](ctx),
+				Attributes: map[string]schema.Attribute{
+					"all": schema.SingleNestedAttribute{
+						Computed: true,
+						Validators: []validator.Object{
+							objectvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("include"), path.MatchRelative().AtParent().AtName("exclude")),
+						},
+						CustomType: customfield.NewNestedObjectType[TelemetryDestinationWorkspacesDataSourceModelAll](ctx),
+						Attributes: map[string]schema.Attribute{},
+					},
+					"include": schema.SingleNestedAttribute{
+						Computed:   true,
+						CustomType: customfield.NewNestedObjectType[TelemetryDestinationWorkspacesDataSourceModelInclude](ctx),
+						Attributes: map[string]schema.Attribute{},
+					},
+					"exclude": schema.SingleNestedAttribute{
+						Computed:   true,
+						CustomType: customfield.NewNestedObjectType[TelemetryDestinationWorkspacesDataSourceModelExclude](ctx),
+						Attributes: map[string]schema.Attribute{},
+					},
+				},
+			},
+		},
+	}
+}
+
+func (d *TelemetryDestinationDataSource) Schema(ctx context.Context, req datasource.SchemaRequest, resp *datasource.SchemaResponse) {
+	resp.Schema = DataSourceSchema(ctx)
+}
+
+func (d *TelemetryDestinationDataSource) ConfigValidators(_ context.Context) []datasource.ConfigValidator {
+	return []datasource.ConfigValidator{}
+}

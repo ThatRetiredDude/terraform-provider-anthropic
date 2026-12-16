@@ -42,7 +42,7 @@ On Claude Platform on AWS, Terraform needs the `ListAccountTelemetryDestinationW
 
 > **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
 
-- `betas` (List of String) Values to send in the `anthropic-beta` header, in addition to `telemetry-destinations-2026-08-11` (always sent) and the provider's `betas`. Changing only this list updates the resource in place. If the API stops accepting a value, correct the list and run `terraform apply -refresh=false`.
+- `betas` (List of String) Values to send in the `anthropic-beta` header, in addition to the provider's `betas`. Changing only this list updates the resource in place. If the API stops accepting a value, correct the list and run `terraform apply -refresh=false`.
 - `display_name` (String) Human-readable name for the destination. Optional. 1 to 255 characters.
 - `headers_wo` (Map of String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Request headers that the API sends with every delivery, typically your collector's authentication header (for example `authorization`).
 
@@ -130,15 +130,6 @@ On create, leaving it out is the same as `null`. The error for a value above the
 
 Read-Only:
 
-- `last_error` (String, Deprecated) A message that describes the most recent failed delivery to the destination, or `null` if no delivery has failed yet.
-
-Examples are `temporary DNS failure`, `TLS failure`, `timeout`, `connection failure`, `invalid address`, `HTTP error (status 503)`, and `redirect (status 301)`. The message is `invalid address` both for a hostname that doesn't exist and for an address that isn't publicly routable. It never contains the endpoint's response body, a header value, a network address, or TLS details.
-
-`last_error` and `last_error_at` always change together. A later successful delivery doesn't clear them. If `last_success_at` is later than `last_error_at`, a delivery has succeeded since this failure.
-
-See the [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#delivery-errors) to learn the likely cause of each error.
-- `last_error_at` (String, Deprecated) Time of the failure that `last_error` describes. Changes together with `last_error`. Null until a delivery first fails.
-- `last_success_at` (String, Deprecated) Time of the most recent successful delivery to the destination, or `null` if no delivery has succeeded yet.
 - `traces` (Attributes) The most recent results of the deliveries of spans to this destination. (see [below for nested schema](#nestedatt--delivery_health--traces))
 
 <a id="nestedatt--delivery_health--traces"></a>

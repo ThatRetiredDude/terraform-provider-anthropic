@@ -80,6 +80,7 @@ import (
 	"github.com/anthropics/terraform-provider-anthropic/internal/services/rbac_role_permission"
 	"github.com/anthropics/terraform-provider-anthropic/internal/services/service_account"
 	"github.com/anthropics/terraform-provider-anthropic/internal/services/skill"
+	"github.com/anthropics/terraform-provider-anthropic/internal/services/telemetry_destination"
 	"github.com/anthropics/terraform-provider-anthropic/internal/services/workspace"
 	"github.com/anthropics/terraform-provider-anthropic/internal/services/workspace_member"
 	"github.com/anthropics/terraform-provider-anthropic/internal/services/workspace_rate_limit"
@@ -524,6 +525,7 @@ func (p *AnthropicProvider) Resources(ctx context.Context) []func() resource.Res
 		compliance_settings.NewResource,
 		rbac_group.NewResource,
 		rbac_group_member.NewResource,
+		telemetry_destination.NewResource,
 		beta_agent.NewResource,
 		beta_environment.NewResource,
 		beta_deployment.NewResource,
@@ -579,6 +581,8 @@ func (p *AnthropicProvider) DataSources(ctx context.Context) []func() datasource
 		rbac_role.NewRBACRoleDataSource,
 		rbac_role.NewRBACRolesDataSource,
 		rbac_role_permission.NewRBACRolePermissionsDataSource,
+		telemetry_destination.NewTelemetryDestinationDataSource,
+		telemetry_destination.NewTelemetryDestinationsDataSource,
 		beta_agent.NewBetaAgentDataSource,
 		beta_agent.NewBetaAgentsDataSource,
 		beta_environment.NewBetaEnvironmentDataSource,

@@ -21,7 +21,7 @@ An OpenTelemetry destination: an OTLP/HTTP endpoint, the request headers sent wi
 
 ### Optional
 
-- `betas` (List of String) Values to send in the `anthropic-beta` header, in addition to `telemetry-destinations-2026-08-11` (always sent) and the provider's `betas`.
+- `betas` (List of String) Values to send in the `anthropic-beta` header, in addition to the provider's `betas`.
 
 ### Read-Only
 
@@ -47,15 +47,6 @@ An update that sets a header value always changes it, even when the value is the
 
 Read-Only:
 
-- `last_error` (String, Deprecated) A message that describes the most recent failed delivery to the destination, or `null` if no delivery has failed yet.
-
-Examples are `temporary DNS failure`, `TLS failure`, `timeout`, `connection failure`, `invalid address`, `HTTP error (status 503)`, and `redirect (status 301)`. The message is `invalid address` both for a hostname that doesn't exist and for an address that isn't publicly routable. It never contains the endpoint's response body, a header value, a network address, or TLS details.
-
-`last_error` and `last_error_at` always change together. A later successful delivery doesn't clear them. If `last_success_at` is later than `last_error_at`, a delivery has succeeded since this failure.
-
-See the [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#delivery-errors) to learn the likely cause of each error.
-- `last_error_at` (String, Deprecated) Time of the failure that `last_error` describes. Changes together with `last_error`. Null until a delivery first fails.
-- `last_success_at` (String, Deprecated) Time of the most recent successful delivery to the destination, or `null` if no delivery has succeeded yet.
 - `traces` (Attributes) The most recent results of the deliveries of spans to this destination. (see [below for nested schema](#nestedatt--delivery_health--traces))
 
 <a id="nestedatt--delivery_health--traces"></a>

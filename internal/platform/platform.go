@@ -128,6 +128,7 @@ var served = map[Platform]map[string]bool{
 		"anthropic_beta_external_storage", "anthropic_beta_external_storages",
 		"anthropic_beta_telemetry_destination", "anthropic_beta_telemetry_destinations",
 		"anthropic_beta_workspace", "anthropic_beta_workspaces",
+		"anthropic_telemetry_destination", "anthropic_telemetry_destinations",
 		"anthropic_workspace", "anthropic_workspaces",
 	),
 	GoogleCloud: typeSet(shared,

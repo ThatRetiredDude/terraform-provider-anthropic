@@ -3,7 +3,7 @@ module github.com/anthropics/terraform-provider-anthropic
 go 1.26.12
 
 require (
-	github.com/anthropics/anthropic-sdk-go/v2 v2.22.0
+	github.com/anthropics/anthropic-sdk-go/v2 v2.24.0
 	github.com/aws/aws-sdk-go-v2 v1.38.0
 	github.com/aws/aws-sdk-go-v2/config v1.27.27
 	github.com/aws/aws-sdk-go-v2/credentials v1.17.27

@@ -55,10 +55,7 @@ type BetaTelemetryDestinationsItemsDataSourceModel struct {
 }
 
 type BetaTelemetryDestinationsDeliveryHealthDataSourceModel struct {
-	LastError     types.String                                                                           `tfsdk:"last_error" json:"last_error,computed"`
-	LastErrorAt   timetypes.RFC3339                                                                      `tfsdk:"last_error_at" json:"last_error_at,computed" format:"date-time"`
-	LastSuccessAt timetypes.RFC3339                                                                      `tfsdk:"last_success_at" json:"last_success_at,computed" format:"date-time"`
-	Traces        customfield.NestedObject[BetaTelemetryDestinationsDeliveryHealthTracesDataSourceModel] `tfsdk:"traces" json:"traces,computed"`
+	Traces customfield.NestedObject[BetaTelemetryDestinationsDeliveryHealthTracesDataSourceModel] `tfsdk:"traces" json:"traces,computed"`
 }
 
 type BetaTelemetryDestinationsDeliveryHealthTracesDataSourceModel struct {
