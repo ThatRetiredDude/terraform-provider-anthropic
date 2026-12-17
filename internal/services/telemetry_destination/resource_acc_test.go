@@ -6,10 +6,9 @@
 //
 //	TF_ACC=1 TF_ACC_ADMIN=1 TF_ACC_ORGANIZATION_ID=<scratch-org-uuid> ANTHROPIC_PROFILE=<org-admin-profile> go test ./internal/services/telemetry_destination/ -run TestAccTelemetryDestination -v
 //
-// On platform = "aws", AWS credentials and TF_ACC_PROVIDER_SETTINGS=<the body of
-// a provider block on aws> replace the last two. The block has to pin
-// aws_account_id, which rules out an API key. On platform = "google_cloud" the
-// provider refuses these types, so the first plan fails.
+// On a gateway, its cloud credentials and TF_ACC_PROVIDER_SETTINGS=<the body of
+// a provider block for it> replace the last two. On platform = "aws" the block
+// has to pin aws_account_id, which rules out an API key.
 //
 // The organization must have telemetry destinations enabled for that kind of
 // credential, or the create fails with a 404 or a 401. It can hold 10
