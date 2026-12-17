@@ -23,6 +23,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
+	"github.com/hashicorp/terraform-plugin-testing/tfversion"
 
 	tacc "github.com/anthropics/terraform-provider-anthropic/internal/acctest"
 )
@@ -72,6 +73,32 @@ func TestAccSkill_versionOnEdit(t *testing.T) {
 				// `deletion_protection` is the provider's own setting, which an
 				// import starts at its default whatever the configuration says.
 				ImportStateVerifyIgnore: []string{"file", "latest_version_id", "updated_at", "deletion_protection"},
+			},
+		},
+	})
+}
+
+// A `moved` block changes the type and leaves everything else alone.
+func TestAccSkill_moveFromBeta(t *testing.T) {
+	dir := "acc-skill-" + acctest.RandString(6)
+	config := tacc.ProviderConfig(t) + skillConfig(dir, "Notes.")
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { tacc.PreCheck(t) },
+		ProtoV6ProviderFactories: tacc.ProtoV6ProviderFactories,
+		TerraformVersionChecks:   []tfversion.TerraformVersionCheck{tfversion.SkipBelow(tfversion.Version1_8_0)},
+		Steps: []resource.TestStep{
+			{Config: strings.ReplaceAll(config, "anthropic_skill", "anthropic_beta_skill")},
+			{
+				Config: config + `
+moved {
+  from = anthropic_beta_skill.test
+  to   = anthropic_skill.test
+}
+`,
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
 			},
 		},
 	})
