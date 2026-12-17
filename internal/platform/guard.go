@@ -334,7 +334,13 @@ func (g *guardedResource) ModifyPlan(ctx context.Context, req resource.ModifyPla
 	if inner, ok := g.Resource.(resource.ResourceWithModifyPlan); ok {
 		inner.ModifyPlan(ctx, req, resp)
 	}
+	if check := planChecks[g.typeName(ctx)]; check != nil {
+		check(ctx, req, resp)
+	}
 	if g.data != nil {
+		if check := platformPlanChecks[g.data.Platform][g.typeName(ctx)]; check != nil {
+			check(ctx, req, resp)
+		}
 		// resp.Plan, because the resource's own ModifyPlan may have settled what
 		// the framework marked unknown.
 		if name := replacedOnChange[g.data.Platform][g.typeName(ctx)]; name != "" && attributeChanged(req.State, resp.Plan, name) {

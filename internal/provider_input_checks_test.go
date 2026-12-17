@@ -97,7 +97,10 @@ func (r oneResource) state(attrs map[string]tftypes.Value) *tfprotov6.DynamicVal
 	if err != nil {
 		r.t.Fatal(err)
 	}
-	state := with(r.t, r.typ, encode(r.t, r.typ, known), map[string]tftypes.Value{"id": tftypes.NewValue(tftypes.String, "id_1")})
+	state := encode(r.t, r.typ, known)
+	if r.has("id") {
+		state = with(r.t, r.typ, state, map[string]tftypes.Value{"id": tftypes.NewValue(tftypes.String, "id_1")})
+	}
 	return with(r.t, r.typ, state, attrs)
 }
 

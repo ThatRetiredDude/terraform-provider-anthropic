@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // Package plancheck warns, while planning, about a value that the planned
-// request should not carry.
+// request should not carry, or an effect that the plan's lines do not show.
 //
 // A warning, because an error would also stop a destroy or a `-replace`, which
 // Terraform plans only after an ordinary plan. From `ModifyPlan`, because a
