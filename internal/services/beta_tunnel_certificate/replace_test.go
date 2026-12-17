@@ -35,7 +35,6 @@ import (
 // always has a PEM to add.
 func TestOnlyAnotherCertificateReplacesTheResource(t *testing.T) {
 	registered, other := newCA(t), newCA(t)
-	key := string(pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: []byte("not a key")}))
 	for _, tc := range []struct {
 		name string
 		pem  tftypes.Value
@@ -58,8 +57,6 @@ func TestOnlyAnotherCertificateReplacesTheResource(t *testing.T) {
 		{"longer than the API accepts", known(registered.pem + strings.Repeat("\n", 8192)), "replace", "replace"},
 		{"followed by another certificate", known(registered.pem + other.pem), "replace", "replace"},
 		{"after another certificate", known(other.pem + registered.pem), "replace", "replace"},
-		{"followed by a private key", known(registered.pem + key), "replace", "replace"},
-		{"after the start of a private key", known(key[:len(key)/2] + "\n" + registered.pem), "replace", "replace"},
 		{"under another label", known(strings.ReplaceAll(registered.pem, "CERTIFICATE", "TRUSTED CERTIFICATE")), "replace", "replace"},
 		{"not PEM", known("ca"), "replace", "replace"},
 		{"unknown until apply", tftypes.NewValue(tftypes.String, tftypes.UnknownValue), "replace", "replace"},
@@ -129,6 +126,64 @@ func TestTheFirstApplyAfterAnImport(t *testing.T) {
 				t.Errorf("the plan after the apply is %q, want it empty", got)
 			}
 		})
+	}
+}
+
+// The API refuses a private key. The error must not show it, and Terraform quotes the
+// configuration's lines for an error that is at an attribute.
+func TestAPrivateKeyFailsThePlan(t *testing.T) {
+	registered := newCA(t)
+	const secret = "bm90IGEga2V5"
+	key := func(label string) string {
+		return "-----BEGIN " + label + "-----\n" + secret + "\n-----END " + label + "-----\n"
+	}
+	starts := map[string]func(h *harness, api *fakeAPI){
+		"a create":        func(*harness, *fakeAPI) {},
+		"after a create":  func(h *harness, _ *fakeAPI) { h.apply(known(registered.pem)) },
+		"after an import": func(h *harness, api *fakeAPI) { h.importID("tnl_1/" + api.register(registered.pem)) },
+	}
+	for name, text := range map[string]string{
+		"after the certificate":  registered.pem + key("PRIVATE KEY"),
+		"before the certificate": key("EC PRIVATE KEY") + registered.pem,
+		"cut short":              registered.pem + "-----BEGIN PRIVATE KEY-----\n" + secret,
+	} {
+		for start, arrange := range starts {
+			t.Run(name+", "+start, func(t *testing.T) {
+				api := &fakeAPI{}
+				h := newHarness(t, api)
+				arrange(h, api)
+
+				diags := h.propose(h.config(known(text))).Diagnostics
+				if len(diags) != 1 || diags[0].Severity != tfprotov6.DiagnosticSeverityError || diags[0].Attribute != nil {
+					t.Fatalf("the plan's diagnostics are %v, want one error at no attribute", diags)
+				}
+				if strings.Contains(diags[0].Summary+diags[0].Detail, secret) {
+					t.Errorf("the error quotes the key: %s: %s", diags[0].Summary, diags[0].Detail)
+				}
+			})
+		}
+	}
+}
+
+// Only a plan that would send a key fails. Terraform validates the value as it is
+// written even under `ignore_changes`, which then plans the old value, so validating
+// must pass. A value that is unknown until apply may hold no key.
+func TestWhatAPrivateKeyDoesNotStop(t *testing.T) {
+	registered := newCA(t)
+	key := string(pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: []byte("not a key")}))
+	h := newHarness(t, &fakeAPI{})
+	h.apply(known(registered.pem))
+
+	for _, tc := range []struct {
+		name  string
+		diags []*tfprotov6.Diagnostic
+	}{
+		{"validating a configuration that holds a key", h.validate(h.config(known(registered.pem + key)))},
+		{"planning a value that is unknown until apply", h.propose(h.config(tftypes.NewValue(tftypes.String, tftypes.UnknownValue))).Diagnostics},
+	} {
+		for _, d := range tc.diags {
+			t.Errorf("%s reports %q, want nothing: %s", tc.name, d.Summary, d.Detail)
+		}
 	}
 }
 
@@ -362,6 +417,27 @@ func (h *harness) plan(text tftypes.Value) (string, tftypes.Value) {
 // reaching it takes a replacement.
 func (h *harness) planned(config tftypes.Value) (tftypes.Value, bool) {
 	h.t.Helper()
+	resp := h.propose(config)
+	h.failOn("plan", resp.Diagnostics)
+	return h.decode(resp.PlannedState), len(resp.RequiresReplace) > 0
+}
+
+// validate asks the provider to validate a whole configuration.
+func (h *harness) validate(config tftypes.Value) []*tfprotov6.Diagnostic {
+	h.t.Helper()
+	resp, err := h.server.ValidateResourceConfig(context.Background(), &tfprotov6.ValidateResourceConfigRequest{
+		TypeName: typeName,
+		Config:   h.dynamic(config),
+	})
+	if err != nil {
+		h.t.Fatalf("validate: %v", err)
+	}
+	return resp.Diagnostics
+}
+
+// propose asks the provider to plan a whole configuration.
+func (h *harness) propose(config tftypes.Value) *tfprotov6.PlanResourceChangeResponse {
+	h.t.Helper()
 	resp, err := h.server.PlanResourceChange(context.Background(), &tfprotov6.PlanResourceChangeRequest{
 		TypeName:         typeName,
 		PriorState:       h.dynamic(h.state),
@@ -371,8 +447,7 @@ func (h *harness) planned(config tftypes.Value) (tftypes.Value, bool) {
 	if err != nil {
 		h.t.Fatalf("plan: %v", err)
 	}
-	h.failOn("plan", resp.Diagnostics)
-	return h.decode(resp.PlannedState), len(resp.RequiresReplace) > 0
+	return resp
 }
 
 // change applies a plan and keeps the new state.
