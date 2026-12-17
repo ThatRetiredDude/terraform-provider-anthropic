@@ -1,8 +1,8 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-// Package toolpolicy gives each `permission_policy` in the `tools` of
-// `anthropic_beta_agent` its default wherever the policy is left out.
+// Package toolpolicy gives each `permission_policy` in the `tools` and `mcp_servers`
+// of `anthropic_beta_agent` its default wherever the policy is left out.
 //
 // An update replaces the agent's whole `tools` list, and a policy that is not
 // sent goes back to its default. So a policy set outside Terraform, where the
@@ -31,9 +31,10 @@ import (
 // They are the API's defaults under the `managed-agents-2026-04-01` beta, which
 // the resource always sends. Another version of the API may have others.
 var defaults = map[string]string{
-	"tools.custom.permission_policy":                                "always_allow",
-	"tools.agent_toolset_20260401.default_config.permission_policy": "always_allow",
-	"tools.mcp_toolset.default_config.permission_policy":            "always_ask",
+	"mcp_servers.url.skills.enabled.default_config.permission_policy": "ask_once",
+	"tools.custom.permission_policy":                                  "always_allow",
+	"tools.agent_toolset_20260401.default_config.permission_policy":   "always_allow",
+	"tools.mcp_toolset.default_config.permission_policy":              "always_ask",
 }
 
 // PlanDefaults plans the default wherever the configuration leaves it out,

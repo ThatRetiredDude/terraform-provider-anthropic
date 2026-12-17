@@ -36,11 +36,13 @@ func TestProviderServesTheAgentResourceThatChecksMCPWiring(t *testing.T) {
 		}
 		serversT := agentT.AttributeTypes["mcp_servers"].(tftypes.List)
 		serverT := serversT.ElementType.(tftypes.Object)
+		urlT := serverT.AttributeTypes["url"].(tftypes.Object)
 		agent["mcp_servers"] = tftypes.NewValue(serversT, []tftypes.Value{
 			tftypes.NewValue(serverT, map[string]tftypes.Value{
-				"url": tftypes.NewValue(serverT.AttributeTypes["url"], map[string]tftypes.Value{
-					"name": tftypes.NewValue(tftypes.String, "docs"),
-					"url":  tftypes.NewValue(tftypes.String, "https://mcp.example.com/docs"),
+				"url": tftypes.NewValue(urlT, map[string]tftypes.Value{
+					"name":   tftypes.NewValue(tftypes.String, "docs"),
+					"url":    tftypes.NewValue(tftypes.String, "https://mcp.example.com/docs"),
+					"skills": tftypes.NewValue(urlT.AttributeTypes["skills"], nil),
 				}),
 			}),
 		})

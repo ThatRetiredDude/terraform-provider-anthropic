@@ -73,7 +73,7 @@ func (r *BetaAgentResource) Create(ctx context.Context, req resource.CreateReque
 	_, err = r.client.Beta.Agents.New(
 		ctx,
 		anthropic.BetaAgentNewParams{
-			Betas: customfield.Strings(data.Betas),
+			Betas: withSkillsBeta(customfield.Strings(data.Betas), req.Plan.Raw),
 		},
 		option.WithRequestBody("application/json", dataBytes),
 		option.WithResponseBodyInto(&bytes),
@@ -144,7 +144,7 @@ func (r *BetaAgentResource) Update(ctx context.Context, req resource.UpdateReque
 		ctx,
 		data.ID.ValueString(),
 		anthropic.BetaAgentUpdateParams{
-			Betas: customfield.Strings(data.Betas),
+			Betas: withSkillsBeta(customfield.Strings(data.Betas), req.Plan.Raw, req.State.Raw),
 		},
 		option.WithRequestBody("application/json", dataBytes),
 		option.WithResponseBodyInto(&bytes),
@@ -178,7 +178,7 @@ func (r *BetaAgentResource) Read(ctx context.Context, req resource.ReadRequest, 
 		ctx,
 		data.ID.ValueString(),
 		anthropic.BetaAgentGetParams{
-			Betas: customfield.Strings(data.Betas),
+			Betas: withSkillsBeta(customfield.Strings(data.Betas), req.State.Raw),
 		},
 		option.WithResponseInto(&res),
 		option.WithResponseBodyInto(&bytes),
@@ -208,6 +208,7 @@ func (r *BetaAgentResource) Read(ctx context.Context, req resource.ReadRequest, 
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 	resp.Diagnostics.Append(toolpolicy.SaveDefaults(&resp.State)...)
+	resp.Diagnostics.Append(unsetDisabledSkills(&resp.State, disabledServers(req.State.Raw))...)
 }
 
 func (r *BetaAgentResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
@@ -280,6 +281,7 @@ func (r *BetaAgentResource) ImportState(ctx context.Context, req resource.Import
 	apijson.ResolveUnknowns(ctx, &data)
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	resp.Diagnostics.Append(unsetDisabledSkills(&resp.State, nil)...)
 }
 
 func (r *BetaAgentResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {

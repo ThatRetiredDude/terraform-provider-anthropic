@@ -140,7 +140,59 @@ Required:
 Optional:
 
 - `name` (String) Unique name for this server, referenced by mcp_toolset configurations. 1-255 characters.
+- `skills` (Attributes) Whether the agent can read this server's skills. Defaults to disabled. (see [below for nested schema](#nestedatt--mcp_servers--url--skills))
 - `url` (String, Sensitive) Endpoint URL for the MCP server.
+
+<a id="nestedatt--mcp_servers--url--skills"></a>
+### Nested Schema for `mcp_servers.url.skills`
+
+Optional:
+
+- `disabled` (Attributes) (see [below for nested schema](#nestedatt--mcp_servers--url--skills--disabled))
+- `enabled` (Attributes) (see [below for nested schema](#nestedatt--mcp_servers--url--skills--enabled))
+
+<a id="nestedatt--mcp_servers--url--skills--disabled"></a>
+### Nested Schema for `mcp_servers.url.skills.disabled`
+
+
+<a id="nestedatt--mcp_servers--url--skills--enabled"></a>
+### Nested Schema for `mcp_servers.url.skills.enabled`
+
+Optional:
+
+- `default_config` (Attributes) Default configuration for all skills from this server. (see [below for nested schema](#nestedatt--mcp_servers--url--skills--enabled--default_config))
+
+<a id="nestedatt--mcp_servers--url--skills--enabled--default_config"></a>
+### Nested Schema for `mcp_servers.url.skills.enabled.default_config`
+
+Optional:
+
+- `permission_policy` (Attributes) Permission policy for reading a skill. Defaults to `ask_once`. (see [below for nested schema](#nestedatt--mcp_servers--url--skills--enabled--default_config--permission_policy))
+
+<a id="nestedatt--mcp_servers--url--skills--enabled--default_config--permission_policy"></a>
+### Nested Schema for `mcp_servers.url.skills.enabled.default_config.permission_policy`
+
+Optional:
+
+- `always_allow` (Attributes) (see [below for nested schema](#nestedatt--mcp_servers--url--skills--enabled--default_config--permission_policy--always_allow))
+- `ask_once` (Attributes) (see [below for nested schema](#nestedatt--mcp_servers--url--skills--enabled--default_config--permission_policy--ask_once))
+- `auto` (Attributes) (see [below for nested schema](#nestedatt--mcp_servers--url--skills--enabled--default_config--permission_policy--auto))
+
+<a id="nestedatt--mcp_servers--url--skills--enabled--default_config--permission_policy--always_allow"></a>
+### Nested Schema for `mcp_servers.url.skills.enabled.default_config.permission_policy.always_allow`
+
+
+<a id="nestedatt--mcp_servers--url--skills--enabled--default_config--permission_policy--ask_once"></a>
+### Nested Schema for `mcp_servers.url.skills.enabled.default_config.permission_policy.ask_once`
+
+
+<a id="nestedatt--mcp_servers--url--skills--enabled--default_config--permission_policy--auto"></a>
+### Nested Schema for `mcp_servers.url.skills.enabled.default_config.permission_policy.auto`
+
+
+
+
+
 
 
 

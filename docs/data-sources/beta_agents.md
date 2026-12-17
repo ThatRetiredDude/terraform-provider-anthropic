@@ -82,7 +82,59 @@ Read-Only:
 Read-Only:
 
 - `name` (String)
+- `skills` (Attributes) Whether the agent can read this server's skills. (see [below for nested schema](#nestedatt--items--mcp_servers--url--skills))
 - `url` (String, Sensitive)
+
+<a id="nestedatt--items--mcp_servers--url--skills"></a>
+### Nested Schema for `items.mcp_servers.url.skills`
+
+Read-Only:
+
+- `disabled` (Attributes) (see [below for nested schema](#nestedatt--items--mcp_servers--url--skills--disabled))
+- `enabled` (Attributes) (see [below for nested schema](#nestedatt--items--mcp_servers--url--skills--enabled))
+
+<a id="nestedatt--items--mcp_servers--url--skills--disabled"></a>
+### Nested Schema for `items.mcp_servers.url.skills.disabled`
+
+
+<a id="nestedatt--items--mcp_servers--url--skills--enabled"></a>
+### Nested Schema for `items.mcp_servers.url.skills.enabled`
+
+Read-Only:
+
+- `default_config` (Attributes) Default configuration for all skills from this server. (see [below for nested schema](#nestedatt--items--mcp_servers--url--skills--enabled--default_config))
+
+<a id="nestedatt--items--mcp_servers--url--skills--enabled--default_config"></a>
+### Nested Schema for `items.mcp_servers.url.skills.enabled.default_config`
+
+Read-Only:
+
+- `permission_policy` (Attributes) Permission policy for reading a skill. (see [below for nested schema](#nestedatt--items--mcp_servers--url--skills--enabled--default_config--permission_policy))
+
+<a id="nestedatt--items--mcp_servers--url--skills--enabled--default_config--permission_policy"></a>
+### Nested Schema for `items.mcp_servers.url.skills.enabled.default_config.permission_policy`
+
+Read-Only:
+
+- `always_allow` (Attributes) (see [below for nested schema](#nestedatt--items--mcp_servers--url--skills--enabled--default_config--permission_policy--always_allow))
+- `ask_once` (Attributes) (see [below for nested schema](#nestedatt--items--mcp_servers--url--skills--enabled--default_config--permission_policy--ask_once))
+- `auto` (Attributes) (see [below for nested schema](#nestedatt--items--mcp_servers--url--skills--enabled--default_config--permission_policy--auto))
+
+<a id="nestedatt--items--mcp_servers--url--skills--enabled--default_config--permission_policy--always_allow"></a>
+### Nested Schema for `items.mcp_servers.url.skills.enabled.default_config.permission_policy.always_allow`
+
+
+<a id="nestedatt--items--mcp_servers--url--skills--enabled--default_config--permission_policy--ask_once"></a>
+### Nested Schema for `items.mcp_servers.url.skills.enabled.default_config.permission_policy.ask_once`
+
+
+<a id="nestedatt--items--mcp_servers--url--skills--enabled--default_config--permission_policy--auto"></a>
+### Nested Schema for `items.mcp_servers.url.skills.enabled.default_config.permission_policy.auto`
+
+
+
+
+
 
 
 
