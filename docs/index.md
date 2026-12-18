@@ -66,7 +66,8 @@ The credential you need depends on the resource:
 
 | Resources | Credential |
 | --- | --- |
-| Workspaces, workspace members, external keys, external storage, and organization webhooks | An Admin API key or a profile with the `org:admin` scope |
+| Workspaces, workspace members, external keys, and external storage | A profile with the `org:admin` scope or an Admin API key |
+| Organization webhooks | An Admin API key, or a profile with the `org:admin` scope that is tied to the default workspace |
 | Service accounts and federation | A profile with the `org:admin` scope |
 | Telemetry destinations | A profile with the `org:admin` scope. An Admin API key can read them but can't create, change, or delete them. |
 | RBAC, plugin marketplaces, and Claude Tag | An [Enterprise Admin API key](https://platform.claude.com/docs/en/manage-claude/admin-api-keys#create-a-key-for-a-claude-enterprise-organization) with that feature's [scopes](https://platform.claude.com/docs/en/manage-claude/enterprise-admin-api-key-scopes) |
@@ -88,6 +89,7 @@ For other kinds of keys and their limits, see [Credentials for each resource](ht
 
 Set `platform` to manage resources on Claude Models on Google Cloud (Anthropic managed) or Claude Platform on AWS.
 Both need the `workspace_id` of an existing workspace and use your cloud credentials.
+On AWS, use an IAM role [limited to the workspaces and actions](https://platform.claude.com/docs/en/api/claude-platform-on-aws-iam-actions#example-policies) that your configuration needs. Allow `aws-external-anthropic:ListModels` so that the provider can check `workspace_id`.
 For setup, see [Cloud platforms](https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/terraform/authentication#cloud-platforms).
 
 ```terraform

@@ -46,7 +46,13 @@ resource "anthropic_workspace" "research" {
 
 <!-- x-release-please-end -->
 
-Set `ANTHROPIC_API_KEY` to an Admin API key, then run `terraform init` and `terraform apply`.
+Set up a credential, then run `terraform init` and `terraform apply`:
+
+- In a pipeline, use a [workload identity federation profile](https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/terraform/authentication#run-terraform-from-a-pipeline) with the [`org:admin` scope](https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/terraform/authentication#organization-credentials).
+- At a terminal, run `ant auth login --profile admin --scope org:admin` with the [`ant` CLI](https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart), then `export ANTHROPIC_PROFILE=admin`.
+- If you can use neither, set `ANTHROPIC_API_KEY` to an Admin API key.
+
+With a profile, unset `ANTHROPIC_API_KEY` and `ANTHROPIC_AUTH_TOKEN`, because the provider uses them first.
 For other credentials, see [Authenticate the Terraform provider](https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/terraform/authentication).
 
 The [`examples`](examples) directory has complete configurations.
