@@ -1,7 +1,8 @@
 # A workspace with one member.
 #
-# Run with an Admin API key in ANTHROPIC_API_KEY or an organization admin's
-# `ant auth login --scope org:admin` profile.
+# Run with an organization admin's `ant auth login --scope org:admin` profile
+# (unset ANTHROPIC_API_KEY first) or, if you can't use one, an Admin API key
+# in ANTHROPIC_API_KEY.
 # Destroying this configuration can't be undone. To allow it, first apply
 # `deletion_protection = false` on the workspace.
 

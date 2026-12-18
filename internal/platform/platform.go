@@ -105,38 +105,34 @@ type Aware interface {
 	UsePlatform(Platform)
 }
 
-// shared are the types both gateways serve, by the API spec. A type that is
-// missing is refused, so a type added to the provider stays first-party until
-// someone adds it.
+// shared are the types both gateways serve. A type that is missing is refused,
+// so a type added to the provider stays first-party until someone adds it.
 var shared = []string{
 	"anthropic_beta_agent", "anthropic_beta_agents",
 	"anthropic_beta_environment", "anthropic_beta_environments",
 	"anthropic_beta_memories", "anthropic_beta_memory",
 	"anthropic_beta_memory_store", "anthropic_beta_memory_stores",
 	"anthropic_beta_skill", "anthropic_beta_skills",
+	"anthropic_beta_telemetry_destination", "anthropic_beta_telemetry_destinations",
 	"anthropic_beta_vault", "anthropic_beta_vaults",
 	"anthropic_beta_vault_credential", "anthropic_beta_vault_credentials",
+	"anthropic_beta_workspace", "anthropic_beta_workspaces",
 	"anthropic_compliance_settings",
 	"anthropic_external_key",
 	"anthropic_models",
 	"anthropic_skill", "anthropic_skills",
+	"anthropic_telemetry_destination", "anthropic_telemetry_destinations",
+	"anthropic_workspace", "anthropic_workspaces",
 }
 
 var served = map[Platform]map[string]bool{
 	AWS: typeSet(shared,
 		// Each of these routes has its own IAM action.
 		"anthropic_beta_external_storage", "anthropic_beta_external_storages",
-		"anthropic_beta_telemetry_destination", "anthropic_beta_telemetry_destinations",
-		"anthropic_beta_workspace", "anthropic_beta_workspaces",
-		"anthropic_telemetry_destination", "anthropic_telemetry_destinations",
-		"anthropic_workspace", "anthropic_workspaces",
 	),
 	GoogleCloud: typeSet(shared,
 		"anthropic_beta_deployment", "anthropic_beta_deployments",
 		"anthropic_rate_limits",
-		// A narrowly scoped policy may be refused this list. Only the Console creates
-		// workspaces, so the resource and its single data source stay refused.
-		"anthropic_workspaces",
 		// Not served on AWS, which answers 404 for a workspace it reads by id.
 		"anthropic_workspace_rate_limits",
 	),

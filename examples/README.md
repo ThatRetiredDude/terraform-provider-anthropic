@@ -6,7 +6,7 @@ Each of these examples is a complete configuration that you can copy and run.
 
 | Example | What it creates | Credential |
 | --- | --- | --- |
-| [`quickstart`](organization/quickstart/) | A workspace with one member | Admin API key or `org:admin` profile |
+| [`quickstart`](organization/quickstart/) | A workspace with one member | `org:admin` profile or Admin API key |
 | [`federated-ci`](organization/federated-ci/) | A workspace and a service account that GitHub Actions workflows can act as | `org:admin` profile |
 | [`federated-ci-gitlab`](organization/federated-ci-gitlab/) | The same for GitLab pipelines | `org:admin` profile |
 | [`federated-ci-hcp-terraform`](organization/federated-ci-hcp-terraform/) | The same for HCP Terraform runs on a self-hosted agent | `org:admin` profile |

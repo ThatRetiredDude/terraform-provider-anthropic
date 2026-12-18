@@ -99,57 +99,12 @@ jobs:
           part_of RELEASE_SIGNING_WIF_POOL_ID RELEASE_SIGNING_WIF_PROVIDER
           part_of RELEASE_SIGNING_PROJECT_ID RELEASE_SIGNING_KMS_KEY_RING
           part_of RELEASE_SIGNING_KMS_KEY_RING_ID RELEASE_SIGNING_KMS_KEY_RING
-      - name: Authenticate to Google Cloud
-        id: auth
-        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
-        with:
-          project_id: ${{ secrets.RELEASE_SIGNING_PROJECT_ID }}
-          workload_identity_provider: ${{ secrets.RELEASE_SIGNING_WIF_PROVIDER }}
-          export_environment_variables: false
-      # The build's downloads have no retry or time limit of their own.
-      - name: Build signer image
-        run: |
-          for pause in 0 15 30 45; do
-            sleep "$pause"
-            timeout 180 docker build -t kms-gpg-signer .github/release/kms-gpg-signer && exit 0
-          done
-          exit 1
       - name: Generate OpenPGP public key
         env:
-          CREDENTIALS_FILE: ${{ steps.auth.outputs.credentials_file_path }}
-          KEY_RING: ${{ secrets.RELEASE_SIGNING_KMS_KEY_RING }}
+          RELEASE_SIGNING_WIF_PROVIDER: ${{ secrets.RELEASE_SIGNING_WIF_PROVIDER }}
+          RELEASE_SIGNING_KMS_KEY_RING: ${{ secrets.RELEASE_SIGNING_KMS_KEY_RING }}
         run: |
-          set -euo pipefail
-          work=$(mktemp -d)
-          printf -- '---\ngenerate_certs: true\ntokens:\n  - key_ring: "%s"\n' "$KEY_RING" > "$work/kms-config.yaml"
-          chmod 600 "$work/kms-config.yaml"
-          # 13 is gpg's "existing key" choice, which takes the keygrip. SHA512 matches
-          # the key's algorithm, as in kms-sign. The final y
-          # answers the overwrite prompt for the revocation certificate, if it comes.
-          docker run --rm \
-            -v "$(readlink -f "$CREDENTIALS_FILE"):/creds.json:ro" \
-            -v "$work/kms-config.yaml:/kms-config.yaml:ro" \
-            -v "$work:/out" \
-            -e GOOGLE_APPLICATION_CREDENTIALS=/creds.json \
-            -e KMS_PKCS11_CONFIG=/kms-config.yaml \
-            kms-gpg-signer bash -c '
-              set -euo pipefail
-              KEYGRIP=$(cat /tmp/keygrip)
-              gpg-connect-agent "scd serialno" "learn --force" /bye >&2
-              gpg --no-tty --expert --full-generate-key --command-fd 0 --status-fd 2 \
-                  --pinentry-mode loopback --cert-digest-algo SHA512 <<ANSWERS
-          13
-          $KEYGRIP
-          Q
-          0
-          Anthropic Terraform Provider Release Signing
-          security@anthropic.com
-
-          y
-          ANSWERS
-              gpg --armor --export > /out/release-signing-key.asc
-            '
-          cp "$work/release-signing-key.asc" release-signing-key.asc
+          go run -C .github/release . export "Anthropic Terraform Provider Release Signing" "security@anthropic.com" > release-signing-key.asc
       - name: Verify the key and print its fingerprint
         run: |
           set -euo pipefail

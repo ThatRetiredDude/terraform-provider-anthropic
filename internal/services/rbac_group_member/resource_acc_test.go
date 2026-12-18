@@ -8,12 +8,14 @@ package rbac_group_member_test
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
+	"github.com/hashicorp/terraform-plugin-testing/tfversion"
 
 	tacc "github.com/anthropics/terraform-provider-anthropic/internal/acctest"
 )
@@ -53,6 +55,37 @@ func TestAccRBACGroupMember_roundTrip(t *testing.T) {
 						return "", fmt.Errorf("anthropic_rbac_group_member.test not in state")
 					}
 					return rs.Primary.Attributes["rbac_group_id"] + "/" + rs.Primary.Attributes["user_id"], nil
+				},
+			},
+		},
+	})
+}
+
+// A `moved` block changes the type and leaves everything else alone.
+func TestAccRBACGroupMember_moveFromBeta(t *testing.T) {
+	name := "tf-acc-group-" + acctest.RandString(8)
+	config := tacc.ProviderConfig(t) + rbacGroupMemberConfig(name, tacc.UserID(t))
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { tacc.EnterprisePreCheck(t) },
+		ProtoV6ProviderFactories: tacc.ProtoV6ProviderFactories,
+		TerraformVersionChecks:   []tfversion.TerraformVersionCheck{tfversion.SkipBelow(tfversion.Version1_8_0)},
+		Steps: []resource.TestStep{
+			{Config: strings.ReplaceAll(config, "anthropic_rbac_group", "anthropic_beta_rbac_group")},
+			{
+				Config: config + `
+moved {
+  from = anthropic_beta_rbac_group.test
+  to   = anthropic_rbac_group.test
+}
+
+moved {
+  from = anthropic_beta_rbac_group_member.test
+  to   = anthropic_rbac_group_member.test
+}
+`,
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
 				},
 			},
 		},

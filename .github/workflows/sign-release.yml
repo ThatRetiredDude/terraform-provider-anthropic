@@ -143,10 +143,6 @@ jobs:
         echo "${GORELEASER_SHA256}  $RUNNER_TEMP/goreleaser.tar.gz" | sha256sum -c -
         mkdir "$RUNNER_TEMP/goreleaser"
         tar -xzf "$RUNNER_TEMP/goreleaser.tar.gz" -C "$RUNNER_TEMP/goreleaser" goreleaser
-    # The auth action writes its credentials file into the workspace, and goreleaser
-    # refuses a dirty tree.
-    - name: Ignore the credentials file
-      run: echo 'gha-creds-*.json' >> .git/info/exclude
     - name: Download third-party licenses
       uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
       with:
@@ -189,25 +185,16 @@ jobs:
         if [[ -s "$NOTES" ]]; then
           echo "flag=--release-notes=$NOTES" >> "$GITHUB_OUTPUT"
         fi
-    - name: Authenticate to Google Cloud
-      id: auth
-      uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
-      with:
-        project_id: ${{ secrets.RELEASE_SIGNING_PROJECT_ID }}
-        workload_identity_provider: ${{ secrets.RELEASE_SIGNING_WIF_PROVIDER }}
-        export_environment_variables: false
-    # The build's downloads have no retry or time limit of their own.
-    - name: Build signer image
-      run: |
-        for pause in 0 15 30 45; do
-          sleep "$pause"
-          timeout 180 docker build -t kms-gpg-signer .github/release/kms-gpg-signer && exit 0
-        done
-        exit 1
+    # A refused login stops the release here, before the long build.
+    - name: Check access to the signing key
+      env:
+        RELEASE_SIGNING_WIF_PROVIDER: ${{ secrets.RELEASE_SIGNING_WIF_PROVIDER }}
+        RELEASE_SIGNING_KMS_KEY_RING: ${{ secrets.RELEASE_SIGNING_KMS_KEY_RING }}
+      run: ./.github/release/kms-sign check
     - name: Run GoReleaser
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        GOOGLE_APPLICATION_CREDENTIALS: ${{ steps.auth.outputs.credentials_file_path }}
+        RELEASE_SIGNING_WIF_PROVIDER: ${{ secrets.RELEASE_SIGNING_WIF_PROVIDER }}
         RELEASE_SIGNING_KMS_KEY_RING: ${{ secrets.RELEASE_SIGNING_KMS_KEY_RING }}
         # The notes above and this release must be for the same tag: the one that was pushed.
         GORELEASER_CURRENT_TAG: ${{ github.ref_name }}

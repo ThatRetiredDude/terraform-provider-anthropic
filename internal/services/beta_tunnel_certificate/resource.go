@@ -6,6 +6,7 @@ package beta_tunnel_certificate
 import (
 	"context"
 	"net/http"
+	"strings"
 
 	"github.com/anthropics/anthropic-sdk-go/v2"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
@@ -15,6 +16,7 @@ import (
 	"github.com/anthropics/terraform-provider-anthropic/internal/importpath"
 	"github.com/anthropics/terraform-provider-anthropic/internal/logging"
 	"github.com/anthropics/terraform-provider-anthropic/internal/providerdata"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
@@ -228,6 +230,18 @@ func (r *BetaTunnelCertificateResource) ImportState(ctx context.Context, req res
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
-func (r *BetaTunnelCertificateResource) ModifyPlan(_ context.Context, _ resource.ModifyPlanRequest, _ *resource.ModifyPlanResponse) {
-
+func (r *BetaTunnelCertificateResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	if req.Plan.Raw.IsNull() {
+		return
+	}
+	// The API refuses a private key, but by then a replacement may have archived the old
+	// certificate. A validator would also refuse a value that `ignore_changes` never sends.
+	var text types.String
+	resp.Diagnostics.Append(req.Plan.GetAttribute(ctx, path.Root("ca_certificate_pem"), &text)...)
+	if strings.Contains(text.ValueString(), "PRIVATE KEY") {
+		// Not at the attribute: Terraform would quote its lines, and a pasted key with them.
+		resp.Diagnostics.AddError("Private key in ca_certificate_pem",
+			"The value contains a private key. Pass only the CA certificate. "+
+				"To destroy without changing the configuration, add -refresh=false.")
+	}
 }

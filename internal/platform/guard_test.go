@@ -979,7 +979,7 @@ func TestATelemetryDestinationFollowsItsOrganization(t *testing.T) {
 	const destination = "anthropic_beta_telemetry_destination"
 	stamped := newServerAt(t, platform.AWS, "us-east-1", "wrkspc_01a").create(destination).Private
 	failOn(t, newServerAt(t, platform.AWS, "us-east-1", "wrkspc_01b").readType(destination, stamped).Diagnostics)
-	refused(t, newServer(t, platform.GoogleCloud).plan(destination, nil, nil).Diagnostics, "Resource not available on this platform")
+	failOn(t, newServer(t, platform.GoogleCloud).plan(destination, nil, nil).Diagnostics)
 }
 
 func TestDataSourcesServedOnOnePlatformOnly(t *testing.T) {
@@ -987,8 +987,6 @@ func TestDataSourcesServedOnOnePlatformOnly(t *testing.T) {
 	aws, gcp := newServer(t, platform.AWS), newServer(t, platform.GoogleCloud)
 	refused(t, aws.readData("anthropic_rate_limits"), summary)
 	failOn(t, gcp.readData("anthropic_rate_limits"))
-	failOn(t, gcp.readData("anthropic_workspaces"))
-	refused(t, gcp.readData("anthropic_workspace"), summary)
 }
 
 type awareResource struct {
@@ -1017,14 +1015,6 @@ func TestTypesOnOnePlatformOnly(t *testing.T) {
 	}{
 		{"anthropic_beta_external_storage", true, false},
 		{"anthropic_beta_external_storages", true, false},
-		{"anthropic_beta_telemetry_destination", true, false},
-		{"anthropic_beta_telemetry_destinations", true, false},
-		{"anthropic_beta_workspace", true, false},
-		{"anthropic_beta_workspaces", true, false},
-		{"anthropic_telemetry_destination", true, false},
-		{"anthropic_telemetry_destinations", true, false},
-		{"anthropic_workspace", true, false},
-		{"anthropic_workspaces", true, true},
 		{"anthropic_beta_deployment", false, true},
 		{"anthropic_beta_deployments", false, true},
 		{"anthropic_rate_limits", false, true},

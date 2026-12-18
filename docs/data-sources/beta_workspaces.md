@@ -87,7 +87,7 @@ Available values: "us".
 Read-Only:
 
 - `human_review` (Attributes) The Workspace's human review setting. Human review is off only while this is `disabled` and Anthropic's approval stands. (see [below for nested schema](#nestedatt--items--inference_data_privacy--human_review))
-- `safeguards_storage` (Attributes) Where the data Anthropic's safeguards systems retain for the Workspace goes. `external` sends it to the External Storage that `external_storage_id` names. `internal` means no External Storage: it goes to Anthropic's storage or, on a cloud provider's platform, to that provider's storage. A recent change may not have taken effect yet. (see [below for nested schema](#nestedatt--items--inference_data_privacy--safeguards_storage))
+- `safeguards_storage` (Attributes) Where the data Anthropic's safeguards systems retain for the Workspace goes. `external` sends it to the External Storage that `external_storage_id` names. `internal` means no External Storage: it goes to Anthropic's storage or, on a cloud provider's platform, to that provider's storage. `none` means that the organization's zero data retention applies. A recent change may not have taken effect yet. (see [below for nested schema](#nestedatt--items--inference_data_privacy--safeguards_storage))
 - `transcripts_storage` (Attributes) Where copies of the Workspace's transcripts and its cases (Anthropic's safety findings about those transcripts) go. `external` sends them to the External Storage that `external_storage_id` names. `internal` means no External Storage, so no copies are made. A recent change may not have taken effect yet. (see [below for nested schema](#nestedatt--items--inference_data_privacy--transcripts_storage))
 
 <a id="nestedatt--items--inference_data_privacy--human_review"></a>
@@ -105,6 +105,7 @@ Read-Only:
 
 - `external` (Attributes) (see [below for nested schema](#nestedatt--items--inference_data_privacy--safeguards_storage--external))
 - `internal` (Attributes) (see [below for nested schema](#nestedatt--items--inference_data_privacy--safeguards_storage--internal))
+- `none` (Attributes) (see [below for nested schema](#nestedatt--items--inference_data_privacy--safeguards_storage--none))
 
 <a id="nestedatt--items--inference_data_privacy--safeguards_storage--external"></a>
 ### Nested Schema for `items.inference_data_privacy.safeguards_storage.external`
@@ -118,6 +119,10 @@ Read-Only:
 ### Nested Schema for `items.inference_data_privacy.safeguards_storage.internal`
 
 
+<a id="nestedatt--items--inference_data_privacy--safeguards_storage--none"></a>
+### Nested Schema for `items.inference_data_privacy.safeguards_storage.none`
+
+
 
 <a id="nestedatt--items--inference_data_privacy--transcripts_storage"></a>
 ### Nested Schema for `items.inference_data_privacy.transcripts_storage`
@@ -126,6 +131,7 @@ Read-Only:
 
 - `external` (Attributes) (see [below for nested schema](#nestedatt--items--inference_data_privacy--transcripts_storage--external))
 - `internal` (Attributes) (see [below for nested schema](#nestedatt--items--inference_data_privacy--transcripts_storage--internal))
+- `none` (Attributes) (see [below for nested schema](#nestedatt--items--inference_data_privacy--transcripts_storage--none))
 
 <a id="nestedatt--items--inference_data_privacy--transcripts_storage--external"></a>
 ### Nested Schema for `items.inference_data_privacy.transcripts_storage.external`
@@ -137,3 +143,7 @@ Read-Only:
 
 <a id="nestedatt--items--inference_data_privacy--transcripts_storage--internal"></a>
 ### Nested Schema for `items.inference_data_privacy.transcripts_storage.internal`
+
+
+<a id="nestedatt--items--inference_data_privacy--transcripts_storage--none"></a>
+### Nested Schema for `items.inference_data_privacy.transcripts_storage.none`
