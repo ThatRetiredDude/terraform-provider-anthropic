@@ -1,3 +1,0 @@
-feat: move skills, RBAC groups and RBAC group members out of beta with a `moved` block
-
-`anthropic_beta_skill`, `anthropic_beta_rbac_group` and `anthropic_beta_rbac_group_member` can now switch to the type without `beta_` and keep the resource. Change the type in the block and its references, remove `betas` from a skill, and add a `moved` block from the old address to the new one. This needs Terraform 1.8 or later. Apply the move before any other change: until then, a plan that changes or destroys the resource shows values that the configuration marks as sensitive. A resource with such a value plans an update that changes nothing. The beta types stay available.
