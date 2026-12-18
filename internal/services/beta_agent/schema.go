@@ -130,55 +130,6 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 									Optional:    true,
 									Sensitive:   true,
 								},
-								"skills": schema.SingleNestedAttribute{
-									Description: "Whether the agent can read this server's skills. Defaults to disabled.",
-									Optional:    true,
-									Attributes: map[string]schema.Attribute{
-										"enabled": schema.SingleNestedAttribute{
-											Optional: true,
-											Validators: []validator.Object{
-												objectvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("disabled")),
-											},
-											Attributes: map[string]schema.Attribute{
-												"default_config": schema.SingleNestedAttribute{
-													Description: "Default configuration for all skills from this server.",
-													Computed:    true,
-													Optional:    true,
-													CustomType:  customfield.NewNestedObjectType[BetaAgentMCPServersURLSkillsEnabledDefaultConfigModel](ctx),
-													Attributes: map[string]schema.Attribute{
-														"permission_policy": schema.SingleNestedAttribute{
-															Description: "Permission policy for reading a skill. Defaults to `ask_once`.",
-															Computed:    true,
-															Optional:    true,
-															CustomType:  customfield.NewNestedObjectType[BetaAgentMCPServersURLSkillsEnabledDefaultConfigPermissionPolicyModel](ctx),
-															Attributes: map[string]schema.Attribute{
-																"always_allow": schema.SingleNestedAttribute{
-																	Optional: true,
-																	Validators: []validator.Object{
-																		objectvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("ask_once"), path.MatchRelative().AtParent().AtName("auto")),
-																	},
-																	Attributes: map[string]schema.Attribute{},
-																},
-																"ask_once": schema.SingleNestedAttribute{
-																	Optional:   true,
-																	Attributes: map[string]schema.Attribute{},
-																},
-																"auto": schema.SingleNestedAttribute{
-																	Optional:   true,
-																	Attributes: map[string]schema.Attribute{},
-																},
-															},
-														},
-													},
-												},
-											},
-										},
-										"disabled": schema.SingleNestedAttribute{
-											Optional:   true,
-											Attributes: map[string]schema.Attribute{},
-										},
-									},
-								},
 							},
 						},
 					},

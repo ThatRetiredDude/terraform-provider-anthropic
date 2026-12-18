@@ -114,9 +114,6 @@ func TestFromStrings_everyPolicy(t *testing.T) {
 // countPolicies counts the `permission_policy` attributes at any depth.
 func countPolicies(attributes map[string]schema.Attribute) (count int) {
 	for name, attribute := range attributes {
-		if name == "mcp_servers" {
-			continue // version 0 had no policy there
-		}
 		if name == "permission_policy" {
 			count++
 		} else if nested, ok := attribute.(schema.NestedAttribute); ok {

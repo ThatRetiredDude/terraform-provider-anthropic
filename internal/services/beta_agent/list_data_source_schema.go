@@ -114,59 +114,6 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 											"name": schema.StringAttribute{
 												Computed: true,
 											},
-											"skills": schema.SingleNestedAttribute{
-												Description: "Whether the agent can read this server's skills.",
-												Computed:    true,
-												CustomType:  customfield.NewNestedObjectType[BetaAgentsMCPServersURLSkillsDataSourceModel](ctx),
-												Attributes: map[string]schema.Attribute{
-													"enabled": schema.SingleNestedAttribute{
-														Computed: true,
-														Validators: []validator.Object{
-															objectvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("disabled")),
-														},
-														CustomType: customfield.NewNestedObjectType[BetaAgentsMCPServersURLSkillsDataSourceModelEnabled](ctx),
-														Attributes: map[string]schema.Attribute{
-															"default_config": schema.SingleNestedAttribute{
-																Description: "Default configuration for all skills from this server.",
-																Computed:    true,
-																CustomType:  customfield.NewNestedObjectType[BetaAgentsMCPServersURLSkillsEnabledDefaultConfigDataSourceModel](ctx),
-																Attributes: map[string]schema.Attribute{
-																	"permission_policy": schema.SingleNestedAttribute{
-																		Description: "Permission policy for reading a skill.",
-																		Computed:    true,
-																		CustomType:  customfield.NewNestedObjectType[BetaAgentsMCPServersURLSkillsEnabledDefaultConfigPermissionPolicyDataSourceModel](ctx),
-																		Attributes: map[string]schema.Attribute{
-																			"always_allow": schema.SingleNestedAttribute{
-																				Computed: true,
-																				Validators: []validator.Object{
-																					objectvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("ask_once"), path.MatchRelative().AtParent().AtName("auto")),
-																				},
-																				CustomType: customfield.NewNestedObjectType[BetaAgentsMCPServersURLSkillsEnabledDefaultConfigPermissionPolicyDataSourceModelAlwaysAllow](ctx),
-																				Attributes: map[string]schema.Attribute{},
-																			},
-																			"ask_once": schema.SingleNestedAttribute{
-																				Computed:   true,
-																				CustomType: customfield.NewNestedObjectType[BetaAgentsMCPServersURLSkillsEnabledDefaultConfigPermissionPolicyDataSourceModelAskOnce](ctx),
-																				Attributes: map[string]schema.Attribute{},
-																			},
-																			"auto": schema.SingleNestedAttribute{
-																				Computed:   true,
-																				CustomType: customfield.NewNestedObjectType[BetaAgentsMCPServersURLSkillsEnabledDefaultConfigPermissionPolicyDataSourceModelAuto](ctx),
-																				Attributes: map[string]schema.Attribute{},
-																			},
-																		},
-																	},
-																},
-															},
-														},
-													},
-													"disabled": schema.SingleNestedAttribute{
-														Computed:   true,
-														CustomType: customfield.NewNestedObjectType[BetaAgentsMCPServersURLSkillsDataSourceModelDisabled](ctx),
-														Attributes: map[string]schema.Attribute{},
-													},
-												},
-											},
 											"url": schema.StringAttribute{
 												Computed:  true,
 												Sensitive: true,

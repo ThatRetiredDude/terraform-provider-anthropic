@@ -715,52 +715,6 @@ func TestAnotherPolicyInAToolsetIsLeftAsPlanned(t *testing.T) {
 	}
 }
 
-// withSkills is an agent whose one MCP server has these skills.
-func withSkills(t *testing.T, template, skills string) tftypes.Value {
-	t.Helper()
-	servers := `,"mcp_servers":[{"url":{"name":"docs","url":"https://mcp.example.com","skills":` + skills + `}}]`
-	return betaAgent.agent(t, strings.Replace(template, "%[2]s", servers, 1), []string{`{"mcp_toolset":{"mcp_server_name":"docs"}}`})
-}
-
-const allowedSkills = `{"enabled":{"default_config":{"permission_policy":` + allow + `}}}`
-
-func TestARemovedSkillsPolicyGoesBackToAsking(t *testing.T) {
-	planned := betaAgent.plan(t, withSkills(t, betaAgent.saved, allowedSkills), withSkills(t, betaAgent.written, `{"enabled":{}}`))
-	expect(t, "planned", planned, map[string]string{"mcp_servers.0.url.skills.enabled.default_config.permission_policy": `{"ask_once":{}}`})
-}
-
-func TestTheSkillsBetaIsSentOnlyForAnAgentWithSkills(t *testing.T) {
-	for skills, want := range map[string]bool{allowedSkills: true, "null": false} {
-		state, config := withSkills(t, betaAgent.saved, skills), withSkills(t, betaAgent.written, skills)
-		api := betaAgent.returning(t, `{"type":"mcp_toolset","mcp_server_name":"docs"}`)
-		check := func(operation string) {
-			if got := strings.Contains(strings.Join(api.betas, ","), "managed-agents-mcp-skills-2026-12-18"); got != want {
-				t.Errorf("%s with skills %s sent %q", operation, skills, api.betas)
-			}
-		}
-		api.read(state)
-		check("read")
-		api.update(state, betaAgent.plan(t, state, withSkills(t, betaAgent.written, "null")))
-		check("removal")
-		api.create(betaAgent.plan(t, betaAgent.absent(), config))
-		check("create")
-		without := withSkills(t, betaAgent.saved, "null")
-		api.update(without, betaAgent.plan(t, without, config))
-		check("addition")
-	}
-}
-
-func TestDisabledSkillsAreSavedOnlyWhereTheyWereWritten(t *testing.T) {
-	const place, disabled = "mcp_servers.0.url.skills", `{"disabled":{}}`
-	k := betaAgent
-	k.returned = strings.Replace(k.returned, "%[2]s", `,"mcp_servers":[{"type":"url","name":"docs","url":"https://mcp.example.com","skills":{"type":"disabled"}}]`, 1)
-	api := k.returning(t, `{"type":"mcp_toolset","mcp_server_name":"docs"}`)
-	for saved, want := range map[string]string{"null": "null", disabled: disabled, allowedSkills: "null"} {
-		expect(t, "read over "+saved, api.read(withSkills(t, k.saved, saved)), map[string]string{place: want})
-	}
-	expect(t, "imported", api.imported(k.absent()), map[string]string{place: "null"})
-}
-
 func TestADestroyPlansNothing(t *testing.T) {
 	t.Parallel()
 	k := betaAgent
