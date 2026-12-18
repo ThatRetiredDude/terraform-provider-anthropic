@@ -1,5 +1,50 @@
 # Changelog
 
+## [0.4.0](https://github.com/anthropics/terraform-provider-anthropic/compare/v0.3.0...v0.4.0) (2026-12-18)
+
+### Features
+
+* **api:** add none to Workspace safeguards_storage for zero data retention
+* manage workspaces and telemetry destinations on Google Cloud
+
+  `anthropic_workspace`, `anthropic_beta_workspace`, `anthropic_telemetry_destination`, `anthropic_beta_telemetry_destination` and their data sources now work with `platform = "google_cloud"`.
+
+* move skills, RBAC groups and RBAC group members out of beta with a `moved` block
+
+  `anthropic_beta_skill`, `anthropic_beta_rbac_group` and `anthropic_beta_rbac_group_member` can now switch to the type without `beta_` and keep the resource. Change the type in the block and its references, remove `betas` from a skill, and add a `moved` block from the old address to the new one. This needs Terraform 1.8 or later. Apply the move before any other change: until then, a plan that changes or destroys the resource shows values that the configuration marks as sensitive. A resource with such a value plans an update that changes nothing. The beta types stay available.
+
+* **provider:** warn about easy-to-miss changes in a plan
+
+  Plans now warn when a change:
+
+  - Turns off the Compliance API
+  - Exports prompts and responses from all workspaces
+  - May send prompts and responses to a new host
+  - Makes a telemetry destination cover every AWS Region
+  - Clears `enabled` on a Claude Tag channel or workspace
+  - Leaves a scheduled deployment with no budget
+
+  Runs that passed before still pass.
+
+
+### Bug Fixes
+
+* fail the plan on a private key in a tunnel certificate
+
+  `anthropic_beta_tunnel_certificate` now fails the plan when `ca_certificate_pem` contains a private key, which the API refuses. Before, the apply sent the key, printed it at `TF_LOG=DEBUG` and could archive the working certificate first. A value that is unknown until apply is checked during the apply: the key still isn't sent, but only `create_before_destroy` keeps the working certificate. While the configuration holds a key, `terraform destroy` stops too: remove the key or add `-refresh=false`.
+
+
+### Chores
+
+* bump go sdk to v2.25.0
+* **internal:** remove unreleased code
+
+
+### Documentation
+
+* **api:** attaching safeguards storage turns retention on with zero data retention
+* lead the quick start with federation and `ant auth login`
+
 ## [0.3.0](https://github.com/anthropics/terraform-provider-anthropic/compare/v0.2.0...v0.3.0) (2026-12-16)
 
 ### ⚠ BREAKING CHANGES
