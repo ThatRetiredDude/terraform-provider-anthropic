@@ -56,7 +56,7 @@ as an error on this request. This field is write-once: once a key is attached to
 a Workspace it cannot be detached or replaced. To rotate key material, rotate
 the underlying key on your cloud KMS; the `external_key_id` stays the same.
 - `id` (String) ID of the Workspace.
-- `inference_data_privacy` (Attributes) Where the Workspace's retained inference data and transcript copies go, and whether Anthropic's human review applies. Terraform reads it only if `betas` includes `efs-2026-10-01`, and each member only if your organization is enabled for it. (see [below for nested schema](#nestedatt--inference_data_privacy))
+- `inference_data_privacy` (Attributes) Where the Workspace's retained inference data and transcript copies go, and whether Anthropic's human review applies. Terraform reads this attribute only if you put `efs-2026-10-01` in `betas`. The attribute includes `safeguards_storage` even if your organization doesn't have External Storage enabled. Each of the other nested attributes has a value only if the corresponding feature is enabled. (see [below for nested schema](#nestedatt--inference_data_privacy))
 - `name` (String) Name of the Workspace.
 - `tags` (Map of String) User-defined tags as string key-value pairs. Keys may not begin with `anthropic`.
 - `user_profile_id` (String) ID of the user profile attached to the Workspace, or null if it has none. Every inference request through a Workspace that has a user profile must name that profile.
@@ -80,7 +80,7 @@ Available values: "us".
 Read-Only:
 
 - `human_review` (Attributes) The Workspace's human review setting. Human review is off only while this is `disabled` and Anthropic's approval stands. (see [below for nested schema](#nestedatt--inference_data_privacy--human_review))
-- `safeguards_storage` (Attributes) Where the data Anthropic's safeguards systems retain for the Workspace goes. `external` sends it to the External Storage that `external_storage_id` names. `internal` means no External Storage: it goes to Anthropic's storage or, on a cloud provider's platform, to that provider's storage. `none` means that the organization's zero data retention applies. A recent change may not have taken effect yet. (see [below for nested schema](#nestedatt--inference_data_privacy--safeguards_storage))
+- `safeguards_storage` (Attributes) Where the data Anthropic's safeguards systems retain for the Workspace goes. `external` sends it to the External Storage that `external_storage_id` names. `internal` means no External Storage: it goes to Anthropic's storage or, on a cloud provider's platform, to that provider's storage. `none` means that the organization's zero data retention applies, even if External Storage is still attached. A recent change may not have taken effect yet. (see [below for nested schema](#nestedatt--inference_data_privacy--safeguards_storage))
 - `transcripts_storage` (Attributes) Where copies of the Workspace's transcripts and its cases (Anthropic's safety findings about those transcripts) go. `external` sends them to the External Storage that `external_storage_id` names. `internal` means no External Storage, so no copies are made. A recent change may not have taken effect yet. (see [below for nested schema](#nestedatt--inference_data_privacy--transcripts_storage))
 
 <a id="nestedatt--inference_data_privacy--human_review"></a>
