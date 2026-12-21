@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.5.0](https://github.com/anthropics/terraform-provider-anthropic/compare/v0.4.0...v0.5.0) (2026-12-21)
+
+### Features
+
+* **api:** remove the endpoint that deletes Admin API keys
+
+
+### Bug Fixes
+
+* **provider:** keep the beta a resource needs on Google Cloud when the provider block sets `betas`
+
+  With `betas` set only in the provider block, a read such as `data.anthropic_beta_agents` failed on Google Cloud with a 404.
+
+  On Google Cloud the provider block's `betas` now go out together with each request's own beta, as they do on the Claude API. Until now they took its place. So values that the API refuses together now fail on Google Cloud too. For example, the memory resources and data sources (`anthropic_beta_memory_store`, `anthropic_beta_memory_stores`, `anthropic_beta_memory`, `anthropic_beta_memories`) get a 400 when the block has `managed-agents-2026-04-01`. Take such a value out of the block.
+
+
+### Chores
+
+* bump go sdk to v2.26.0
+
 ## [0.4.0](https://github.com/anthropics/terraform-provider-anthropic/compare/v0.3.0...v0.4.0) (2026-12-18)
 
 ### Features
