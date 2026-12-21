@@ -86,7 +86,7 @@ Required:
 Optional:
 
 - `id` (String) The `agent` ID.
-- `version` (Number) The agent version to deploy. If you omit it, the deployment pins the latest version when it is created or `id` changes.
+- `version` (Number) The agent version to deploy. If you omit it, the deployment pins the latest version when it is created or `id` changes, and removing it keeps the current version. To follow new versions, set it to the agent's `version`.
 
 
 

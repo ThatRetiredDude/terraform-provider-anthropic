@@ -63,13 +63,13 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown(), customfield.FixedOnceSet()},
 			},
 			"data_residency": schema.SingleNestedAttribute{
-				Description: "Data residency configuration for the workspace. If omitted, defaults to `workspace_geo: \"us\"`, `allowed_inference_geos: \"unrestricted\"`, and `default_inference_geo: \"global\"`.",
+				Description: "Data residency configuration for the workspace. If omitted, defaults to `workspace_geo: \"us\"`, `allowed_inference_geos: \"unrestricted\"`, and `default_inference_geo: \"global\"`.\nRemoving it from the configuration keeps the current value.",
 				Computed:    true,
 				Optional:    true,
 				CustomType:  customfield.NewNestedObjectType[BetaWorkspaceDataResidencyModel](ctx),
 				Attributes: map[string]schema.Attribute{
 					"allowed_inference_geos": schema.ListAttribute{
-						Description: "Permitted inference geo values. Defaults to 'unrestricted' if omitted, which allows all geos. Use the string 'unrestricted' to allow all geos, or a list of specific geos.\nHere the API value \"unrestricted\" is the one-element list `[\"unrestricted\"]`.",
+						Description: "Permitted inference geo values. Defaults to 'unrestricted' if omitted, which allows all geos. Use the string 'unrestricted' to allow all geos, or a list of specific geos.\nHere the API value \"unrestricted\" is the one-element list `[\"unrestricted\"]`.\nRemoving it from the configuration keeps the current value.",
 						Computed:    true,
 						Optional:    true,
 						Validators: []validator.List{
@@ -86,7 +86,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						ElementType: types.StringType,
 					},
 					"default_inference_geo": schema.StringAttribute{
-						Description: "Default inference geo applied when requests omit the parameter. Defaults to 'global' if omitted. Must be a member of `allowed_inference_geos` unless `allowed_inference_geos` is `\"unrestricted\"`.\nAvailable values: \"global\", \"us\".",
+						Description: "Default inference geo applied when requests omit the parameter. Defaults to 'global' if omitted. Must be a member of `allowed_inference_geos` unless `allowed_inference_geos` is `\"unrestricted\"`.\nAvailable values: \"global\", \"us\".\nRemoving it from the configuration keeps the current value.",
 						Computed:    true,
 						Optional:    true,
 						Validators: []validator.String{

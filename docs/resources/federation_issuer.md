@@ -35,9 +35,12 @@ resource "anthropic_federation_issuer" "example_federation_issuer" {
 ### Optional
 
 - `check_jti` (Boolean) Whether the jwt-bearer exchange enforces JTI single-use (replay protection) for tokens from this issuer. Defaults to true. Applies only to assertions carrying a `jti` claim; tokens without one are accepted without single-use enforcement.
+Removing it from the configuration keeps the current value.
 - `deletion_protection` (Boolean) Whether Terraform refuses to destroy or replace the federation issuer, which archives it. Defaults to `true`. To destroy or replace it, set this to `false` and apply that change first.
-- `jwks` (Attributes) How signing keys are obtained. Defaults to OIDC discovery. (see [below for nested schema](#nestedatt--jwks))
+- `jwks` (Attributes) How signing keys are obtained. Defaults to OIDC discovery.
+Removing it from the configuration keeps the current value. (see [below for nested schema](#nestedatt--jwks))
 - `max_jwt_lifetime_seconds` (Number) Maximum allowed iat→exp spread for assertions from this issuer (1-176400 seconds, i.e. up to 49h). Defaults to 3600 (1h). Assertions must carry both `iat` and `exp`; a missing `iat` is rejected.
+Removing it from the configuration keeps the current value.
 
 ### Read-Only
 

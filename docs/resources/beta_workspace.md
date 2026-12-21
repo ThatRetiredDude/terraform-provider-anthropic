@@ -44,7 +44,8 @@ resource "anthropic_beta_workspace" "example_beta_workspace" {
 ### Optional
 
 - `betas` (List of String) Values to send in the `anthropic-beta` header, in addition to the provider's `betas`. Changing only this list updates the resource in place. If the API stops accepting a value, correct the list and run `terraform apply -refresh=false`.
-- `data_residency` (Attributes) Data residency configuration for the workspace. If omitted, defaults to `workspace_geo: "us"`, `allowed_inference_geos: "unrestricted"`, and `default_inference_geo: "global"`. (see [below for nested schema](#nestedatt--data_residency))
+- `data_residency` (Attributes) Data residency configuration for the workspace. If omitted, defaults to `workspace_geo: "us"`, `allowed_inference_geos: "unrestricted"`, and `default_inference_geo: "global"`.
+Removing it from the configuration keeps the current value. (see [below for nested schema](#nestedatt--data_residency))
 - `deletion_protection` (Boolean) Whether Terraform refuses to destroy or replace the workspace, which archives it. Defaults to `true`. To destroy or replace it, set this to `false` and apply that change first.
 - `display_color` (String) Hex color code representing the Workspace in the Anthropic Console.
 - `external_key_id` (String) ID of the customer-managed encryption key (CMEK) configuration to use for this
@@ -107,8 +108,10 @@ Optional:
 
 - `allowed_inference_geos` (List of String) Permitted inference geo values. Defaults to 'unrestricted' if omitted, which allows all geos. Use the string 'unrestricted' to allow all geos, or a list of specific geos.
 Here the API value "unrestricted" is the one-element list `["unrestricted"]`.
+Removing it from the configuration keeps the current value.
 - `default_inference_geo` (String) Default inference geo applied when requests omit the parameter. Defaults to 'global' if omitted. Must be a member of `allowed_inference_geos` unless `allowed_inference_geos` is `"unrestricted"`.
 Available values: "global", "us".
+Removing it from the configuration keeps the current value.
 - `workspace_geo` (String) Geographic region for workspace data storage. Immutable after creation. Defaults to 'us' if omitted.
 Available values: "us".
 This value can only be set when the resource is created: a plan that changes it fails.

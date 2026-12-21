@@ -71,6 +71,8 @@ Optional:
 - `effort` (Attributes) How hard Claude works on each inference call. On create, omitting it resolves the per-model default; on update, omitting it leaves the stored value unchanged, unless the model `id` changes. (see [below for nested schema](#nestedatt--model--effort))
 - `inference_geo` (String) Geographic region for model inference. When unset, requests fall through to the workspace's default_inference_geo. On update, `model` is whole-object replacement — omitting inference_geo clears it.
 - `speed` (String) Inference speed mode. `fast` provides significantly faster output token generation at premium pricing. Defaults to `standard`. Not all models support `fast`; invalid combinations are rejected at create time.
+
+Removing it from the configuration keeps the current value until the model `id` changes.
 Available values: "standard", "fast".
 
 <a id="nestedatt--model--effort"></a>
@@ -182,7 +184,7 @@ Optional:
 Optional:
 
 - `id` (String) The `agent` ID.
-- `version` (Number) The specific `agent` version to use. Omit to use the latest version. Must be at least 1 if specified.
+- `version` (Number) The specific `agent` version to use. If you omit it, it stays at the version that was latest when you added the agent, and removing it keeps the current version. An omitted version moves to the latest when `id` or the entry's position in a list changes. To follow new versions, set it to the agent's `version`. Must be at least 1 if specified.
 
 
 <a id="nestedatt--multiagent--coordinator--agents--self"></a>
@@ -196,9 +198,12 @@ Optional:
 
 Optional:
 
-- `advisor` (Attributes) Whether the session's primary thread can consult an advisor model. Defaults to disabled. (see [below for nested schema](#nestedatt--multiagent--multiagent_20261001--advisor))
-- `subagents` (Attributes) Whether the agent can spawn session threads. Defaults to enabled. (see [below for nested schema](#nestedatt--multiagent--multiagent_20261001--subagents))
-- `workflows` (Attributes) Whether the agent can start workflow runs. Defaults to enabled. (see [below for nested schema](#nestedatt--multiagent--multiagent_20261001--workflows))
+- `advisor` (Attributes) Whether the session's primary thread can consult an advisor model. Defaults to disabled.
+Removing it from the configuration keeps the current value. (see [below for nested schema](#nestedatt--multiagent--multiagent_20261001--advisor))
+- `subagents` (Attributes) Whether the agent can spawn session threads. Defaults to enabled.
+Removing it from the configuration keeps the current value. (see [below for nested schema](#nestedatt--multiagent--multiagent_20261001--subagents))
+- `workflows` (Attributes) Whether the agent can start workflow runs. Defaults to enabled.
+Removing it from the configuration keeps the current value. (see [below for nested schema](#nestedatt--multiagent--multiagent_20261001--workflows))
 
 <a id="nestedatt--multiagent--multiagent_20261001--advisor"></a>
 ### Nested Schema for `multiagent.multiagent_20261001.advisor`
@@ -238,7 +243,8 @@ Optional:
 
 Optional:
 
-- `inline_agents` (Attributes) Whether the agent can define inline agents when it spawns session threads. Defaults to enabled. (see [below for nested schema](#nestedatt--multiagent--multiagent_20261001--subagents--enabled--inline_agents))
+- `inline_agents` (Attributes) Whether the agent can define inline agents when it spawns session threads. Defaults to enabled.
+Removing it from the configuration keeps the current value. (see [below for nested schema](#nestedatt--multiagent--multiagent_20261001--subagents--enabled--inline_agents))
 - `predefined_agents` (Attributes List) Predefined agents that this agent can spawn as session threads. At most 20. Defaults to null. Null and an empty list both mean no predefined agents. This list is separate from `workflows.predefined_agents`, and an agent in one list is not added to the other. (see [below for nested schema](#nestedatt--multiagent--multiagent_20261001--subagents--enabled--predefined_agents))
 
 <a id="nestedatt--multiagent--multiagent_20261001--subagents--enabled--inline_agents"></a>
@@ -272,7 +278,7 @@ Optional:
 Optional:
 
 - `id` (String) The `agent` ID.
-- `version` (Number) The specific `agent` version to use. Omit to use the latest version. Must be at least 1 if specified.
+- `version` (Number) The specific `agent` version to use. If you omit it, it stays at the version that was latest when you added the agent, and removing it keeps the current version. An omitted version moves to the latest when `id` or the entry's position in a list changes. To follow new versions, set it to the agent's `version`. Must be at least 1 if specified.
 
 
 <a id="nestedatt--multiagent--multiagent_20261001--subagents--enabled--predefined_agents--self"></a>
@@ -299,7 +305,8 @@ Optional:
 
 Optional:
 
-- `inline_agents` (Attributes) Whether a run's plan can define inline agents. Defaults to enabled. (see [below for nested schema](#nestedatt--multiagent--multiagent_20261001--workflows--enabled--inline_agents))
+- `inline_agents` (Attributes) Whether a run's plan can define inline agents. Defaults to enabled.
+Removing it from the configuration keeps the current value. (see [below for nested schema](#nestedatt--multiagent--multiagent_20261001--workflows--enabled--inline_agents))
 - `predefined_agents` (Attributes List) Predefined agents that a run's plan can use. At most 20. Defaults to null. Null and an empty list both mean no predefined agents. This list is separate from `subagents.predefined_agents`, and an agent in one list is not added to the other. (see [below for nested schema](#nestedatt--multiagent--multiagent_20261001--workflows--enabled--predefined_agents))
 
 <a id="nestedatt--multiagent--multiagent_20261001--workflows--enabled--inline_agents"></a>
@@ -333,7 +340,7 @@ Optional:
 Optional:
 
 - `id` (String) The `agent` ID.
-- `version` (Number) The specific `agent` version to use. Omit to use the latest version. Must be at least 1 if specified.
+- `version` (Number) The specific `agent` version to use. If you omit it, it stays at the version that was latest when you added the agent, and removing it keeps the current version. An omitted version moves to the latest when `id` or the entry's position in a list changes. To follow new versions, set it to the agent's `version`. Must be at least 1 if specified.
 
 
 <a id="nestedatt--multiagent--multiagent_20261001--workflows--enabled--predefined_agents--self"></a>
@@ -360,6 +367,7 @@ Optional:
 
 - `skill_id` (String) Identifier of the Anthropic skill (e.g., "xlsx").
 - `version` (String) Version to pin. Defaults to latest if omitted.
+Removing it from the configuration keeps the current value, but editing or moving the list entry can reset it.
 
 
 <a id="nestedatt--skills--custom"></a>
@@ -369,6 +377,7 @@ Optional:
 
 - `skill_id` (String) Tagged ID of the custom skill (e.g., "skill_01XJ5...").
 - `version` (String) Version to pin. Defaults to latest if omitted.
+Removing it from the configuration keeps the current value, but editing or moving the list entry can reset it.
 
 
 
@@ -805,6 +814,7 @@ Optional:
 Optional:
 
 - `enabled` (Boolean) Whether tools are enabled and available to Claude by default. Defaults to true if not specified.
+Removing it from the configuration keeps the current value, but editing or moving the list entry can reset it.
 - `permission_policy` (Attributes) Default permission policy for tools. Controls whether tool calls are auto-approved or require confirmation. Defaults to always_allow. (see [below for nested schema](#nestedatt--tools--agent_toolset_20260401--default_config--permission_policy))
 
 <a id="nestedatt--tools--agent_toolset_20260401--default_config--permission_policy"></a>
@@ -839,7 +849,9 @@ Optional:
 - `description` (String) Description of what the tool does, shown to the agent to help it decide when to use the tool.
 - `input_schema` (String) JSON Schema defining the expected input parameters for the tool.
 - `name` (String) Unique name for the tool. 1-128 characters; letters, digits, underscores, and hyphens.
-- `permission_policy` (Attributes) Permission policy for this tool, evaluated by the server for each call. The decision is in `evaluated_permission` on the call's `agent.custom_tool_use` event. On allow the client runs the tool and sends `user.custom_tool_result`. On ask the client first answers with `user.tool_confirmation` naming the event id and, if it allowed the call, runs the tool and sends `user.custom_tool_result` for the same id. On deny the client does not run the tool: the server closes the call with an error result itself, any result the client sends for that id has no effect, and the agent continues. Defaults to always_allow. (see [below for nested schema](#nestedatt--tools--custom--permission_policy))
+- `permission_policy` (Attributes) Permission policy for this tool, evaluated by the server for each call. The decision is in `evaluated_permission` on the call's `agent.custom_tool_use` event. On allow the client runs the tool and sends `user.custom_tool_result`. On ask the client first answers with `user.tool_confirmation` naming the event id and, if it allowed the call, runs the tool and sends `user.custom_tool_result` for the same id. On deny the client does not run the tool: the server closes the call with an error result itself, any result the client sends for that id has no effect, and the agent continues. Defaults to always_allow.
+
+Removing it resets it to the default, except on Amazon Bedrock. There, removing it keeps the current value, but editing or moving the list entry can reset it. (see [below for nested schema](#nestedatt--tools--custom--permission_policy))
 
 <a id="nestedatt--tools--custom--permission_policy"></a>
 ### Nested Schema for `tools.custom.permission_policy`
@@ -914,6 +926,7 @@ Optional:
 Optional:
 
 - `enabled` (Boolean) Whether tools are enabled by default. Defaults to true if not specified.
+Removing it from the configuration keeps the current value, but editing or moving the list entry can reset it.
 - `permission_policy` (Attributes) Default permission policy for tools from this server. Defaults to always_ask. (see [below for nested schema](#nestedatt--tools--mcp_toolset--default_config--permission_policy))
 
 <a id="nestedatt--tools--mcp_toolset--default_config--permission_policy"></a>

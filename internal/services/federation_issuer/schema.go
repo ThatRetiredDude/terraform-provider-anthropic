@@ -42,13 +42,13 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				Required:    true,
 			},
 			"check_jti": schema.BoolAttribute{
-				Description:   "Whether the jwt-bearer exchange enforces JTI single-use (replay protection) for tokens from this issuer. Defaults to true. Applies only to assertions carrying a `jti` claim; tokens without one are accepted without single-use enforcement.",
+				Description:   "Whether the jwt-bearer exchange enforces JTI single-use (replay protection) for tokens from this issuer. Defaults to true. Applies only to assertions carrying a `jti` claim; tokens without one are accepted without single-use enforcement.\nRemoving it from the configuration keeps the current value.",
 				Computed:      true,
 				Optional:      true,
 				PlanModifiers: []planmodifier.Bool{boolplanmodifier.UseStateForUnknown()},
 			},
 			"max_jwt_lifetime_seconds": schema.Int64Attribute{
-				Description: "Maximum allowed iat→exp spread for assertions from this issuer (1-176400 seconds, i.e. up to 49h). Defaults to 3600 (1h). Assertions must carry both `iat` and `exp`; a missing `iat` is rejected.",
+				Description: "Maximum allowed iat→exp spread for assertions from this issuer (1-176400 seconds, i.e. up to 49h). Defaults to 3600 (1h). Assertions must carry both `iat` and `exp`; a missing `iat` is rejected.\nRemoving it from the configuration keeps the current value.",
 				Computed:    true,
 				Optional:    true,
 				Validators: []validator.Int64{
@@ -57,7 +57,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				PlanModifiers: []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
 			},
 			"jwks": schema.SingleNestedAttribute{
-				Description: "How signing keys are obtained. Defaults to OIDC discovery.",
+				Description: "How signing keys are obtained. Defaults to OIDC discovery.\nRemoving it from the configuration keeps the current value.",
 				Computed:    true,
 				Optional:    true,
 				CustomType:  customfield.NewNestedObjectType[FederationIssuerJWKSModel](ctx),

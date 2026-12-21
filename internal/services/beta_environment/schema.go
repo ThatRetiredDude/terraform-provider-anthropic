@@ -86,17 +86,17 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 										Optional:    true,
 										Attributes: map[string]schema.Attribute{
 											"allow_mcp_servers": schema.BoolAttribute{
-												Description: "Permits outbound access to MCP server endpoints configured on the agent, beyond those listed in the `allowed_hosts` array. Defaults to `false`.",
+												Description: "Permits outbound access to MCP server endpoints configured on the agent, beyond those listed in the `allowed_hosts` array. Defaults to `false`.\nRemoving it from the configuration keeps the current value.",
 												Computed:    true,
 												Optional:    true,
 											},
 											"allow_package_managers": schema.BoolAttribute{
-												Description: "Permits outbound access to public package registries (PyPI, npm, etc.) beyond those listed in the `allowed_hosts` array. Defaults to `false` on creation. Must be `true` when `packages` are specified.",
+												Description: "Permits outbound access to public package registries (PyPI, npm, etc.) beyond those listed in the `allowed_hosts` array. Defaults to `false` on creation. Must be `true` when `packages` are specified.\nRemoving it from the configuration keeps the current value.",
 												Computed:    true,
 												Optional:    true,
 											},
 											"allowed_hosts": schema.ListAttribute{
-												Description: "Specifies domains the container can reach.",
+												Description: "Specifies domains the container can reach.\n\nIf you remove it from the configuration, the list keeps its current value.",
 												Computed:    true,
 												Optional:    true,
 												CustomType:  customfield.NewListType[customfield.CaseInsensitiveString](ctx),

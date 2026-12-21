@@ -171,7 +171,7 @@ Optional:
 Optional:
 
 - `id` (String) The `agent` ID.
-- `version` (Number) The specific `agent` version to use. Omit to use the latest version. Must be at least 1 if specified.
+- `version` (Number) The specific `agent` version to use. If you omit it, it stays at the version that was latest when you added the agent, and removing it keeps the current version. An omitted version moves to the latest when `id` or the entry's position in a list changes. To follow new versions, set it to the agent's `version`. Must be at least 1 if specified.
 
 
 <a id="nestedatt--multiagent--coordinator--agents--self"></a>
@@ -642,6 +642,7 @@ Optional:
 Optional:
 
 - `enabled` (Boolean) Whether tools are enabled and available to Claude by default. Defaults to true if not specified.
+Removing it from the configuration keeps the current value, but editing or moving the list entry can reset it.
 - `permission_policy` (Attributes) Default permission policy for tools. Controls whether tool calls are auto-approved or require confirmation. (see [below for nested schema](#nestedatt--tools--agent_toolset_20260401--default_config--permission_policy))
 
 <a id="nestedatt--tools--agent_toolset_20260401--default_config--permission_policy"></a>
@@ -676,7 +677,9 @@ Optional:
 - `description` (String) Description of what the tool does, shown to the agent to help it decide when to use the tool.
 - `input_schema` (String) JSON Schema defining the expected input parameters for the tool.
 - `name` (String) Unique name for the tool. 1-128 characters; letters, digits, underscores, and hyphens.
-- `permission_policy` (Attributes) Permission policy for this tool, evaluated by the server for each call. The decision is in `evaluated_permission` on the call's `agent.custom_tool_use` event. On allow the client runs the tool and sends `user.custom_tool_result`. On ask the client first answers with `user.tool_confirmation` naming the event id and, if it allowed the call, runs the tool and sends `user.custom_tool_result` for the same id. On deny the client does not run the tool: the server closes the call with an error result itself, any result the client sends for that id has no effect, and the agent continues. Defaults to always_allow. (see [below for nested schema](#nestedatt--tools--custom--permission_policy))
+- `permission_policy` (Attributes) Permission policy for this tool, evaluated by the server for each call. The decision is in `evaluated_permission` on the call's `agent.custom_tool_use` event. On allow the client runs the tool and sends `user.custom_tool_result`. On ask the client first answers with `user.tool_confirmation` naming the event id and, if it allowed the call, runs the tool and sends `user.custom_tool_result` for the same id. On deny the client does not run the tool: the server closes the call with an error result itself, any result the client sends for that id has no effect, and the agent continues. Defaults to always_allow.
+
+Removing it resets it to the default, except on Amazon Bedrock. There, removing it keeps the current value, but editing or moving the list entry can reset it. (see [below for nested schema](#nestedatt--tools--custom--permission_policy))
 
 <a id="nestedatt--tools--custom--permission_policy"></a>
 ### Nested Schema for `tools.custom.permission_policy`
@@ -751,6 +754,7 @@ Optional:
 Optional:
 
 - `enabled` (Boolean) Whether tools are enabled by default. Defaults to true if not specified.
+Removing it from the configuration keeps the current value, but editing or moving the list entry can reset it.
 - `permission_policy` (Attributes) Default permission policy for tools from this server. (see [below for nested schema](#nestedatt--tools--mcp_toolset--default_config--permission_policy))
 
 <a id="nestedatt--tools--mcp_toolset--default_config--permission_policy"></a>
@@ -783,7 +787,8 @@ Optional:
 Optional:
 
 - `configs` (Attributes List) Per-tool configuration overrides. Null is treated as an empty array. (see [below for nested schema](#nestedatt--tools--memory_toolset_20261030--configs))
-- `default_config` (Attributes) Default configuration applied to all tools in this set. Defaults: `enabled` true, `permission_policy` `always_allow`. (see [below for nested schema](#nestedatt--tools--memory_toolset_20261030--default_config))
+- `default_config` (Attributes) Default configuration applied to all tools in this set. Defaults: `enabled` true, `permission_policy` `always_allow`.
+Removing it from the configuration keeps the current value, but editing or moving the list entry can reset it. (see [below for nested schema](#nestedatt--tools--memory_toolset_20261030--default_config))
 
 <a id="nestedatt--tools--memory_toolset_20261030--configs"></a>
 ### Nested Schema for `tools.memory_toolset_20261030.configs`
@@ -829,6 +834,7 @@ Optional:
 Optional:
 
 - `enabled` (Boolean) Whether tools are enabled and available to Claude by default. Defaults to true if not specified.
+Removing it from the configuration keeps the current value, but editing or moving the list entry can reset it.
 - `permission_policy` (Attributes) Default permission policy for tools. Controls whether tool calls are auto-approved or require confirmation. (see [below for nested schema](#nestedatt--tools--memory_toolset_20261030--default_config--permission_policy))
 
 <a id="nestedatt--tools--memory_toolset_20261030--default_config--permission_policy"></a>

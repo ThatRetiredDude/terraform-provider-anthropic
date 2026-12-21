@@ -67,6 +67,7 @@ Cannot be updated in place: changing it replaces (destroys and re-creates) the r
 - `deletion_protection` (Boolean) Whether Terraform refuses to destroy or replace the federation rule, which archives it. Defaults to `true`. To destroy or replace it, set this to `false` and apply that change first.
 - `description` (String) Optional free-text description.
 - `token_lifetime_seconds` (Number) Lifetime in seconds for access tokens minted via this rule (60-86400). Defaults to 3600 (1h). Minted tokens are capped at `max(60, min(this value, 2 × remaining assertion validity))` seconds.
+Removing it from the configuration keeps the current value.
 - `workspace_id` (String) ID of the workspace to enable this rule in. Required unless `applies_to_all_workspaces` is `true`. Changing it disables the rule in the old workspace. Removing it leaves the rule's workspaces as they are. To add workspaces, use `anthropic_federation_rule_workspace`.
 
 ### Read-Only

@@ -55,7 +55,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 								Optional:    true,
 							},
 							"version": schema.Int64Attribute{
-								Description: "The agent version to deploy. If you omit it, the deployment pins the latest version when it is created or `id` changes.",
+								Description: "The agent version to deploy. If you omit it, the deployment pins the latest version when it is created or `id` changes, and removing it keeps the current version. To follow new versions, set it to the agent's `version`.",
 								Computed:    true,
 								Optional:    true,
 							},

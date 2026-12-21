@@ -37,6 +37,7 @@ Cannot be updated in place: changing it replaces (destroys and re-creates) the r
 - `description` (String) Optional free-text description.
 - `organization_role` (String) Org-level role. Defaults to `developer`.
 Available values: "admin", "developer".
+Removing it from the configuration keeps the current value.
 
 ### Read-Only
 

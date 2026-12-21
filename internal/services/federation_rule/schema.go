@@ -107,7 +107,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				PlanModifiers: []planmodifier.Bool{boolplanmodifier.UseStateForUnknown()},
 			},
 			"token_lifetime_seconds": schema.Int64Attribute{
-				Description: "Lifetime in seconds for access tokens minted via this rule (60-86400). Defaults to 3600 (1h). Minted tokens are capped at `max(60, min(this value, 2 × remaining assertion validity))` seconds.",
+				Description: "Lifetime in seconds for access tokens minted via this rule (60-86400). Defaults to 3600 (1h). Minted tokens are capped at `max(60, min(this value, 2 × remaining assertion validity))` seconds.\nRemoving it from the configuration keeps the current value.",
 				Computed:    true,
 				Optional:    true,
 				Validators: []validator.Int64{

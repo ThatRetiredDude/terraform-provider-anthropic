@@ -84,8 +84,12 @@ Optional:
 Optional:
 
 - `allow_mcp_servers` (Boolean) Permits outbound access to MCP server endpoints configured on the agent, beyond those listed in the `allowed_hosts` array. Defaults to `false`.
+Removing it from the configuration keeps the current value.
 - `allow_package_managers` (Boolean) Permits outbound access to public package registries (PyPI, npm, etc.) beyond those listed in the `allowed_hosts` array. Defaults to `false` on creation. Must be `true` when `packages` are specified.
+Removing it from the configuration keeps the current value.
 - `allowed_hosts` (List of String) Specifies domains the container can reach.
+
+If you remove it from the configuration, the list keeps its current value.
 
 
 <a id="nestedatt--config--cloud--networking--unrestricted"></a>
