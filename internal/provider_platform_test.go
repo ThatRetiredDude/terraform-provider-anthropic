@@ -478,7 +478,7 @@ func TestABedrockBlockSaysWhereItActs(t *testing.T) {
 }
 
 // A gateway gets the provider block's betas after the request's own, as the
-// Anthropic API does.
+// Anthropic API does, and on one header line.
 func TestProviderBetasGoToTheGateway(t *testing.T) {
 	for name, block := range map[string]map[string]string{
 		"aws": {
@@ -498,15 +498,85 @@ func TestProviderBetasGoToTheGateway(t *testing.T) {
 			if !ok {
 				t.Fatalf("ResourceData = %T: %v", resp.ResourceData, errorSummaries(resp))
 			}
+			lastBetas := func() []string {
+				g.mu.Lock()
+				defer g.mu.Unlock()
+				return g.requests[len(g.requests)-1].Header.Values("Anthropic-Beta")
+			}
 			if _, err := data.Client.Beta.Skills.List(context.Background(), anthropic.BetaSkillListParams{Betas: []string{"own-1"}}); err != nil {
 				t.Fatal(err)
 			}
-			g.mu.Lock()
-			defer g.mu.Unlock()
-			if got := g.requests[len(g.requests)-1].Header.Values("Anthropic-Beta"); !slices.Equal(got, []string{"own-1,all-1,all-2"}) {
+			if got := lastBetas(); !slices.Equal(got, []string{"own-1,all-1,all-2"}) {
 				t.Errorf("Anthropic-Beta = %q", got)
 			}
+			// The SDK adds a beta of its own to this request.
+			if _, err := data.Client.Beta.Agents.List(context.Background(), anthropic.BetaAgentListParams{}); err != nil {
+				t.Fatal(err)
+			}
+			if got := lastBetas(); len(got) != 1 || !strings.HasPrefix(got[0], "managed-agents-") || !strings.HasSuffix(got[0], ",all-1,all-2") {
+				t.Errorf("Anthropic-Beta = %q, want one line", got)
+			}
 		})
+	}
+}
+
+// AWS credentials sign the betas, so the one line has to be there by then.
+func TestSignedRequestsCarryTheBetasOnOneLine(t *testing.T) {
+	for name, tc := range map[string]struct {
+		block   map[string]string
+		service string
+		list    func(*anthropic.Client) error
+	}{
+		"aws": {
+			map[string]string{
+				"platform": "aws", "aws_region": "us-east-1", "aws_account_id": "unchecked",
+				"workspace_id": testWorkspace, "betas": "all-1,all-2",
+			},
+			"aws-external-anthropic",
+			func(client *anthropic.Client) error {
+				_, err := client.Beta.Agents.List(context.Background(), anthropic.BetaAgentListParams{})
+				return err
+			},
+		},
+		"bedrock": {
+			bedrockBlock(map[string]string{"betas": "all-1,all-2"}),
+			"bedrock",
+			func(client *anthropic.Client) error {
+				_, err := client.Beta.Bedrock.Agents.List(context.Background(), anthropic.BetaBedrockAgentListParams{})
+				return err
+			},
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			ambientFirstPartyEnv(t)
+			awsCredentials(t)
+			g := newGateway(t)
+			r := g.send(t, configure(t, tc.block), tc.list)
+			verifySigV4(t, r, nil, tc.service)
+			if auth := r.Header.Get("Authorization"); !strings.Contains(auth, "anthropic-beta") {
+				t.Errorf("the signature leaves out anthropic-beta: %q", auth)
+			}
+			if got := r.Header.Values("Anthropic-Beta"); len(got) != 1 || !strings.HasPrefix(got[0], "managed-agents-") || !strings.HasSuffix(got[0], ",all-1,all-2") {
+				t.Errorf("Anthropic-Beta = %q, want one line", got)
+			}
+		})
+	}
+}
+
+// The block's betas go out as written, also beside a beta that the API refuses
+// them with.
+func TestMemoryStoreRequestsKeepTheBlockBetas(t *testing.T) {
+	ambientFirstPartyEnv(t)
+	g := newGateway(t)
+	r := g.send(t, configure(t, map[string]string{
+		"platform": "google_cloud", "google_cloud_project": "proj", "workspace_id": testWorkspace,
+		"auth_token": "google-token", "betas": "managed-agents-2026-04-01",
+	}), func(client *anthropic.Client) error {
+		_, err := client.Beta.MemoryStores.List(context.Background(), anthropic.BetaMemoryStoreListParams{})
+		return err
+	})
+	if got := r.Header.Values("Anthropic-Beta"); len(got) != 1 || !strings.HasPrefix(got[0], "agent-memory-") || !strings.HasSuffix(got[0], ",managed-agents-2026-04-01") {
+		t.Errorf("Anthropic-Beta = %q, want one line", got)
 	}
 }
 
