@@ -227,8 +227,8 @@ func (p *AnthropicProvider) configurePlatform(ctx context.Context, data Anthropi
 			where = fmt.Sprintf("project %s of %s", workspaceID, where)
 		}
 	}
-	// The product headers are set in a middleware, not the transport, because a
-	// SigV4 signature covers them.
+	// The headers are set in a middleware, not the transport, because a SigV4
+	// signature covers them.
 	transport := p.gatewayTransport
 	if transport == nil {
 		transport = http.DefaultTransport
@@ -242,6 +242,7 @@ func (p *AnthropicProvider) configurePlatform(ctx context.Context, data Anthropi
 		option.WithHTTPClient(&http.Client{Transport: transport}),
 		option.WithMiddleware(func(r *http.Request, next option.MiddlewareNext) (*http.Response, error) {
 			product.Identify(r)
+			joinBetas(r.Header)
 			return next(r)
 		}),
 	)
@@ -264,4 +265,13 @@ func (p *AnthropicProvider) configurePlatform(ctx context.Context, data Anthropi
 	tflog.Debug(ctx, "This run reads and changes resources in "+where+".")
 	resp.DataSourceData = providerData
 	resp.ResourceData = providerData
+}
+
+// joinBetas puts every beta on one header line. The provider block's betas are
+// added as a second line, and Google Cloud reads only the last one, which drops
+// the beta that a request such as an agent's needs.
+func joinBetas(header http.Header) {
+	if betas := header.Values("anthropic-beta"); len(betas) > 1 {
+		header.Set("anthropic-beta", strings.Join(betas, ","))
+	}
 }
