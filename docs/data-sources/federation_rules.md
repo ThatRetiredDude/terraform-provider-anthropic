@@ -19,7 +19,7 @@ description: |-
 
 - `include_archived` (Boolean) Include archived resources. Defaults to false.
 - `issuer_id` (String) Filter to rules referencing this federation issuer.
-- `max_items` (Number) Max items to fetch, default: 1000
+- `max_items` (Number) Maximum number of items to fetch. If unset or 0, all items are fetched.
 
 ### Read-Only
 

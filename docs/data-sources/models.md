@@ -17,7 +17,7 @@ description: |-
 
 ### Optional
 
-- `max_items` (Number) Max items to fetch, default: 1000
+- `max_items` (Number) Maximum number of items to fetch. If unset or 0, all items are fetched.
 - `model_lifecycle` (List of String) Filter the list to models in any of the given lifecycle stages (`active`, `deprecated`, or `retired`). Up to 3 values. When omitted, the list contains the `active` and `deprecated` models; `retired` models appear only when `retired` is requested explicitly.
 An empty list matches nothing.
 

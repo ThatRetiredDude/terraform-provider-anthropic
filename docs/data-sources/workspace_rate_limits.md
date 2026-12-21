@@ -24,7 +24,7 @@ description: |-
 - `group_type` (String) Filter by group type.
 Available values: "batch", "files", "model_group", "skills", "token_count", "web_search".
 - `include_inherited` (Boolean) Also list the limiter values the workspace inherits from the organization, including groups with no workspace-level override.
-- `max_items` (Number) Max items to fetch, default: 1000
+- `max_items` (Number) Maximum number of items to fetch. If unset or 0, all items are fetched.
 
 ### Read-Only
 

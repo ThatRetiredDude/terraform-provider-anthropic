@@ -18,7 +18,7 @@ description: |-
 ### Optional
 
 - `betas` (List of String) Values to send in the `anthropic-beta` header, in addition to `webhooks-2026-10-07` (always sent) and the provider's `betas`.
-- `max_items` (Number) Max items to fetch, default: 1000
+- `max_items` (Number) Maximum number of items to fetch. If unset or 0, all items are fetched.
 - `order` (String) Sort order by `created_at`. Defaults to `desc`, newest first.
 Available values: "asc", "desc".
 

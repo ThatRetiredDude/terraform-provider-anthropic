@@ -18,7 +18,7 @@ description: |-
 ### Optional
 
 - `betas` (List of String) Values to send in the `anthropic-beta` header, in addition to the provider's `betas`.
-- `max_items` (Number) Max items to fetch, default: 1000
+- `max_items` (Number) Maximum number of items to fetch. If unset or 0, all items are fetched.
 - `workspace_ids` (List of String) Return only the destinations that cover at least one of these workspaces (`wrkspc_...`).
 
 Send at most 100 IDs, as `workspace_ids[]`. A destination covers a workspace when its `workspaces.type` is `all`, when its `include` list has the workspace, or when its `exclude` list doesn't have it. Destinations in either state can match. An ID that isn't the ID of one of the organization's workspaces doesn't match any destination, not even one whose type is `all`.

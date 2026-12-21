@@ -19,7 +19,7 @@ description: |-
 
 - `group_type` (String) Filter by group type.
 Available values: "batch", "files", "model_group", "skills", "token_count", "web_search".
-- `max_items` (Number) Max items to fetch, default: 1000
+- `max_items` (Number) Maximum number of items to fetch. If unset or 0, all items are fetched.
 - `model` (String) Filter to the single entry containing this model. Accepts full model names and aliases. Returns 404 if the model is not found or has no rate limits for this organization.
 
 ### Read-Only

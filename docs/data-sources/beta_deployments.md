@@ -22,7 +22,7 @@ description: |-
 - `created_at_gte` (String) Return deployments created at or after this time (inclusive).
 - `created_at_lte` (String) Return deployments created at or before this time (inclusive).
 - `include_archived` (Boolean) When true, includes archived deployments. Default: false (exclude archived).
-- `max_items` (Number) Max items to fetch, default: 1000
+- `max_items` (Number) Maximum number of items to fetch. If unset or 0, all items are fetched.
 - `status` (String) Filter by status: `active` or `paused`. Omit for both. To include archived deployments, use `include_archived` instead; the two cannot be combined.
 Available values: "active", "paused".
 

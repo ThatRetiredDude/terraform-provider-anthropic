@@ -56,9 +56,7 @@ func (d *WorkspaceRateLimitsDataSource) Read(ctx context.Context, req datasource
 
 	maxItems := int(data.MaxItems.ValueInt64())
 	acc := []attr.Value{}
-	if maxItems <= 0 {
-		maxItems = 1000
-	}
+	previousPage := ""
 	page, err := d.client.Organization.Workspaces.RateLimits.List(
 		ctx,
 		data.WorkspaceID.ValueString(),
@@ -77,8 +75,13 @@ func (d *WorkspaceRateLimitsDataSource) Read(ctx context.Context, req datasource
 			resp.Diagnostics.AddError("failed to unmarshal http request", logging.ErrorDetail(err, nil))
 			return
 		}
+		if string(bytes) == previousPage {
+			resp.Diagnostics.AddError("Unable to read the whole list", "The API returned the same page twice. Try again, and report this if it keeps happening.")
+			return
+		}
+		previousPage = string(bytes)
 		acc = append(acc, env.Data.Elements()...)
-		if len(acc) >= maxItems {
+		if maxItems > 0 && len(acc) >= maxItems {
 			break
 		}
 		page, err = page.GetNextPage()
@@ -88,7 +91,9 @@ func (d *WorkspaceRateLimitsDataSource) Read(ctx context.Context, req datasource
 		}
 	}
 
-	acc = acc[:min(len(acc), maxItems)]
+	if maxItems > 0 && len(acc) >= maxItems {
+		acc = acc[:maxItems]
+	}
 	result, diags := customfield.NewObjectListFromAttributes[WorkspaceRateLimitsItemsDataSourceModel](ctx, acc)
 	resp.Diagnostics.Append(diags...)
 	data.Items = result
