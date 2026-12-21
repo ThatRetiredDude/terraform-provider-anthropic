@@ -58,7 +58,9 @@ resource "anthropic_beta_deployment" "example_beta_deployment" {
 - `description` (String) Description of what the deployment does.
 - `metadata` (Map of String) Arbitrary key-value metadata. Maximum 16 pairs, keys up to 64 chars, values up to 512 chars.
 - `resources` (Attributes List) Resources (e.g. repositories, files) to mount into each session's container. Maximum 500. (see [below for nested schema](#nestedatt--resources))
-- `schedule` (Attributes) Optional recurring cron schedule. When present, the deployment fires automatically. Both expression and timezone are required when schedule is set. (see [below for nested schema](#nestedatt--schedule))
+- `schedule` (Attributes) Optional recurring cron schedule. When present, the deployment fires automatically. Both expression and timezone are required when schedule is set.
+
+Without `budget`, sessions have no spend cap of their own. A budget applies per session, not across runs. (see [below for nested schema](#nestedatt--schedule))
 - `vault_ids` (List of String) Vault IDs for stored credentials the agent can use during sessions created from this deployment. Maximum 50.
 
 ### Read-Only
