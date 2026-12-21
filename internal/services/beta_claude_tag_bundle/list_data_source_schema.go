@@ -49,11 +49,11 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 							CustomType:  timetypes.RFC3339Type{},
 						},
 						"description": schema.StringAttribute{
-							Description: "What the Bundle is for. Null when it has none. Read-only.",
+							Description: "What the Bundle is for. Null when it has none.",
 							Computed:    true,
 						},
 						"display_name": schema.StringAttribute{
-							Description: "The Bundle's name. Always set. Read-only.",
+							Description: "The Bundle's name. Always set.",
 							Computed:    true,
 						},
 						"instructions": schema.StringAttribute{

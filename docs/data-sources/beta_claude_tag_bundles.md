@@ -30,8 +30,8 @@ description: |-
 Read-Only:
 
 - `created_at` (String) Time the Bundle was created.
-- `description` (String) What the Bundle is for. Null when it has none. Read-only.
-- `display_name` (String) The Bundle's name. Always set. Read-only.
+- `description` (String) What the Bundle is for. Null when it has none.
+- `display_name` (String) The Bundle's name. Always set.
 - `id` (String) The Bundle's identifier. Starts with `capp_`.
 - `instructions` (String) Instructions for Claude, added to the instructions of every session that can use the Bundle. Null when it has none.
 - `updated_at` (String) Time of the last change to the Bundle.

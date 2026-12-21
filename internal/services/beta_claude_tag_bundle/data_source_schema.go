@@ -17,7 +17,7 @@ var _ datasource.DataSourceWithConfigValidators = (*BetaClaudeTagBundleDataSourc
 
 func DataSourceSchema(ctx context.Context) schema.Schema {
 	return schema.Schema{
-		MarkdownDescription: "A named set of access that Claude can use in a Slack channel or a Slack workspace: connectors, Plugins, repositories and credentials. Created and edited in claude.ai; this API also changes its instructions, Plugins and repositories.",
+		MarkdownDescription: "A named set of access that Claude can use in a Slack channel or a Slack workspace: connectors, Plugins, repositories, credentials, and domains. You can create and edit a Bundle in claude.ai or through this API. You can change its connectors or delete the Bundle only in claude.ai.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Description: "The Bundle's identifier, starting with `capp_`.",
@@ -39,11 +39,11 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 				CustomType:  timetypes.RFC3339Type{},
 			},
 			"description": schema.StringAttribute{
-				Description: "What the Bundle is for. Null when it has none. Read-only.",
+				Description: "What the Bundle is for. Null when it has none.",
 				Computed:    true,
 			},
 			"display_name": schema.StringAttribute{
-				Description: "The Bundle's name. Always set. Read-only.",
+				Description: "The Bundle's name. Always set.",
 				Computed:    true,
 			},
 			"instructions": schema.StringAttribute{
