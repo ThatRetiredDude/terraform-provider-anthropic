@@ -79,7 +79,7 @@ resource "anthropic_beta_agent" "writer" {
   description = "Turns research digests into a formatted briefing document and data appendix."
 
   model = {
-    id = "claude-sonnet-5"
+    id = "claude-sonnet-5-6"
   }
 
   system = "Write clear, sourced briefings. Produce a .docx for prose and an .xlsx appendix for any tables."
@@ -107,7 +107,7 @@ resource "anthropic_beta_agent" "lead" {
   description = "Plans the briefing, fans work out to the researcher and writer, assembles the result."
 
   model = {
-    id     = "claude-opus-5"
+    id     = "claude-opus-5-6"
     effort = { high = {} }
   }
 

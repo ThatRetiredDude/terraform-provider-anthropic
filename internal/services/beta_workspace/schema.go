@@ -63,13 +63,13 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown(), customfield.FixedOnceSet()},
 			},
 			"data_residency": schema.SingleNestedAttribute{
-				Description: "Data residency configuration for the workspace. If omitted, defaults to `workspace_geo: \"us\"`, `allowed_inference_geos: \"unrestricted\"`, and `default_inference_geo: \"global\"`.",
+				Description: "Data residency configuration for the workspace. If omitted, defaults to `workspace_geo: \"us\"`, `allowed_inference_geos: \"unrestricted\"`, and `default_inference_geo: \"global\"`.\nRemoving it from the configuration keeps the current value.",
 				Computed:    true,
 				Optional:    true,
 				CustomType:  customfield.NewNestedObjectType[BetaWorkspaceDataResidencyModel](ctx),
 				Attributes: map[string]schema.Attribute{
 					"allowed_inference_geos": schema.ListAttribute{
-						Description: "Permitted inference geo values. Defaults to 'unrestricted' if omitted, which allows all geos. Use the string 'unrestricted' to allow all geos, or a list of specific geos.\nHere the API value \"unrestricted\" is the one-element list `[\"unrestricted\"]`.",
+						Description: "Permitted inference geo values. Defaults to 'unrestricted' if omitted, which allows all geos. Use the string 'unrestricted' to allow all geos, or a list of specific geos.\nHere the API value \"unrestricted\" is the one-element list `[\"unrestricted\"]`.\nRemoving it from the configuration keeps the current value.",
 						Computed:    true,
 						Optional:    true,
 						Validators: []validator.List{
@@ -86,7 +86,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						ElementType: types.StringType,
 					},
 					"default_inference_geo": schema.StringAttribute{
-						Description: "Default inference geo applied when requests omit the parameter. Defaults to 'global' if omitted. Must be a member of `allowed_inference_geos` unless `allowed_inference_geos` is `\"unrestricted\"`.\nAvailable values: \"global\", \"us\".",
+						Description: "Default inference geo applied when requests omit the parameter. Defaults to 'global' if omitted. Must be a member of `allowed_inference_geos` unless `allowed_inference_geos` is `\"unrestricted\"`.\nAvailable values: \"global\", \"us\".\nRemoving it from the configuration keeps the current value.",
 						Computed:    true,
 						Optional:    true,
 						Validators: []validator.String{
@@ -106,7 +106,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				PlanModifiers: []planmodifier.Object{objectplanmodifier.UseStateForUnknown()},
 			},
 			"inference_data_privacy": schema.SingleNestedAttribute{
-				Description: "Where the Workspace's retained inference data and transcript copies go, and whether Anthropic's human review applies.\n\nTo use this argument, put `efs-2026-10-01` in `betas`. Without it, an apply that sets this argument fails, and Terraform reads no value for it.\n\nAnthropic must have enabled your organization for External Storage before you set a storage member, and for human review control before you set `human_review`. Otherwise the apply fails with a 400 that says the field isn't valid.\n\nAn Admin API key can't set this field, because it doesn't belong to a user or a service account. Use an API key that belongs to one, or an OAuth token.\n\nTo attach External Storage, write `safeguards_storage = { external = { external_storage_id = \"estrg_...\" } }`. `transcripts_storage` takes the same form, and you can set either alone. To detach, set the member to `{ internal = {} }`. With zero data retention, set `safeguards_storage` to `{ none = {} }` instead. An attach or a detach takes effect some time after the apply.\n\nTerraform manages only the members that you set. If you take a member or the whole block out of the configuration, the workspace keeps the values it has, and Terraform plans no change.",
+				Description: "Where the Workspace's retained inference data and transcript copies go, and whether Anthropic's human review applies.\n\nTo use this argument, put `efs-2026-10-01` in `betas`. Without it, an apply that sets this argument fails, and Terraform reads no value for it.\n\nAnthropic must have enabled your organization for External Storage before you set `transcripts_storage` or an `external` `safeguards_storage`, and for human review control before you set `human_review`. Otherwise the apply fails with a 400.\n\nTo set this field, use an OAuth token or an API key that belongs to a user or a service account. An Admin API key can only set `safeguards_storage` to `none`, and only if the organization is on zero data retention and the change doesn't detach storage.\n\nTo attach External Storage, write `safeguards_storage = { external = { external_storage_id = \"estrg_...\" } }`. `transcripts_storage` takes the same form, and you can set either alone. To detach, set the member to `{ internal = {} }`. With zero data retention, set `safeguards_storage` to `{ none = {} }` instead. An attach or a detach takes effect some time after the apply.\n\nTerraform manages only the members that you set. If you take a member or the whole block out of the configuration, the workspace keeps the values it has, and Terraform plans no change.",
 				Computed:    true,
 				Optional:    true,
 				CustomType:  customfield.NewNestedObjectType[BetaWorkspaceInferenceDataPrivacyModel](ctx),

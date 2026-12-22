@@ -54,7 +54,7 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 				ElementType: types.StringType,
 			},
 			"max_items": schema.Int64Attribute{
-				Description: "Max items to fetch, default: 1000",
+				Description: "Maximum number of items to fetch. If unset or 0, all items are fetched.",
 				Optional:    true,
 				Validators: []validator.Int64{
 					int64validator.AtLeast(0),
@@ -144,7 +144,7 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 							Computed:    true,
 						},
 						"inference_data_privacy": schema.SingleNestedAttribute{
-							Description: "Where the Workspace's retained inference data and transcript copies go, and whether Anthropic's human review applies. Terraform reads it only if `betas` includes `efs-2026-10-01`, and each member only if your organization is enabled for it.",
+							Description: "Where the Workspace's retained inference data and transcript copies go, and whether Anthropic's human review applies. Terraform reads this attribute only if you put `efs-2026-10-01` in `betas`. The attribute includes `safeguards_storage` even if your organization doesn't have External Storage enabled. Each of the other nested attributes has a value only if the corresponding feature is enabled.",
 							Computed:    true,
 							CustomType:  customfield.NewNestedObjectType[BetaWorkspacesInferenceDataPrivacyDataSourceModel](ctx),
 							Attributes: map[string]schema.Attribute{
@@ -163,7 +163,7 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 									},
 								},
 								"safeguards_storage": schema.SingleNestedAttribute{
-									Description: "Where the data Anthropic's safeguards systems retain for the Workspace goes. `external` sends it to the External Storage that `external_storage_id` names. `internal` means no External Storage: it goes to Anthropic's storage or, on a cloud provider's platform, to that provider's storage. `none` means that the organization's zero data retention applies. A recent change may not have taken effect yet.",
+									Description: "Where the data Anthropic's safeguards systems retain for the Workspace goes. `external` sends it to the External Storage that `external_storage_id` names. `internal` means no External Storage: it goes to Anthropic's storage or, on a cloud provider's platform, to that provider's storage. `none` means that the organization's zero data retention applies, even if External Storage is still attached. A recent change may not have taken effect yet.",
 									Computed:    true,
 									CustomType:  customfield.NewNestedObjectType[BetaWorkspacesInferenceDataPrivacySafeguardsStorageDataSourceModel](ctx),
 									Attributes: map[string]schema.Attribute{

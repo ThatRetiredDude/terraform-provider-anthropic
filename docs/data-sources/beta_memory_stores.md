@@ -21,7 +21,7 @@ description: |-
 - `created_at_gte` (String) Return only memory stores created at or after this time (inclusive).
 - `created_at_lte` (String) Return only memory stores created at or before this time (inclusive).
 - `include_archived` (Boolean) When `true`, archived stores are included in the results. Defaults to `false` (archived stores are excluded).
-- `max_items` (Number) Max items to fetch, default: 1000
+- `max_items` (Number) Maximum number of items to fetch. If unset or 0, all items are fetched.
 
 ### Read-Only
 

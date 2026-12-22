@@ -19,7 +19,7 @@ description: |-
 
 - `betas` (List of String) Values to send in the `anthropic-beta` header, in addition to `managed-agents-2026-04-01` (always sent) and the provider's `betas`.
 - `include_archived` (Boolean) Include archived environments in the response
-- `max_items` (Number) Max items to fetch, default: 1000
+- `max_items` (Number) Maximum number of items to fetch. If unset or 0, all items are fetched.
 
 ### Read-Only
 

@@ -44,7 +44,8 @@ resource "anthropic_beta_workspace" "example_beta_workspace" {
 ### Optional
 
 - `betas` (List of String) Values to send in the `anthropic-beta` header, in addition to the provider's `betas`. Changing only this list updates the resource in place. If the API stops accepting a value, correct the list and run `terraform apply -refresh=false`.
-- `data_residency` (Attributes) Data residency configuration for the workspace. If omitted, defaults to `workspace_geo: "us"`, `allowed_inference_geos: "unrestricted"`, and `default_inference_geo: "global"`. (see [below for nested schema](#nestedatt--data_residency))
+- `data_residency` (Attributes) Data residency configuration for the workspace. If omitted, defaults to `workspace_geo: "us"`, `allowed_inference_geos: "unrestricted"`, and `default_inference_geo: "global"`.
+Removing it from the configuration keeps the current value. (see [below for nested schema](#nestedatt--data_residency))
 - `deletion_protection` (Boolean) Whether Terraform refuses to destroy or replace the workspace, which archives it. Defaults to `true`. To destroy or replace it, set this to `false` and apply that change first.
 - `display_color` (String) Hex color code representing the Workspace in the Anthropic Console.
 - `external_key_id` (String) ID of the customer-managed encryption key (CMEK) configuration to use for this
@@ -68,9 +69,9 @@ This value cannot be changed once it is set: a plan that changes it fails.
 
 To use this argument, put `efs-2026-10-01` in `betas`. Without it, an apply that sets this argument fails, and Terraform reads no value for it.
 
-Anthropic must have enabled your organization for External Storage before you set a storage member, and for human review control before you set `human_review`. Otherwise the apply fails with a 400 that says the field isn't valid.
+Anthropic must have enabled your organization for External Storage before you set `transcripts_storage` or an `external` `safeguards_storage`, and for human review control before you set `human_review`. Otherwise the apply fails with a 400.
 
-An Admin API key can't set this field, because it doesn't belong to a user or a service account. Use an API key that belongs to one, or an OAuth token.
+To set this field, use an OAuth token or an API key that belongs to a user or a service account. An Admin API key can only set `safeguards_storage` to `none`, and only if the organization is on zero data retention and the change doesn't detach storage.
 
 To attach External Storage, write `safeguards_storage = { external = { external_storage_id = "estrg_..." } }`. `transcripts_storage` takes the same form, and you can set either alone. To detach, set the member to `{ internal = {} }`. With zero data retention, set `safeguards_storage` to `{ none = {} }` instead. An attach or a detach takes effect some time after the apply.
 
@@ -107,8 +108,10 @@ Optional:
 
 - `allowed_inference_geos` (List of String) Permitted inference geo values. Defaults to 'unrestricted' if omitted, which allows all geos. Use the string 'unrestricted' to allow all geos, or a list of specific geos.
 Here the API value "unrestricted" is the one-element list `["unrestricted"]`.
+Removing it from the configuration keeps the current value.
 - `default_inference_geo` (String) Default inference geo applied when requests omit the parameter. Defaults to 'global' if omitted. Must be a member of `allowed_inference_geos` unless `allowed_inference_geos` is `"unrestricted"`.
 Available values: "global", "us".
+Removing it from the configuration keeps the current value.
 - `workspace_geo` (String) Geographic region for workspace data storage. Immutable after creation. Defaults to 'us' if omitted.
 Available values: "us".
 This value can only be set when the resource is created: a plan that changes it fails.

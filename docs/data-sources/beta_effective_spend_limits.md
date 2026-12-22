@@ -17,7 +17,7 @@ description: |-
 
 ### Optional
 
-- `max_items` (Number) Max items to fetch, default: 1000
+- `max_items` (Number) Maximum number of items to fetch. If unset or 0, all items are fetched.
 - `period` (List of String) Restrict the report to these limit periods. Omit to return one row per period each member resolves a spend limit for.
 An empty list matches nothing.
 - `user_ids` (List of String) Restrict the report to these members, by tagged user ID (`user_...`). At most 100 entries.

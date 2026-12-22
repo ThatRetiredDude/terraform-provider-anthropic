@@ -21,7 +21,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 		MarkdownDescription: "Whether the Compliance API is turned on for the organization.\n\nDestroying this resource removes it from the Terraform state but does not change it in the API. To turn the Compliance API off, apply `state = { disabled = {} }` before you remove the resource.",
 		Attributes: map[string]schema.Attribute{
 			"state": schema.SingleNestedAttribute{
-				Description: "Desired state.",
+				Description: "Turns the Compliance API on or off. Turning it off stops activity recording, and missed events can't be recovered.",
 				Required:    true,
 				Attributes: map[string]schema.Attribute{
 					"enabled": schema.SingleNestedAttribute{

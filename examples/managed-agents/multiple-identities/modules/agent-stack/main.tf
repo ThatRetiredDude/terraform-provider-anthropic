@@ -18,7 +18,7 @@ resource "anthropic_beta_environment" "sandbox" {
 
 resource "anthropic_beta_agent" "assistant" {
   name   = "${var.name}-assistant"
-  model  = { id = "claude-opus-5" }
+  model  = { id = "claude-opus-5-6" }
   system = "You are a concise, careful assistant."
   tools  = [{ agent_toolset_20260401 = {} }]
 }

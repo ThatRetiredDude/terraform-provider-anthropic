@@ -185,7 +185,7 @@ resource "anthropic_beta_agent" "coder" {
   description = "Fixes issues end to end: reads the Linear ticket, changes the code, opens a PR."
 
   model = {
-    id     = "claude-opus-5"
+    id     = "claude-opus-5-6"
     effort = { high = {} }
   }
 

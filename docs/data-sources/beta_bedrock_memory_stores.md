@@ -22,7 +22,7 @@ description: |-
 - `created_at_lte` (String) Return only memory stores created at or before this time.
 - `created_by_me` (Boolean) When true, returns only memory stores that the caller created. Default: false.
 - `include_archived` (Boolean) Include archived stores in results. Defaults to false.
-- `max_items` (Number) Max items to fetch, default: 1000
+- `max_items` (Number) Maximum number of items to fetch. If unset or 0, all items are fetched.
 
 ### Read-Only
 

@@ -38,7 +38,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				Required:    true,
 			},
 			"workspaces": schema.SingleNestedAttribute{
-				Description: "Which of the organization's workspaces the destination covers.\n\nA workspace added to or removed from the list outside Terraform shows in the plan, and the apply undoes that change, which can start or stop that workspace's export. If the list is managed outside Terraform, set `lifecycle { ignore_changes = [workspaces] }`. A configuration can list at most 100 workspaces; to cover more, use `all`, or `exclude` with the workspaces to leave out.\n\nOn Claude Platform on AWS, Terraform needs the `ListAccountTelemetryDestinationWorkspaces` action to read the list; without it, Terraform warns and does not see changes to the list. Terraform sees only the workspaces of your account and Region. An apply that changes `workspaces` can remove the others from the list, and the plan does not show that.",
+				Description: "Which of the organization's workspaces the destination covers.\n\n`all` covers every current and future workspace. `exclude` does the same but skips the ones you list. On Claude Platform on AWS, both apply to every Region.\n\nA workspace added to or removed from the list outside Terraform shows in the plan, and the apply undoes that change, which can start or stop that workspace's export. If the list is managed outside Terraform, set `lifecycle { ignore_changes = [workspaces] }`. A configuration can list at most 100 workspaces; to cover more, use `all`, or `exclude` with the workspaces to leave out.\n\nOn Claude Platform on AWS, Terraform needs the `ListAccountTelemetryDestinationWorkspaces` action to read the list; without it, Terraform warns and does not see changes to the list. Terraform sees only the workspaces of your account and Region. An apply that replaces the destination or switches between `all`, `include`, and `exclude` can remove the others from the list, and the plan does not show that.",
 				Required:    true,
 				Attributes: map[string]schema.Attribute{
 					"all": schema.SingleNestedAttribute{
@@ -91,7 +91,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				CustomType:  customfield.NewNestedObjectType[BetaTelemetryDestinationTracesModel](ctx),
 				Attributes: map[string]schema.Attribute{
 					"content_mode": schema.StringAttribute{
-						Description: "What the exported spans contain. Defaults to `metadata_only` on create.\n\nOn update, `null` sets `metadata_only`.\n\nIn Terraform, if you remove `content_mode` from the configuration, the destination keeps its current value, so a destination set to `content` keeps exporting content. To go back, set `content_mode = \"metadata_only\"` explicitly.\nAvailable values: \"metadata_only\", \"content\".",
+						Description: "What the exported spans contain. Defaults to `metadata_only` on create.\n\nOn update, `null` sets `metadata_only`.\n\nIn Terraform, if you remove `content_mode` from the configuration, the destination keeps its current value, so a destination set to `content` keeps exporting content. To go back, set `content_mode = \"metadata_only\"` explicitly.\n\n`content` adds model prompts, responses, and tool inputs and outputs.\nAvailable values: \"metadata_only\", \"content\".",
 						Computed:    true,
 						Optional:    true,
 						Validators: []validator.String{

@@ -26,7 +26,7 @@ resource "anthropic_compliance_settings" "example_compliance_settings" {
 
 ### Required
 
-- `state` (Attributes) Desired state. (see [below for nested schema](#nestedatt--state))
+- `state` (Attributes) Turns the Compliance API on or off. Turning it off stops activity recording, and missed events can't be recovered. (see [below for nested schema](#nestedatt--state))
 
 <a id="nestedatt--state"></a>
 ### Nested Schema for `state`

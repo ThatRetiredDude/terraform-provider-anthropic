@@ -28,7 +28,7 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 				Optional:    true,
 			},
 			"max_items": schema.Int64Attribute{
-				Description: "Max items to fetch, default: 1000",
+				Description: "Maximum number of items to fetch. If unset or 0, all items are fetched.",
 				Optional:    true,
 				Validators: []validator.Int64{
 					int64validator.AtLeast(0),

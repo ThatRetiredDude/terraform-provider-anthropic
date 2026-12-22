@@ -18,7 +18,7 @@ description: |-
 ### Optional
 
 - `include_archived` (Boolean) Include archived resources. Defaults to false.
-- `max_items` (Number) Max items to fetch, default: 1000
+- `max_items` (Number) Maximum number of items to fetch. If unset or 0, all items are fetched.
 
 ### Read-Only
 

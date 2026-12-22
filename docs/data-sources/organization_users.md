@@ -18,7 +18,7 @@ description: |-
 ### Optional
 
 - `email` (String) Filter by user email.
-- `max_items` (Number) Max items to fetch, default: 1000
+- `max_items` (Number) Maximum number of items to fetch. If unset or 0, all items are fetched.
 - `roles` (List of String) Filter to items whose `role` equals one of the supplied values. Repeatable; values are OR'ed together.
 
 Accepted values depend on the organization type: Console and API organizations accept `user`, `developer`, `billing`, `admin`, and `claude_code_user`; Claude Enterprise organizations accept `user`, `owner`, `primary_owner`, `membership_admin`, and `managed`.

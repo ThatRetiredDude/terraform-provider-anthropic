@@ -36,7 +36,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				Optional:    true,
 			},
 			"organization_role": schema.StringAttribute{
-				Description: "Org-level role. Defaults to `developer`.\nAvailable values: \"admin\", \"developer\".",
+				Description: "Org-level role. Defaults to `developer`.\nAvailable values: \"admin\", \"developer\".\nRemoving it from the configuration keeps the current value.",
 				Computed:    true,
 				Optional:    true,
 				Validators: []validator.String{

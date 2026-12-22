@@ -182,7 +182,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 													Optional:    true,
 												},
 												"version": schema.Int64Attribute{
-													Description: "The specific `agent` version to use. Omit to use the latest version. Must be at least 1 if specified.",
+													Description: "The specific `agent` version to use. If you omit it, it stays at the version that was latest when you added the agent, and removing it keeps the current version. An omitted version moves to the latest when `id` or the entry's position in a list changes. To follow new versions, set it to the agent's `version`. Must be at least 1 if specified.",
 													Computed:    true,
 													Optional:    true,
 												},
@@ -758,7 +758,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 									CustomType:  customfield.NewNestedObjectType[BetaBedrockAgentToolsAgentToolset20260401DefaultConfigModel](ctx),
 									Attributes: map[string]schema.Attribute{
 										"enabled": schema.BoolAttribute{
-											Description: "Whether tools are enabled and available to Claude by default. Defaults to true if not specified.",
+											Description: "Whether tools are enabled and available to Claude by default. Defaults to true if not specified.\nRemoving it from the configuration keeps the current value, but editing or moving the list entry can reset it.",
 											Computed:    true,
 											Optional:    true,
 										},
@@ -848,7 +848,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 									CustomType:  customfield.NewNestedObjectType[BetaBedrockAgentToolsMCPToolsetDefaultConfigModel](ctx),
 									Attributes: map[string]schema.Attribute{
 										"enabled": schema.BoolAttribute{
-											Description: "Whether tools are enabled by default. Defaults to true if not specified.",
+											Description: "Whether tools are enabled by default. Defaults to true if not specified.\nRemoving it from the configuration keeps the current value, but editing or moving the list entry can reset it.",
 											Computed:    true,
 											Optional:    true,
 										},
@@ -903,7 +903,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 									Optional:    true,
 								},
 								"permission_policy": schema.SingleNestedAttribute{
-									Description: "Permission policy for this tool, evaluated by the server for each call. The decision is in `evaluated_permission` on the call's `agent.custom_tool_use` event. On allow the client runs the tool and sends `user.custom_tool_result`. On ask the client first answers with `user.tool_confirmation` naming the event id and, if it allowed the call, runs the tool and sends `user.custom_tool_result` for the same id. On deny the client does not run the tool: the server closes the call with an error result itself, any result the client sends for that id has no effect, and the agent continues. Defaults to always_allow.",
+									Description: "Permission policy for this tool, evaluated by the server for each call. The decision is in `evaluated_permission` on the call's `agent.custom_tool_use` event. On allow the client runs the tool and sends `user.custom_tool_result`. On ask the client first answers with `user.tool_confirmation` naming the event id and, if it allowed the call, runs the tool and sends `user.custom_tool_result` for the same id. On deny the client does not run the tool: the server closes the call with an error result itself, any result the client sends for that id has no effect, and the agent continues. Defaults to always_allow.\n\nRemoving it resets it to the default, except on Amazon Bedrock. There, removing it keeps the current value, but editing or moving the list entry can reset it.",
 									Computed:    true,
 									Optional:    true,
 									CustomType:  customfield.NewNestedObjectType[BetaBedrockAgentToolsCustomPermissionPolicyModel](ctx),
@@ -1000,13 +1000,13 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 									},
 								},
 								"default_config": schema.SingleNestedAttribute{
-									Description: "Default configuration applied to all tools in this set. Defaults: `enabled` true, `permission_policy` `always_allow`.",
+									Description: "Default configuration applied to all tools in this set. Defaults: `enabled` true, `permission_policy` `always_allow`.\nRemoving it from the configuration keeps the current value, but editing or moving the list entry can reset it.",
 									Computed:    true,
 									Optional:    true,
 									CustomType:  customfield.NewNestedObjectType[BetaBedrockAgentToolsMemoryToolset20261030DefaultConfigModel](ctx),
 									Attributes: map[string]schema.Attribute{
 										"enabled": schema.BoolAttribute{
-											Description: "Whether tools are enabled and available to Claude by default. Defaults to true if not specified.",
+											Description: "Whether tools are enabled and available to Claude by default. Defaults to true if not specified.\nRemoving it from the configuration keeps the current value, but editing or moving the list entry can reset it.",
 											Computed:    true,
 											Optional:    true,
 										},

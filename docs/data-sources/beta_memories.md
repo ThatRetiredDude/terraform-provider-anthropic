@@ -25,7 +25,7 @@ description: |-
 - `depth` (Number) How far below `path_prefix` to list. Defaults to `0`, which lists every memory below the prefix.
 
 Pass `1` to list only the direct children. Deeper memories are then grouped into `memory_prefix` items.
-- `max_items` (Number) Max items to fetch, default: 1000
+- `max_items` (Number) Maximum number of items to fetch. If unset or 0, all items are fetched.
 - `path_prefix` (String) Return only memories whose path starts with this prefix, such as `/notes/`. This value appears in request URLs. Do not include secrets or personally identifiable information.
 
 Omit it to list the whole store. The prefix must end with `/` and matches whole segments, so `/notes/` matches `/notes/todo.md` but not `/notes-archive/todo.md`.

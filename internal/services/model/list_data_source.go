@@ -62,9 +62,7 @@ func (d *ModelsDataSource) Read(ctx context.Context, req datasource.ReadRequest,
 
 	maxItems := int(data.MaxItems.ValueInt64())
 	acc := []attr.Value{}
-	if maxItems <= 0 {
-		maxItems = 1000
-	}
+	previousPage := ""
 	page, err := d.client.Models.List(ctx, params)
 	if err != nil {
 		resp.Diagnostics.Append(apierror.Explain(err, nil)...)
@@ -79,8 +77,13 @@ func (d *ModelsDataSource) Read(ctx context.Context, req datasource.ReadRequest,
 			resp.Diagnostics.AddError("failed to unmarshal http request", logging.ErrorDetail(err, nil))
 			return
 		}
+		if string(bytes) == previousPage {
+			resp.Diagnostics.AddError("Unable to read the whole list", "The API returned the same page twice. Try again, and report this if it keeps happening.")
+			return
+		}
+		previousPage = string(bytes)
 		acc = append(acc, env.Data.Elements()...)
-		if len(acc) >= maxItems {
+		if maxItems > 0 && len(acc) >= maxItems {
 			break
 		}
 		page, err = page.GetNextPage()
@@ -90,7 +93,9 @@ func (d *ModelsDataSource) Read(ctx context.Context, req datasource.ReadRequest,
 		}
 	}
 
-	acc = acc[:min(len(acc), maxItems)]
+	if maxItems > 0 && len(acc) >= maxItems {
+		acc = acc[:maxItems]
+	}
 	result, diags := customfield.NewObjectListFromAttributes[ModelsItemsDataSourceModel](ctx, acc)
 	resp.Diagnostics.Append(diags...)
 	data.Items = result
