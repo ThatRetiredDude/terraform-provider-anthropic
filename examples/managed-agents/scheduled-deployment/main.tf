@@ -29,7 +29,7 @@ resource "anthropic_beta_agent" "reporter" {
   system = "You write short, factual reports."
 
   model = {
-    id = "claude-opus-5"
+    id = "claude-opus-5-6"
   }
 
   tools = [
