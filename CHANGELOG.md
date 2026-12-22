@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.5.1](https://github.com/anthropics/terraform-provider-anthropic/compare/v0.5.0...v0.5.1) (2026-12-22)
+
+### Bug Fixes
+
+* **client:** return every item from list data sources
+
+  List data sources used to stop at 1,000 items with no warning. If a list has more, a `for_each` or `count` over it now plans resources for the rest, so review your next plan and import any that already exist. Very long lists are slow, and fail above 256 MB. Set `max_items` to keep a limit.
+
+
+### Chores
+
+* bump go sdk to v2.27.0
+* **docs:** explain compliance state, telemetry content and scope, and schedules with no budget
+* **docs:** say what removing an argument with a default does
+
+
+### Documentation
+
+* **api:** describe who can set Workspace safeguards_storage to none
+* use Claude Opus 5.6 and Sonnet 5.6 in examples
+
 ## [0.5.0](https://github.com/anthropics/terraform-provider-anthropic/compare/v0.4.0...v0.5.0) (2026-12-21)
 
 ### Features
